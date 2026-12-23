@@ -83,14 +83,14 @@ pub fn run() -> Result<()> {
         status: status.clone(),
         engine: None,
     };
-    std::thread::spawn(move || worker.run(queue));
+    let worker = std::thread::spawn(move || worker.run(queue));
     let mut keys = Keys {
         status,
         jobs,
         recorder: None,
     };
     for stream in listener.incoming() {
-        let mut stream = stream?;
+        let Ok(mut stream) = stream else { continue };
         // Nobody may block the keys by connecting and staying silent.
         stream.set_read_timeout(Some(Duration::from_millis(500)))?;
         let mut command = String::new();
@@ -111,6 +111,10 @@ pub fn run() -> Result<()> {
             break;
         }
     }
+    // The model must have left the graphics card before the program ends: the driver
+    // cleans up at exit too, and the two at once crash.
+    drop(keys);
+    let _ = worker.join();
     Ok(())
 }
 
