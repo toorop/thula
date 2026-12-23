@@ -1,3 +1,4 @@
+mod clipboard;
 mod daemon;
 mod desktop;
 mod paths;
@@ -24,6 +25,7 @@ fn main() -> ExitCode {
     let done = match args[..] {
         [command @ ("start" | "stop" | "toggle" | "quit")] => daemon::send(command),
         ["daemon"] => daemon::run(),
+        ["paste"] => clipboard::run(),
         ["file", audio] => file(audio, None),
         ["file", audio, "gemini"] => file(audio, Some(EngineKind::Gemini)),
         ["file", audio, "local"] => file(audio, Some(EngineKind::Local)),

@@ -3,6 +3,7 @@
 //! One thread answers the commands, so a key is never kept waiting by a
 //! transcription. Another transcribes and pastes, in the order things were said.
 
+use crate::clipboard;
 use crate::desktop::{self, Phase};
 use crate::paths;
 use crate::recorder::Recorder;
@@ -236,30 +237,33 @@ impl Worker {
         let file = paths::runtime_dir()?.join(format!("{time}.wav"));
         std::fs::write(&file, audio.to_wav())?;
         let start = Instant::now();
-        match self.transcribe(audio) {
+        let (title, e) = match self.transcribe(audio) {
             Ok(text) => {
                 eprintln!(
                     "{:.1} s of sound in {:.2} s",
                     audio.seconds(),
                     start.elapsed().as_secs_f32()
                 );
-                if !text.is_empty() {
-                    desktop::paste(&text)?;
+                let pasted = if text.is_empty() {
+                    Ok(())
+                } else {
+                    clipboard::paste(&text)
+                };
+                match pasted {
+                    Ok(()) => return Ok(std::fs::remove_file(&file)?),
+                    Err(e) => ("Le collage a échoué", e),
                 }
-                std::fs::remove_file(&file)?;
-                Ok(())
             }
-            Err(e) => {
-                let kept = paths::failed_dir()?.join(format!("{time}.wav"));
-                std::fs::copy(&file, &kept)?;
-                std::fs::remove_file(&file)?;
-                desktop::notify(
-                    "La transcription a échoué",
-                    &format!("{e:#}\nEnregistrement gardé : {}", kept.display()),
-                );
-                Err(e)
-            }
-        }
+            Err(e) => ("La transcription a échoué", e),
+        };
+        let kept = paths::failed_dir()?.join(format!("{time}.wav"));
+        std::fs::copy(&file, &kept)?;
+        std::fs::remove_file(&file)?;
+        desktop::notify(
+            title,
+            &format!("{e:#}\nEnregistrement gardé : {}", kept.display()),
+        );
+        Err(e)
     }
 
     fn transcribe(&mut self, audio: &Audio) -> Result<String> {

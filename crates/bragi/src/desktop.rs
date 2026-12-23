@@ -3,9 +3,7 @@
 use crate::paths;
 use anyhow::{Context, Result, bail};
 use serde_json::Value;
-use std::fs::File;
 use std::process::{Command, Stdio};
-use std::time::Duration;
 
 #[derive(Clone, Copy)]
 pub enum Phase {
@@ -69,39 +67,17 @@ fn place(window: &Value, screens: &[Value]) -> Option<String> {
     ))
 }
 
-/// Pastes into the focused window, then puts back what was on the clipboard, such
-/// as a screenshot.
-pub fn paste(text: &str) -> Result<()> {
-    let types = Command::new("wl-paste")
-        .arg("-l")
-        .stderr(Stdio::null())
-        .output()?;
-    let types = String::from_utf8_lossy(&types.stdout);
-    let saved = ["image/png", "text/plain;charset=utf-8", "text/plain"]
-        .into_iter()
-        .find(|kind| types.lines().any(|line| line == *kind));
-    let copy = paths::runtime_dir()?.join("clipboard");
-    if let Some(kind) = saved {
-        Command::new("wl-paste")
-            .args(["-n", "-t", kind])
-            .stdout(File::create(&copy)?)
-            .status()?;
-    }
-    let done = Command::new("omarchy-clipboard-paste-text")
-        .args(["--universal", text])
+/// Presses the paste keys in the focused window: Omarchy knows that terminals do not
+/// use the same ones.
+pub fn press_paste() -> Result<()> {
+    let done = Command::new("hyprctl")
+        .args(["dispatch", "o.universal_paste"])
         .stdin(Stdio::null())
+        .stdout(Stdio::null())
         .status()
-        .context("cannot run omarchy-clipboard-paste-text")?;
-    if let Some(kind) = saved {
-        std::thread::sleep(Duration::from_millis(400));
-        Command::new("wl-copy")
-            .args(["-t", kind])
-            .stdin(File::open(&copy)?)
-            .status()?;
-        std::fs::remove_file(&copy)?;
-    }
+        .context("cannot run hyprctl")?;
     if !done.success() {
-        bail!("the text could not be pasted");
+        bail!("hyprctl could not press the paste keys");
     }
     Ok(())
 }
