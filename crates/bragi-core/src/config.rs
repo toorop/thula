@@ -3,13 +3,15 @@ use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
 /// `~/.config/bragi/config.toml`. Every line is optional.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Config {
     pub engine: EngineKind,
     pub style: Style,
     /// ISO code, such as "fr". Without it, the engine guesses.
     pub language: Option<String>,
+    /// Adds a space after a final full stop, ready for the next sentence.
+    pub final_space: bool,
     /// File with one `NAME=value` line per API key. An environment variable of the
     /// same name wins.
     pub keys_file: PathBuf,
@@ -32,13 +34,13 @@ pub enum Style {
     Verbatim,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Gemini {
     pub model: String,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Local {
     /// A GGUF file that transcribe.cpp can read.
@@ -51,6 +53,7 @@ impl Default for Config {
             engine: EngineKind::Gemini,
             style: Style::Clean,
             language: None,
+            final_space: true,
             keys_file: config_dir().join("keys"),
             gemini: Gemini::default(),
             local: Local::default(),
@@ -69,7 +72,7 @@ impl Default for Gemini {
 impl Default for Local {
     fn default() -> Self {
         Local {
-            model: data_dir().join("models/cohere-transcribe-2.0-Q8_0.gguf"),
+            model: models_dir().join("cohere-transcribe-2.0-Q8_0.gguf"),
         }
     }
 }
@@ -122,6 +125,11 @@ pub fn config_dir() -> PathBuf {
 
 pub fn data_dir() -> PathBuf {
     folder("XDG_DATA_HOME", ".local/share")
+}
+
+/// Where downloaded models are kept.
+pub fn models_dir() -> PathBuf {
+    data_dir().join("models")
 }
 
 fn folder(variable: &str, default: &str) -> PathBuf {

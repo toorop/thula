@@ -1,0 +1,268 @@
+//! The program that stays in memory, and how the short commands talk to it.
+//!
+//! One thread answers the commands, so a key is never kept waiting by a
+//! transcription. Another transcribes and pastes, in the order things were said.
+
+use crate::desktop::{self, Phase};
+use crate::paths;
+use crate::recorder::Recorder;
+use anyhow::{Context, Result, bail};
+use bragi_core::{Audio, Config, Vocabulary, audio::RATE, engine, engine::Engine, text};
+use std::fs::File;
+use std::io::{BufRead, BufReader, ErrorKind, Write};
+use std::os::unix::net::{UnixListener, UnixStream};
+use std::os::unix::process::CommandExt;
+use std::path::Path;
+use std::process::{Command, Stdio};
+use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+/// Sends a command to the program in memory. `start` and `toggle` launch it first
+/// if needed; it records at once, while the model is still loading.
+pub fn send(command: &str) -> Result<()> {
+    let path = paths::runtime_dir()?.join("socket");
+    let mut stream = match UnixStream::connect(&path) {
+        Ok(stream) => stream,
+        Err(e) if !matches!(e.kind(), ErrorKind::NotFound | ErrorKind::ConnectionRefused) => {
+            return Err(e.into());
+        }
+        Err(_) if !matches!(command, "start" | "toggle") => return Ok(()),
+        Err(_) => launch(&path)?,
+    };
+    stream.set_read_timeout(Some(Duration::from_secs(5)))?;
+    writeln!(stream, "{command}")?;
+    let mut answer = String::new();
+    BufReader::new(stream).read_line(&mut answer)?;
+    match answer.trim() {
+        "ok" => Ok(()),
+        "" => bail!("no answer"),
+        error => bail!("{error}"),
+    }
+}
+
+fn launch(socket: &Path) -> Result<UnixStream> {
+    let log = File::options()
+        .create(true)
+        .append(true)
+        .open(paths::runtime_dir()?.join("log"))?;
+    Command::new(std::env::current_exe()?)
+        .arg0(paths::name())
+        .arg("daemon")
+        .current_dir("/")
+        .process_group(0)
+        .stdin(Stdio::null())
+        .stdout(log.try_clone()?)
+        .stderr(log)
+        .spawn()?;
+    let start = Instant::now();
+    loop {
+        match UnixStream::connect(socket) {
+            Ok(stream) => return Ok(stream),
+            Err(_) if start.elapsed() < Duration::from_secs(3) => {
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            Err(e) => return Err(e).context("Bragi did not start"),
+        }
+    }
+}
+
+pub fn run() -> Result<()> {
+    let dir = paths::runtime_dir()?;
+    let lock = File::create(dir.join("lock"))?;
+    if lock.try_lock().is_err() {
+        bail!("already running");
+    }
+    let socket = dir.join("socket");
+    let _ = std::fs::remove_file(&socket);
+    let listener = UnixListener::bind(&socket)?;
+
+    let (jobs, queue) = channel();
+    let status = Arc::new(Mutex::new(Status::default()));
+    let worker = Worker {
+        status: status.clone(),
+        engine: None,
+    };
+    std::thread::spawn(move || worker.run(queue));
+    let mut keys = Keys {
+        status,
+        jobs,
+        recorder: None,
+    };
+    for stream in listener.incoming() {
+        let mut stream = stream?;
+        // Nobody may block the keys by connecting and staying silent.
+        stream.set_read_timeout(Some(Duration::from_millis(500)))?;
+        let mut command = String::new();
+        if BufReader::new(&stream).read_line(&mut command).is_err() {
+            continue;
+        }
+        let command = command.trim();
+        let answer = match keys.obey(command) {
+            Ok(()) => "ok".to_string(),
+            Err(e) => {
+                eprintln!("{command}: {e:#}");
+                format!("{e:#}").replace('\n', " ")
+            }
+        };
+        let _ = writeln!(stream, "{answer}");
+        if command == "quit" {
+            let _ = std::fs::remove_file(&socket);
+            break;
+        }
+    }
+    Ok(())
+}
+
+/// What the bar should show. The phase is always written while this is locked, so
+/// the two threads cannot contradict each other.
+#[derive(Default)]
+struct Status {
+    recording: bool,
+    waiting: usize,
+}
+
+impl Status {
+    fn show(&self, window: Option<&str>) {
+        let phase = match self {
+            Status {
+                recording: true, ..
+            } => Phase::Recording,
+            Status { waiting: 0, .. } => Phase::Idle,
+            _ => Phase::Processing,
+        };
+        if let Err(e) = desktop::show(phase, window) {
+            eprintln!("{e:#}");
+        }
+    }
+}
+
+struct Keys {
+    status: Arc<Mutex<Status>>,
+    jobs: Sender<Audio>,
+    recorder: Option<Recorder>,
+}
+
+impl Keys {
+    fn obey(&mut self, command: &str) -> Result<()> {
+        match command {
+            "start" => self.start(),
+            "stop" => self.stop(),
+            "toggle" if self.recorder.is_some() => self.stop(),
+            "toggle" => self.start(),
+            "quit" if self.recorder.is_some() || self.status.lock().unwrap().waiting > 0 => {
+                bail!("busy, try again after this dictation")
+            }
+            "quit" => Ok(()),
+            _ => bail!("unknown command: {command}"),
+        }
+    }
+
+    fn start(&mut self) -> Result<()> {
+        if self.recorder.as_mut().is_some_and(Recorder::is_running) {
+            return Ok(());
+        }
+        self.recorder = Some(Recorder::start()?);
+        // It already records: looking up the window delays the wave, not the sound.
+        let window = desktop::focused_window();
+        let mut status = self.status.lock().unwrap();
+        status.recording = true;
+        status.show(window.as_deref());
+        Ok(())
+    }
+
+    fn stop(&mut self) -> Result<()> {
+        let audio = self.recorder.take().map(Recorder::stop).transpose();
+        let mut status = self.status.lock().unwrap();
+        status.recording = false;
+        // Under 0.3 s: a key tap, not speech.
+        let speech = matches!(&audio, Ok(Some(audio)) if audio.pcm.len() >= RATE * 3 / 10);
+        if speech {
+            status.waiting += 1;
+        }
+        status.show(None);
+        drop(status);
+        if let Some(audio) = audio?
+            && speech
+        {
+            self.jobs.send(audio).context("the engine has stopped")?;
+        }
+        Ok(())
+    }
+}
+
+struct Worker {
+    status: Arc<Mutex<Status>>,
+    engine: Option<(Config, Box<dyn Engine>)>,
+}
+
+impl Worker {
+    fn run(mut self, queue: Receiver<Audio>) {
+        if let Err(e) = self.prepare() {
+            eprintln!("{e:#}");
+        }
+        for audio in queue {
+            if let Err(e) = self.handle(&audio) {
+                eprintln!("{e:#}");
+            }
+            let mut status = self.status.lock().unwrap();
+            status.waiting -= 1;
+            status.show(None);
+        }
+    }
+
+    /// Opens the engine again only if the settings have changed.
+    fn prepare(&mut self) -> Result<()> {
+        let config = Config::load()?;
+        if self.engine.as_ref().is_none_or(|(used, _)| *used != config) {
+            let start = Instant::now();
+            // The old model leaves the graphics card before the new one arrives.
+            self.engine = None;
+            let engine = engine::open(config.engine, &config)?;
+            let seconds = start.elapsed().as_secs_f32();
+            eprintln!("ready in {seconds:.2} s: {}", engine.name());
+            self.engine = Some((config, engine));
+        }
+        Ok(())
+    }
+
+    fn handle(&mut self, audio: &Audio) -> Result<()> {
+        // Written first and removed at the end, so that nothing said can be lost.
+        let time = SystemTime::now().duration_since(UNIX_EPOCH)?.as_millis();
+        let file = paths::runtime_dir()?.join(format!("{time}.wav"));
+        std::fs::write(&file, audio.to_wav())?;
+        let start = Instant::now();
+        match self.transcribe(audio) {
+            Ok(text) => {
+                eprintln!(
+                    "{:.1} s of sound in {:.2} s",
+                    audio.seconds(),
+                    start.elapsed().as_secs_f32()
+                );
+                if !text.is_empty() {
+                    desktop::paste(&text)?;
+                }
+                std::fs::remove_file(&file)?;
+                Ok(())
+            }
+            Err(e) => {
+                let kept = paths::failed_dir()?.join(format!("{time}.wav"));
+                std::fs::copy(&file, &kept)?;
+                std::fs::remove_file(&file)?;
+                desktop::notify(
+                    "La transcription a échoué",
+                    &format!("{e:#}\nEnregistrement gardé : {}", kept.display()),
+                );
+                Err(e)
+            }
+        }
+    }
+
+    fn transcribe(&mut self, audio: &Audio) -> Result<String> {
+        self.prepare()?;
+        let (config, engine) = self.engine.as_mut().expect("just prepared");
+        let vocabulary = Vocabulary::load()?;
+        let raw = engine.transcribe(audio, &vocabulary.words)?;
+        Ok(text::finish(&raw, &vocabulary.corrector()?, config))
+    }
+}

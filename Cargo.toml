@@ -8,3 +8,7 @@ edition = "2024"
 
 [workspace.dependencies]
 anyhow = "1.0.105"
+
+[profile.release]
+# A crash must end the whole program: the next key press starts a new one.
+panic = "abort"

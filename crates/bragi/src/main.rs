@@ -1,19 +1,29 @@
+mod daemon;
+mod desktop;
+mod paths;
+mod recorder;
+
 use anyhow::{Context, Result, bail};
-use bragi_core::{Audio, Config, Vocabulary, config::EngineKind, engine};
+use bragi_core::{Audio, Config, Vocabulary, config, config::EngineKind, engine};
+use recorder::Recorder;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
 use std::time::Instant;
 
 const USAGE: &str = "Usage:
+  bragi start|stop|toggle           dictate into the focused window
+  bragi quit                        stop the program kept in memory
   bragi file AUDIO [gemini|local]   print the transcript of a file
-  bragi compare [AUDIO]             same recording through every engine; without
-                                    AUDIO, records the microphone until Enter
+  bragi compare [AUDIO]             same recording through Gemini and every local
+                                    model; without AUDIO, records until Enter
   bragi vocab import                add Superwhisper's vocabulary to Bragi's";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     let done = match args[..] {
+        [command @ ("start" | "stop" | "toggle" | "quit")] => daemon::send(command),
+        ["daemon"] => daemon::run(),
         ["file", audio] => file(audio, None),
         ["file", audio, "gemini"] => file(audio, Some(EngineKind::Gemini)),
         ["file", audio, "local"] => file(audio, Some(EngineKind::Local)),
@@ -53,7 +63,13 @@ fn compare(audio: Option<&str>) -> Result<()> {
         None => record()?,
     };
     println!("{:.1} s of sound", audio.seconds());
-    for kind in [EngineKind::Gemini, EngineKind::Local] {
+    let mut choices = vec![(EngineKind::Gemini, config.clone())];
+    for model in local_models()? {
+        let mut config = config.clone();
+        config.local.model = model;
+        choices.push((EngineKind::Local, config));
+    }
+    for (kind, config) in choices {
         let mut engine = match engine::open(kind, &config) {
             Ok(engine) => engine,
             Err(e) => {
@@ -82,27 +98,21 @@ fn compare(audio: Option<&str>) -> Result<()> {
     Ok(())
 }
 
-/// Records the default microphone until Enter is pressed. The file is in memory
-/// (XDG_RUNTIME_DIR) and removed at once.
+fn local_models() -> Result<Vec<PathBuf>> {
+    let Ok(files) = std::fs::read_dir(config::models_dir()) else {
+        return Ok(vec![]);
+    };
+    let mut models: Vec<PathBuf> = files.map(|file| Ok(file?.path())).collect::<Result<_>>()?;
+    models.retain(|path| path.extension().is_some_and(|e| e == "gguf"));
+    models.sort();
+    Ok(models)
+}
+
 fn record() -> Result<Audio> {
-    let dir = std::env::var_os("XDG_RUNTIME_DIR").context("XDG_RUNTIME_DIR is not set")?;
-    let path = PathBuf::from(dir).join(format!("bragi-compare-{}.wav", std::process::id()));
-    let mut recorder = Command::new("pw-record")
-        .args(["--rate", "16000", "--channels", "1", "--format", "s16"])
-        .arg(&path)
-        .spawn()
-        .context("cannot run pw-record")?;
+    let recorder = Recorder::start()?;
     eprintln!("Recording. Speak, then press Enter.");
-    let read = std::io::stdin().read_line(&mut String::new());
-    // TERM, not kill(): pw-record must finish writing the file.
-    let stopped = Command::new("kill").arg(recorder.id().to_string()).status();
-    recorder.wait()?;
-    let audio = read
-        .map_err(Into::into)
-        .and_then(|_| Audio::from_file(&path));
-    let _ = std::fs::remove_file(&path);
-    stopped?;
-    audio
+    std::io::stdin().read_line(&mut String::new())?;
+    recorder.stop()
 }
 
 fn import() -> Result<()> {

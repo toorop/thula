@@ -57,6 +57,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "bragi-core",
+ "serde_json",
 ]
 
 [[package]]

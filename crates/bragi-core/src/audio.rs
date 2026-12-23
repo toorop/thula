@@ -25,15 +25,15 @@ impl Audio {
         if !out.status.success() {
             bail!("ffmpeg: {}", String::from_utf8_lossy(&out.stderr).trim());
         }
-        Ok(Audio {
-            pcm: out
-                .stdout
-                .as_chunks::<2>()
-                .0
-                .iter()
-                .map(|b| i16::from_le_bytes(*b))
-                .collect(),
-        })
+        Ok(Audio::from_bytes(&out.stdout))
+    }
+
+    /// From raw 16-bit little-endian samples.
+    pub fn from_bytes(bytes: &[u8]) -> Audio {
+        let (samples, _) = bytes.as_chunks::<2>();
+        Audio {
+            pcm: samples.iter().map(|b| i16::from_le_bytes(*b)).collect(),
+        }
     }
 
     pub fn seconds(&self) -> f32 {
@@ -42,6 +42,26 @@ impl Audio {
 
     pub fn samples(&self) -> Vec<f32> {
         self.pcm.iter().map(|&s| s as f32 / 32768.0).collect()
+    }
+
+    pub fn to_wav(&self) -> Vec<u8> {
+        let size = self.pcm.len() as u32 * 2;
+        let rate = RATE as u32;
+        let mut wav = Vec::with_capacity(44 + size as usize);
+        wav.extend(b"RIFF");
+        wav.extend((36 + size).to_le_bytes());
+        wav.extend(b"WAVEfmt ");
+        wav.extend(16u32.to_le_bytes());
+        wav.extend(1u16.to_le_bytes()); // PCM
+        wav.extend(1u16.to_le_bytes()); // mono
+        wav.extend(rate.to_le_bytes());
+        wav.extend((rate * 2).to_le_bytes());
+        wav.extend(2u16.to_le_bytes());
+        wav.extend(16u16.to_le_bytes());
+        wav.extend(b"data");
+        wav.extend(size.to_le_bytes());
+        wav.extend(self.pcm.iter().flat_map(|s| s.to_le_bytes()));
+        wav
     }
 
     /// Opus at 32 kb/s: 15 times smaller than the raw sound, so quicker to send.
@@ -72,4 +92,21 @@ fn ffmpeg() -> Command {
     let mut command = Command::new("ffmpeg");
     command.args(["-v", "error", "-nostdin"]);
     command
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_wav_can_be_read_back() {
+        let audio = Audio {
+            pcm: (0..1600).map(|i| (i * 7 % 3000) as i16).collect(),
+        };
+        let path = std::env::temp_dir().join(format!("bragi-test-{}.wav", std::process::id()));
+        std::fs::write(&path, audio.to_wav()).unwrap();
+        let back = Audio::from_file(&path);
+        std::fs::remove_file(&path).unwrap();
+        assert_eq!(back.unwrap().pcm, audio.pcm);
+    }
 }

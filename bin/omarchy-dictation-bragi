@@ -2,9 +2,10 @@
 
 # omarchy:summary=Record dictation using Bragi
 # omarchy:args=<start|stop|toggle>
-# Personal adapter, see bragi in this folder.
+# Runs the program named at the end of its own name: a copy called
+# omarchy-dictation-bragi-dev dictates with bragi-dev.
 
 case "${1:-}" in
-  start | stop | toggle) exec bragi "$1" ;;
+  start | stop | toggle) exec "${0##*/omarchy-dictation-}" "$1" ;;
   *) echo "Usage: omarchy dictation bragi <start|stop|toggle>" >&2; exit 1 ;;
 esac
