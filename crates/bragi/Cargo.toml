@@ -1,0 +1,8 @@
+[package]
+name = "bragi"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+bragi-core = { path = "../bragi-core" }
