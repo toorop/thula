@@ -25,7 +25,7 @@ fn main() -> ExitCode {
     let done = match args[..] {
         [command @ ("start" | "stop" | "toggle" | "quit")] => daemon::send(command),
         ["daemon"] => daemon::run(),
-        ["paste"] => clipboard::run(),
+        ["paste", window] => clipboard::run(window),
         ["file", audio] => file(audio, None),
         ["file", audio, "gemini"] => file(audio, Some(EngineKind::Gemini)),
         ["file", audio, "local"] => file(audio, Some(EngineKind::Local)),

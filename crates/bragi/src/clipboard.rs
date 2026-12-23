@@ -1,4 +1,6 @@
-//! Pastes a text, then puts back what was on the clipboard once the text was read.
+//! Pastes a text, then puts back what was on the clipboard once the text was read. If
+//! nothing reads it, or if the focus has moved to another window, the text stays there
+//! instead, or it would be lost.
 //!
 //! On Wayland, whoever copied something hands it over at each paste. So Bragi knows
 //! when its text is read, but must stay there to hand over the old content. A small
@@ -52,12 +54,13 @@ const NOT_CONTENTS: [&str; 5] = ["TARGETS", "MULTIPLE", "TIMESTAMP", "SAVE_TARGE
 /// Each format with its bytes.
 type Content = Vec<(String, Vec<u8>)>;
 
-/// Pastes into the focused window. Returns once the old content is back.
-pub fn paste(text: &str) -> Result<()> {
+/// Pastes into the focused window. Returns once the clipboard is settled. `window` is
+/// the one dictated into.
+pub fn paste(text: &str, window: &str) -> Result<()> {
     // Not current_exe(): that path is wrong once a new version is installed.
     let mut child = Command::new("/proc/self/exe")
         .arg0(paths::name())
-        .arg("paste")
+        .args(["paste", window])
         .process_group(0)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -81,7 +84,7 @@ pub fn paste(text: &str) -> Result<()> {
 }
 
 /// The process of its own: text on stdin, one line on stdout once it is over.
-pub fn run() -> Result<()> {
+pub fn run(window: &str) -> Result<()> {
     let mut text = Vec::new();
     std::io::stdin().read_to_end(&mut text)?;
     let answer = |result: &Result<()>| match result {
@@ -95,7 +98,7 @@ pub fn run() -> Result<()> {
             return Ok(());
         }
     };
-    let (result, held) = clipboard.paste(text);
+    let (result, held) = clipboard.paste(text, window);
     answer(&result);
     if let Some(held) = held {
         clipboard.hold(&held);
@@ -155,7 +158,7 @@ impl Clipboard {
     }
 
     /// Also returns what Bragi now has on the clipboard, if anything.
-    fn paste(&mut self, text: Vec<u8>) -> (Result<()>, Option<ObjectId>) {
+    fn paste(&mut self, text: Vec<u8>, window: &str) -> (Result<()>, Option<ObjectId>) {
         let old = self.save();
         let text = TEXT_TYPES.map(|kind| (kind.to_string(), text.clone()));
         let copied = match self.copy(text.into()) {
@@ -172,11 +175,24 @@ impl Clipboard {
             let e = anyhow::anyhow!("something else was copied at the same time");
             return (Err(e), None);
         }
+        // Another window has it now, perhaps in a field nobody was looking at.
+        let moved = desktop::focused_address() != window;
         let pressed = Instant::now();
-        let result = desktop::press_paste();
-        if result.is_ok() && !wait_until_read(&self.events, pressed) {
-            return (result, None);
-        }
+        let result = match desktop::press_paste() {
+            Ok(()) => match wait_until_read(&self.events, pressed) {
+                Wait::Read if moved => {
+                    eprintln!("clipboard: the focus has moved, the text stays there");
+                    return (Ok(()), Some(copied));
+                }
+                Wait::Read => Ok(()),
+                Wait::Unread => {
+                    eprintln!("clipboard: nothing read the text, it stays there");
+                    return (Ok(()), Some(copied));
+                }
+                Wait::Replaced => return (Ok(()), None),
+            },
+            Err(e) => Err(e),
+        };
         // Nothing to put back: the text stays, it may be of use.
         if old.is_empty() {
             return (result, Some(copied));
@@ -256,12 +272,19 @@ impl Clipboard {
     }
 }
 
-/// Waits for the application to have the text. False if something else was copied
-/// meanwhile: that must stay.
+#[derive(Debug, PartialEq, Eq)]
+enum Wait {
+    Read,
+    Unread,
+    /// Something else was copied meanwhile: that must stay.
+    Replaced,
+}
+
+/// Waits for the application to have the text.
 ///
 /// Nothing says who reads. A clipboard history does it as soon as the text is copied,
 /// so only what is read after the keys counts.
-fn wait_until_read(events: &Receiver<(ObjectId, Event)>, pressed: Instant) -> bool {
+fn wait_until_read(events: &Receiver<(ObjectId, Event)>, pressed: Instant) -> Wait {
     let mut last = pressed;
     let mut reading = 0;
     let mut read = false;
@@ -279,14 +302,10 @@ fn wait_until_read(events: &Receiver<(ObjectId, Event)>, pressed: Instant) -> bo
                 last = Instant::now();
             }
             Ok((_, Event::Reading(_) | Event::Read(_))) => {}
-            Ok((_, Event::Replaced)) => return false,
-            Err(RecvTimeoutError::Timeout) => {
-                if !read {
-                    eprintln!("clipboard: nothing read the text");
-                }
-                return true;
-            }
-            Err(RecvTimeoutError::Disconnected) => return false,
+            Ok((_, Event::Replaced)) => return Wait::Replaced,
+            Err(RecvTimeoutError::Timeout) if read => return Wait::Read,
+            Err(RecvTimeoutError::Timeout) => return Wait::Unread,
+            Err(RecvTimeoutError::Disconnected) => return Wait::Replaced,
         }
     }
 }
@@ -411,8 +430,8 @@ mod tests {
     use super::*;
 
     /// Plays events at the given times, in ms from the keys, and says how long the
-    /// wait was, or None if something else was copied.
-    fn wait(events: Vec<(i64, Event)>) -> Option<u128> {
+    /// wait was.
+    fn wait(events: Vec<(i64, Event)>) -> (Wait, u128) {
         let (sender, receiver) = channel();
         let pressed = Instant::now();
         std::thread::spawn(move || {
@@ -423,7 +442,10 @@ mod tests {
             }
             std::thread::sleep(Duration::from_secs(5));
         });
-        wait_until_read(&receiver, pressed).then(|| pressed.elapsed().as_millis())
+        (
+            wait_until_read(&receiver, pressed),
+            pressed.elapsed().as_millis(),
+        )
     }
 
     fn at(ms: u64) -> Instant {
@@ -434,32 +456,35 @@ mod tests {
     fn a_read_from_before_the_keys_does_not_count() {
         let before = Instant::now();
         std::thread::sleep(Duration::from_millis(5));
-        let waited = wait(vec![(0, Event::Reading(before)), (10, Event::Read(before))]);
-        assert!(waited.unwrap() >= UNREAD.as_millis());
+        let (end, waited) = wait(vec![(0, Event::Reading(before)), (10, Event::Read(before))]);
+        assert_eq!(end, Wait::Unread);
+        assert!(waited >= UNREAD.as_millis());
     }
 
     #[test]
     fn a_slow_application_is_waited_for() {
-        let waited = wait(vec![
+        let (end, waited) = wait(vec![
             (900, Event::Reading(at(900))),
             (901, Event::Read(at(900))),
         ]);
-        assert!((1000..1300).contains(&waited.unwrap()));
+        assert_eq!(end, Wait::Read);
+        assert!((1000..1300).contains(&waited));
     }
 
     #[test]
     fn a_second_read_prolongs_the_wait() {
-        let waited = wait(vec![
+        let (end, waited) = wait(vec![
             (10, Event::Reading(at(10))),
             (11, Event::Read(at(10))),
             (80, Event::Reading(at(80))),
             (300, Event::Read(at(80))),
         ]);
-        assert!((400..700).contains(&waited.unwrap()));
+        assert_eq!(end, Wait::Read);
+        assert!((400..700).contains(&waited));
     }
 
     #[test]
     fn another_copy_wins() {
-        assert_eq!(wait(vec![(20, Event::Replaced)]), None);
+        assert_eq!(wait(vec![(20, Event::Replaced)]).0, Wait::Replaced);
     }
 }

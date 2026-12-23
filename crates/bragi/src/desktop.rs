@@ -30,9 +30,9 @@ pub fn show(phase: Phase, window: Option<&str>) -> Result<()> {
     std::fs::rename(&new, &path).context("cannot write the state file")
 }
 
-/// The focused window relative to its screen, or the whole screen if there is none:
-/// "SCREEN X Y WIDTH HEIGHT".
-pub fn focused_window() -> Option<String> {
+/// The focused window: its identifier, empty if there is none, and its place for
+/// `show`.
+pub fn focused_window() -> Option<(String, String)> {
     let out = Command::new("hyprctl")
         .args(["-j", "--batch", "activewindow ; monitors"])
         .output()
@@ -40,9 +40,26 @@ pub fn focused_window() -> Option<String> {
     let mut answers = serde_json::Deserializer::from_slice(&out.stdout).into_iter::<Value>();
     let window = answers.next()?.ok()?;
     let screens = answers.next()?.ok()?;
-    place(&window, screens.as_array()?)
+    Some((address(&window), place(&window, screens.as_array()?)?))
 }
 
+/// The identifier of the focused window, empty if there is none.
+pub fn focused_address() -> String {
+    Command::new("hyprctl")
+        .args(["-j", "activewindow"])
+        .output()
+        .ok()
+        .and_then(|out| serde_json::from_slice(&out.stdout).ok())
+        .map(|window| address(&window))
+        .unwrap_or_default()
+}
+
+fn address(window: &Value) -> String {
+    window["address"].as_str().unwrap_or_default().into()
+}
+
+/// The window relative to its screen, or the whole screen if there is none:
+/// "SCREEN X Y WIDTH HEIGHT".
 fn place(window: &Value, screens: &[Value]) -> Option<String> {
     let int = |v: &Value| v.as_i64();
     if let Some(at) = window["at"].as_array()

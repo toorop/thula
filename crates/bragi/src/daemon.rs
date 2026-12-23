@@ -89,6 +89,7 @@ pub fn run() -> Result<()> {
         status,
         jobs,
         recorder: None,
+        window: String::new(),
     };
     for stream in listener.incoming() {
         let Ok(mut stream) = stream else { continue };
@@ -142,10 +143,17 @@ impl Status {
     }
 }
 
+struct Job {
+    audio: Audio,
+    window: String,
+}
+
 struct Keys {
     status: Arc<Mutex<Status>>,
-    jobs: Sender<Audio>,
+    jobs: Sender<Job>,
     recorder: Option<Recorder>,
+    /// The one being dictated into.
+    window: String,
 }
 
 impl Keys {
@@ -169,10 +177,11 @@ impl Keys {
         }
         self.recorder = Some(Recorder::start()?);
         // It already records: looking up the window delays the wave, not the sound.
-        let window = desktop::focused_window();
+        let (window, place) = desktop::focused_window().unzip();
+        self.window = window.unwrap_or_default();
         let mut status = self.status.lock().unwrap();
         status.recording = true;
-        status.show(window.as_deref());
+        status.show(place.as_deref());
         Ok(())
     }
 
@@ -190,7 +199,10 @@ impl Keys {
         if let Some(audio) = audio?
             && speech
         {
-            self.jobs.send(audio).context("the engine has stopped")?;
+            let window = std::mem::take(&mut self.window);
+            self.jobs
+                .send(Job { audio, window })
+                .context("the engine has stopped")?;
         }
         Ok(())
     }
@@ -202,12 +214,12 @@ struct Worker {
 }
 
 impl Worker {
-    fn run(mut self, queue: Receiver<Audio>) {
+    fn run(mut self, queue: Receiver<Job>) {
         if let Err(e) = self.prepare() {
             eprintln!("{e:#}");
         }
-        for audio in queue {
-            if let Err(e) = self.handle(&audio) {
+        for job in queue {
+            if let Err(e) = self.handle(&job) {
                 eprintln!("{e:#}");
             }
             let mut status = self.status.lock().unwrap();
@@ -231,7 +243,7 @@ impl Worker {
         Ok(())
     }
 
-    fn handle(&mut self, audio: &Audio) -> Result<()> {
+    fn handle(&mut self, Job { audio, window }: &Job) -> Result<()> {
         // Written first and removed at the end, so that nothing said can be lost.
         let time = SystemTime::now().duration_since(UNIX_EPOCH)?.as_millis();
         let file = paths::runtime_dir()?.join(format!("{time}.wav"));
@@ -247,7 +259,7 @@ impl Worker {
                 let pasted = if text.is_empty() {
                     Ok(())
                 } else {
-                    clipboard::paste(&text)
+                    clipboard::paste(&text, window)
                 };
                 match pasted {
                     Ok(()) => return Ok(std::fs::remove_file(&file)?),
