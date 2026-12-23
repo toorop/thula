@@ -1,0 +1,10 @@
+#!/bin/bash
+
+# omarchy:summary=Record dictation using Bragi
+# omarchy:args=<start|stop|toggle>
+# Personal adapter, see bragi in this folder.
+
+case "${1:-}" in
+  start | stop | toggle) exec bragi "$1" ;;
+  *) echo "Usage: omarchy dictation bragi <start|stop|toggle>" >&2; exit 1 ;;
+esac
