@@ -38,12 +38,14 @@ pub fn run(id: String, changed: fn()) -> iced::Result {
 }
 
 fn boot(changed: fn()) -> (Window, Task<Message>) {
+    let (page, task) = settings::Page::open(changed);
     let window = Window {
-        page: Page::Settings(settings::Page::open(changed)),
+        page: Page::Settings(page),
         mode: theme::Mode::None,
         changed,
     };
-    (window, iced::system::theme().map(Message::Mode))
+    let mode = iced::system::theme().map(Message::Mode);
+    (window, Task::batch([mode, task.map(Message::Settings)]))
 }
 
 struct Window {
@@ -78,7 +80,9 @@ impl Window {
         match (message, &mut self.page) {
             (Message::Mode(mode), _) => self.mode = mode,
             (Message::OpenSettings, _) => {
-                self.page = Page::Settings(settings::Page::open(self.changed));
+                let (page, task) = settings::Page::open(self.changed);
+                self.page = Page::Settings(page);
+                return task.map(Message::Settings);
             }
             (Message::OpenVocabulary, _) => {
                 let (page, task) = vocabulary::Page::open();
@@ -87,7 +91,9 @@ impl Window {
             }
             (Message::Read, Page::Settings(page)) => page.read(),
             (Message::Read, Page::Vocabulary(page)) => page.read(),
-            (Message::Settings(message), Page::Settings(page)) => page.update(message),
+            (Message::Settings(message), Page::Settings(page)) => {
+                return page.update(message).map(Message::Settings);
+            }
             (Message::Vocabulary(message), Page::Vocabulary(page)) => {
                 return page.update(message).map(Message::Vocabulary);
             }

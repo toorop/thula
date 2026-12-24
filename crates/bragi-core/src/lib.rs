@@ -8,6 +8,8 @@ pub mod engine;
 pub mod folders;
 pub mod history;
 pub mod import;
+pub mod keys;
+pub mod openrouter;
 pub mod profile;
 mod settings;
 pub mod text;

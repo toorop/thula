@@ -2,8 +2,8 @@
 //! as it is, comments included.
 
 use crate::config::{Config, EngineKind};
-use crate::engine::GEMINI_KEY;
 use crate::folders::shorten_home;
+use crate::keys;
 use anyhow::{Context, Result, bail};
 use std::path::{Path, PathBuf};
 use toml_edit::{DocumentMut, Item, Table, TableLike, Value};
@@ -12,7 +12,9 @@ use toml_edit::{DocumentMut, Item, Table, TableLike, Value};
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct Change {
     pub engine: Option<&'static str>,
+    /// The file of the local model.
     pub model: Option<PathBuf>,
+    pub openrouter_model: Option<String>,
     pub style: Option<&'static str>,
 }
 
@@ -30,7 +32,8 @@ impl Change {
         let asks_engine = self.engine.is_some() || self.model.is_some();
         match config.engine {
             _ if !asks_engine => {}
-            EngineKind::Gemini => drop(config.key(GEMINI_KEY)?),
+            EngineKind::Gemini => drop(config.key(keys::GEMINI)?),
+            EngineKind::OpenRouter => drop(config.key(keys::OPENROUTER)?),
             EngineKind::Local if config.local.model.is_file() => {}
             EngineKind::Local => bail!("no local model at {}", config.local.model.display()),
         }
@@ -47,19 +50,21 @@ impl Change {
         }
         if let Some(model) = &self.model {
             let model = shorten_home(model);
-            let local = settings
-                .entry("local")
-                .or_insert(Item::Table(Table::new()))
-                .as_table_like_mut()
-                .context("[local] is not a table")?;
-            set(
-                local,
-                "model",
-                model.to_str().context("this path is not text")?,
-            );
+            let model = model.to_str().context("this path is not text")?;
+            set(table(&mut settings, "local")?, "model", model);
+        }
+        if let Some(model) = &self.openrouter_model {
+            set(table(&mut settings, "openrouter")?, "model", model);
         }
         Ok(settings.to_string())
     }
+}
+
+pub(crate) fn table<'a>(file: &'a mut DocumentMut, name: &str) -> Result<&'a mut dyn TableLike> {
+    file.entry(name)
+        .or_insert_with(|| Item::Table(Table::new()))
+        .as_table_like_mut()
+        .with_context(|| format!("[{name}] is not a table"))
 }
 
 /// In place: replacing the whole line would lose the comments around it.

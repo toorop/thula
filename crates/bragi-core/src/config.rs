@@ -1,4 +1,5 @@
 use crate::folders::{self, expand_home};
+use crate::keys;
 use crate::profile::Profile;
 use crate::settings::Change;
 use anyhow::{Context, Result};
@@ -20,10 +21,11 @@ pub struct Config {
     pub max_minutes: NonZeroU32,
     /// Remembers the last texts, in memory only.
     pub history: bool,
-    /// File with one `NAME=value` line per API key. An environment variable of the
-    /// same name wins.
+    /// File with one `NAME=value` line per API key, read if the key is not elsewhere:
+    /// see `keys`.
     pub keys_file: PathBuf,
     pub gemini: Gemini,
+    pub openrouter: OpenRouter,
     pub local: Local,
     pub profiles: Vec<Profile>,
 }
@@ -32,6 +34,7 @@ pub struct Config {
 #[serde(rename_all = "lowercase")]
 pub enum EngineKind {
     Gemini,
+    OpenRouter,
     Local,
 }
 
@@ -40,6 +43,7 @@ impl EngineKind {
     pub(crate) fn word(self) -> &'static str {
         match self {
             EngineKind::Gemini => "gemini",
+            EngineKind::OpenRouter => "openrouter",
             EngineKind::Local => "local",
         }
     }
@@ -79,6 +83,13 @@ pub struct Gemini {
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
+pub struct OpenRouter {
+    pub url: String,
+    pub model: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
 pub struct Local {
     /// A GGUF file that transcribe.cpp can read.
     pub model: PathBuf,
@@ -95,6 +106,7 @@ impl Default for Config {
             history: true,
             keys_file: folders::config().join("keys"),
             gemini: Gemini::default(),
+            openrouter: OpenRouter::default(),
             local: Local::default(),
             profiles: vec![],
         }
@@ -105,6 +117,15 @@ impl Default for Gemini {
     fn default() -> Self {
         Gemini {
             model: "gemini-transcribe-1".into(),
+        }
+    }
+}
+
+impl Default for OpenRouter {
+    fn default() -> Self {
+        OpenRouter {
+            url: "https://openrouter.ai/api/v1".into(),
+            model: "mistralai/voxtral-mini-transcribe-3-1".into(),
         }
     }
 }
@@ -142,27 +163,8 @@ impl Config {
     }
 
     pub fn key(&self, name: &str) -> Result<String> {
-        if let Ok(key) = std::env::var(name)
-            && !key.is_empty()
-        {
-            return Ok(key);
-        }
-        let text = std::fs::read_to_string(&self.keys_file)
-            .with_context(|| format!("no {name}: cannot read {}", self.keys_file.display()))?;
-        find_key(&text, name).with_context(|| format!("no {name} in {}", self.keys_file.display()))
+        keys::find(self, name).map(|(key, _)| key)
     }
-}
-
-fn find_key(text: &str, name: &str) -> Option<String> {
-    text.lines().find_map(|line| {
-        let line = line.trim();
-        let (key, value) = line
-            .strip_prefix("export ")
-            .unwrap_or(line)
-            .split_once('=')?;
-        let value = value.trim().trim_matches(['"', '\'']);
-        (key.trim() == name && !value.is_empty()).then(|| value.to_string())
-    })
 }
 
 /// A missing file gives the default value.
@@ -188,13 +190,5 @@ mod tests {
     #[test]
     fn a_typo_is_reported() {
         assert!(toml::from_str::<Config>("engin = \"local\"").is_err());
-    }
-
-    #[test]
-    fn keys_are_read_like_a_shell_file() {
-        let text = "# keys\nOTHER_KEY=no\nexport A_KEY=\"yes\"\nEMPTY=\n";
-        assert_eq!(find_key(text, "A_KEY").as_deref(), Some("yes"));
-        assert_eq!(find_key(text, "KEY"), None);
-        assert_eq!(find_key(text, "EMPTY"), None);
     }
 }

@@ -42,6 +42,7 @@ impl Profile {
             engine: self.engine.map(EngineKind::word),
             model: self.model.clone(),
             style: self.style.map(Style::word),
+            ..Default::default()
         }
     }
 }

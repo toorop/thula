@@ -5,17 +5,20 @@ use crate::config::{Config, EngineKind};
 use crate::folders;
 use crate::settings::Change;
 use anyhow::Result;
+use std::fs::File;
+use std::io::Read;
 use std::path::PathBuf;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Choice {
     Gemini,
+    OpenRouter,
     /// The file of the model.
     Local(PathBuf),
 }
 
 impl Choice {
-    /// Gemini, then every model of the models folder. A model kept elsewhere is there
+    /// The online ones, then every model of the models folder. A model kept elsewhere is there
     /// too if the settings name it.
     pub fn all(config: &Config) -> Result<Vec<Choice>> {
         let mut models: Vec<PathBuf> = match std::fs::read_dir(folders::models()) {
@@ -29,12 +32,14 @@ impl Choice {
         }
         models.sort();
         let locals = models.into_iter().map(Choice::Local);
-        Ok(std::iter::once(Choice::Gemini).chain(locals).collect())
+        let online = [Choice::Gemini, Choice::OpenRouter];
+        Ok(online.into_iter().chain(locals).collect())
     }
 
     pub fn current(config: &Config) -> Choice {
         match config.engine {
             EngineKind::Gemini => Choice::Gemini,
+            EngineKind::OpenRouter => Choice::OpenRouter,
             EngineKind::Local => Choice::Local(config.local.model.clone()),
         }
     }
@@ -42,6 +47,7 @@ impl Choice {
     pub fn name(&self) -> String {
         match self {
             Choice::Gemini => "gemini".into(),
+            Choice::OpenRouter => "openrouter".into(),
             Choice::Local(model) => model
                 .file_stem()
                 .unwrap_or_default()
@@ -50,9 +56,25 @@ impl Choice {
         }
     }
 
+    /// Whether `style` changes something. A local model says so at the start of its file.
+    pub fn has_style(&self) -> bool {
+        match self {
+            Choice::Gemini => true,
+            Choice::OpenRouter => false,
+            Choice::Local(model) => {
+                let mut start = vec![];
+                let read =
+                    File::open(model).and_then(|f| f.take(64 * 1024).read_to_end(&mut start));
+                let word = b"transcript_styles";
+                read.is_ok() && start.windows(word.len()).any(|bytes| bytes == word)
+            }
+        }
+    }
+
     pub fn apply(&self, config: &mut Config) {
         match self {
             Choice::Gemini => config.engine = EngineKind::Gemini,
+            Choice::OpenRouter => config.engine = EngineKind::OpenRouter,
             Choice::Local(model) => {
                 config.engine = EngineKind::Local;
                 config.local.model = model.clone();
@@ -69,6 +91,10 @@ impl Choice {
         match self {
             Choice::Gemini => Change {
                 engine: Some(EngineKind::Gemini.word()),
+                ..Default::default()
+            },
+            Choice::OpenRouter => Change {
+                engine: Some(EngineKind::OpenRouter.word()),
                 ..Default::default()
             },
             Choice::Local(model) => Change {

@@ -4,7 +4,7 @@ use regex::{Regex, RegexBuilder};
 use serde::Deserialize;
 use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
-use toml_edit::{Array, DocumentMut, Item, RawString, Table, TableLike, Value};
+use toml_edit::{Array, DocumentMut, Item, RawString, TableLike, Value};
 
 /// `vocabulary.toml`, next to the settings.
 #[derive(Debug, Default, Clone, PartialEq, Deserialize)]
@@ -64,14 +64,14 @@ impl Vocabulary {
             &self.words,
             true,
         );
-        let replace = table(&mut file, "replace")?;
+        let replace = settings::table(&mut file, "replace")?;
         keep(replace, |from| self.replace.contains_key(from));
         for (from, to) in &self.replace {
             if replace.get(from).and_then(Item::as_str) != Some(to) {
                 settings::set(replace, from, to);
             }
         }
-        let heard = table(&mut file, "heard")?;
+        let heard = settings::table(&mut file, "heard")?;
         keep(heard, |word| self.heard.contains_key(word));
         for (word, forms) in &self.heard {
             if !heard.contains_key(word) {
@@ -232,13 +232,6 @@ impl Vocabulary {
         rules.remove("");
         rules
     }
-}
-
-fn table<'a>(file: &'a mut DocumentMut, name: &str) -> Result<&'a mut dyn TableLike> {
-    file.entry(name)
-        .or_insert_with(|| Item::Table(Table::new()))
-        .as_table_like_mut()
-        .with_context(|| format!("[{name}] is not a table"))
 }
 
 fn keep(table: &mut dyn TableLike, wanted: impl Fn(&str) -> bool) {

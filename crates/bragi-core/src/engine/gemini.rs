@@ -1,6 +1,6 @@
-use super::{Engine, GEMINI_KEY};
-use crate::{Audio, Config, config::Style};
-use anyhow::{Context, Result, bail};
+use super::Engine;
+use crate::{Audio, Config, config::Style, keys};
+use anyhow::{Result, bail};
 use base64::{Engine as _, prelude::BASE64_STANDARD};
 use serde_json::{Value, json};
 use std::time::Duration;
@@ -17,18 +17,14 @@ pub struct Gemini {
 
 impl Gemini {
     pub fn new(config: &Config) -> Result<Gemini> {
-        let agent = ureq::Agent::config_builder()
-            .timeout_connect(Some(Duration::from_secs(4)))
-            .http_status_as_error(false)
-            .build();
         Ok(Gemini {
-            agent: agent.into(),
+            agent: super::agent(),
             model: config.gemini.model.clone(),
             mode: match config.style {
                 Style::Clean => "smart",
                 Style::Verbatim => "verbatim",
             },
-            key: config.key(GEMINI_KEY)?,
+            key: config.key(keys::GEMINI)?,
         })
     }
 }
@@ -54,7 +50,7 @@ impl Engine for Gemini {
             }],
             "generation_config": { "transcription_config": settings },
         });
-        let mut reply = self
+        let reply = self
             .agent
             .post(URL)
             .config()
@@ -62,20 +58,8 @@ impl Engine for Gemini {
             .timeout_global(Some(Duration::from_secs_f32(25.0 + audio.seconds() / 10.0)))
             .build()
             .header("x-goog-api-key", &self.key)
-            .send_json(&body)
-            .context("Gemini cannot be reached")?;
-        let status = reply.status();
-        let json: Value = reply
-            .body_mut()
-            .read_json()
-            .with_context(|| format!("Gemini: unreadable answer (HTTP {status})"))?;
-        if !status.is_success() {
-            bail!(
-                "Gemini: HTTP {status}: {}",
-                json["error"]["message"].as_str().unwrap_or("no details")
-            );
-        }
-        read_reply(&json)
+            .send_json(&body);
+        read_reply(&super::read("Gemini", reply)?)
     }
 }
 

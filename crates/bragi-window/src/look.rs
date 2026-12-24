@@ -1,7 +1,7 @@
 //! Paper and ink, nothing else. Swapped when the desktop is dark.
 
 use iced::theme::{Mode, Palette};
-use iced::widget::{Column, TextInput, column, container, scrollable, text, text_input};
+use iced::widget::{Column, TextInput, column, container, row, scrollable, text, text_input};
 use iced::{Border, Color, Element, Fill, Theme, color, widget};
 
 pub const MARGIN: u16 = 28;
@@ -26,13 +26,20 @@ pub fn reason(e: bragi_core::Error) -> String {
     format!("{e:#}")
 }
 
+const PAGE: &str = "page";
+
+/// Shows the end of the page.
+pub fn to_the_end<Message: 'static>() -> iced::Task<Message> {
+    widget::operation::snap_to_end(PAGE)
+}
+
 /// What does not fit in the window, under what always stays visible.
 pub fn scroll<'a, Message: 'a>(page: Column<'a, Message>) -> Element<'a, Message> {
     let page = container(page).width(Fill).padding(iced::Padding {
         top: 4.0,
         ..iced::Padding::from(MARGIN)
     });
-    scrollable(page).height(Fill).into()
+    scrollable(page).id(PAGE).height(Fill).into()
 }
 
 /// One of several choices. The one in use is filled with ink.
@@ -74,14 +81,19 @@ pub fn button<'a, Message: Clone + 'a>(
     widget::button(text(name).size(15))
         .padding([7, 14])
         .on_press_maybe(click)
-        .style(|theme: &Theme, status| widget::button::Style {
-            border: Border::default().rounded(8).width(1.5).color(match status {
-                widget::button::Status::Disabled => theme.palette().text.scale_alpha(0.3),
-                _ => theme.palette().text,
-            }),
-            ..filled(theme, status, false)
-        })
+        .style(framed)
         .into()
+}
+
+fn framed(theme: &Theme, status: widget::button::Status) -> widget::button::Style {
+    let ink = theme.palette().text;
+    widget::button::Style {
+        border: Border::default().rounded(8).width(1.5).color(match status {
+            widget::button::Status::Disabled => ink.scale_alpha(0.3),
+            _ => ink,
+        }),
+        ..filled(theme, status, false)
+    }
 }
 
 fn filled(theme: &Theme, status: widget::button::Status, full: bool) -> widget::button::Style {
@@ -131,6 +143,33 @@ pub fn field<'a, Message: Clone + 'a>(
                 selection: ink.scale_alpha(0.25),
             }
         })
+}
+
+/// What is chosen; a click shows or hides `rows`, all there is to choose from.
+/// Not Iced's `pick_list`: in 0.14 its texts are not cut at the edge of the list, and
+/// leave a part of themselves behind when they change.
+pub fn list<'a, Message: Clone + 'a>(
+    shown: &str,
+    open: bool,
+    click: Message,
+    rows: impl IntoIterator<Item = Element<'a, Message>>,
+) -> Element<'a, Message> {
+    let arrow = text('\u{e800}').font(iced::Font::with_name("Iced-Icons"));
+    let shown = text(shown.to_string())
+        .size(15)
+        .width(Fill)
+        .wrapping(text::Wrapping::None);
+    let shown = container(shown).width(Fill).clip(true);
+    let shown = widget::button(row![shown, arrow.size(15)].spacing(8))
+        .width(Fill)
+        .padding([9, 14])
+        .on_press(click)
+        .style(framed);
+    let list = open.then(|| {
+        let rows = scrollable(column(rows).spacing(4)).spacing(6);
+        container(rows).max_height(320)
+    });
+    column![shown].push(list).spacing(6).into()
 }
 
 pub fn warning<'a, Message: 'a>(title: &'a str, why: &str) -> Element<'a, Message> {

@@ -166,6 +166,8 @@ impl Status {
 enum Job {
     /// Opens the engine while the user speaks, if it has changed.
     Prepare,
+    /// Opens it again at the next key press, even if the settings are the same.
+    Forget,
     Dictation {
         audio: Audio,
         window: String,
@@ -195,8 +197,12 @@ impl Keys {
                 self.history.lock().unwrap().clear();
                 self.tray.refresh();
             }
-            // The menu shows the profile in use.
-            "refresh" => self.tray.refresh(),
+            "refresh" => {
+                // The menu shows the profile in use. The key may have changed, which the
+                // settings do not show.
+                self.tray.refresh();
+                let _ = self.jobs.send(Job::Forget);
+            }
             "quit" if self.recorder.is_some() || self.status.lock().unwrap().waiting > 0 => {
                 bail!("busy, try again after this dictation")
             }
@@ -271,11 +277,18 @@ impl Worker {
         // The model is ready before the first key press ends.
         let jobs = std::iter::once(Job::Prepare).chain(queue);
         for job in jobs {
-            let Job::Dictation { audio, window } = job else {
-                if let Err(e) = self.prepare() {
-                    eprintln!("{e:#}");
+            let (audio, window) = match job {
+                Job::Dictation { audio, window } => (audio, window),
+                Job::Forget => {
+                    self.engine = None;
+                    continue;
                 }
-                continue;
+                Job::Prepare => {
+                    if let Err(e) = self.prepare() {
+                        eprintln!("{e:#}");
+                    }
+                    continue;
+                }
             };
             if let Err(e) = self.handle(&audio, &window) {
                 eprintln!("{e:#}");

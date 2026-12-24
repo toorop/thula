@@ -7,10 +7,13 @@ mod tray;
 mod window;
 
 use anyhow::{Context, Result, bail};
-use bragi_core::{Audio, Choice, Config, Vocabulary, config::EngineKind, engine, import};
+use bragi_core::{
+    Audio, Choice, Config, Vocabulary, config::EngineKind, engine, import, openrouter,
+};
 use recorder::Recorder;
 use std::io::Write;
 use std::path::Path;
+use std::sync::atomic::AtomicBool;
 use std::time::Instant;
 
 const USAGE: &str = "Usage:
@@ -25,9 +28,10 @@ const USAGE: &str = "Usage:
   bragi profile                     the profiles of the settings, a star for the one
                                     in use
   bragi profile NAME                use another one, by its name or its number
-  bragi file AUDIO [gemini|local]   print the transcript of a file
-  bragi compare [AUDIO]             same recording through Gemini and every local
-                                    model; without AUDIO, records until Enter
+  bragi connect                     get a key from OpenRouter, in the browser
+  bragi file AUDIO [gemini|openrouter|local]
+                                    print the transcript of a file
+  bragi compare [AUDIO]             same recording through every engine; without AUDIO, records until Enter
   bragi vocab                       the words Bragi knows
   bragi vocab add WORD [HEARD...]   add a word, and what is heard instead of it
   bragi vocab remove WORD           forget it
@@ -53,6 +57,7 @@ fn run() -> i32 {
         ["history", "clear"] => daemon::send("history clear").map(drop),
         ["engine"] => engines(),
         ["engine", name] => choose(name),
+        ["connect"] => connect(),
         ["profile"] => profiles(),
         ["profile", name] => use_profile(name),
         ["daemon"] => daemon::run(),
@@ -60,6 +65,7 @@ fn run() -> i32 {
         ["copy"] => clipboard::run(None),
         ["file", audio] => file(audio, None),
         ["file", audio, "gemini"] => file(audio, Some(EngineKind::Gemini)),
+        ["file", audio, "openrouter"] => file(audio, Some(EngineKind::OpenRouter)),
         ["file", audio, "local"] => file(audio, Some(EngineKind::Local)),
         ["compare"] => compare(None),
         ["compare", audio] => compare(Some(audio)),
@@ -130,6 +136,14 @@ fn choose(name: &str) -> Result<()> {
     choice.save()?;
     daemon::send("refresh")?;
     println!("{}", choice.name());
+    Ok(())
+}
+
+fn connect() -> Result<()> {
+    println!("Accept in the browser. Ctrl+C to give up.");
+    openrouter::connect(&Config::load()?.openrouter.url, &AtomicBool::new(false))?;
+    daemon::send("refresh")?;
+    println!("Connected. Use it with: bragi engine openrouter");
     Ok(())
 }
 
