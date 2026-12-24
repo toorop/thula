@@ -21,6 +21,9 @@ const USAGE: &str = "Usage:
   bragi history clear               forget them all
   bragi engine                      the engines, a star for the one in use
   bragi engine NAME                 use another one, by its name or its number
+  bragi profile                     the profiles of the settings, a star for the one
+                                    in use
+  bragi profile NAME                use another one, by its name or its number
   bragi file AUDIO [gemini|local]   print the transcript of a file
   bragi compare [AUDIO]             same recording through Gemini and every local
                                     model; without AUDIO, records until Enter
@@ -44,6 +47,8 @@ fn run() -> i32 {
         ["history", "clear"] => daemon::send("history clear").map(drop),
         ["engine"] => engines(),
         ["engine", name] => choose(name),
+        ["profile"] => profiles(),
+        ["profile", name] => use_profile(name),
         ["daemon"] => daemon::run(),
         ["paste", window] => clipboard::run(Some(window)),
         ["copy"] => clipboard::run(None),
@@ -110,14 +115,41 @@ fn engines() -> Result<()> {
 
 fn choose(name: &str) -> Result<()> {
     let choices = Choice::all(&Config::load()?)?;
-    let choice = choices
-        .iter()
-        .find(|choice| choice.name() == name)
-        .or_else(|| choices.get(name.parse::<usize>().ok()?.checked_sub(1)?))
+    let choice = pick(&choices, name, Choice::name)
         .with_context(|| format!("no engine {name}, see the list with: bragi engine"))?;
     choice.save()?;
+    daemon::send("refresh")?;
     println!("{}", choice.name());
     Ok(())
+}
+
+fn profiles() -> Result<()> {
+    let config = Config::load()?;
+    if config.profiles.is_empty() {
+        println!("No profile in {}.", Config::path().display());
+    }
+    for (i, profile) in config.profiles.iter().enumerate() {
+        let star = if profile.in_use(&config) { '*' } else { ' ' };
+        println!("{star} {}  {}", i + 1, profile.name);
+    }
+    Ok(())
+}
+
+fn use_profile(name: &str) -> Result<()> {
+    let config = Config::load()?;
+    let profile = pick(&config.profiles, name, |profile| profile.name.clone())
+        .with_context(|| format!("no profile {name}, see the list with: bragi profile"))?;
+    profile.save()?;
+    daemon::send("refresh")?;
+    println!("{}", profile.name);
+    Ok(())
+}
+
+/// By its name, or else by its number in the list.
+fn pick<'a, T>(list: &'a [T], wanted: &str, name: impl Fn(&T) -> String) -> Option<&'a T> {
+    list.iter()
+        .find(|one| name(one) == wanted)
+        .or_else(|| list.get(wanted.parse::<usize>().ok()?.checked_sub(1)?))
 }
 
 fn file(audio: &str, kind: Option<EngineKind>) -> Result<()> {

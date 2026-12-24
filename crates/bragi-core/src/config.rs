@@ -1,4 +1,5 @@
 use crate::folders::{self, expand_home};
+use crate::profile::Profile;
 use anyhow::{Context, Result};
 use serde::Deserialize;
 use std::num::NonZeroU32;
@@ -23,6 +24,7 @@ pub struct Config {
     pub keys_file: PathBuf,
     pub gemini: Gemini,
     pub local: Local,
+    pub profiles: Vec<Profile>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -32,12 +34,31 @@ pub enum EngineKind {
     Local,
 }
 
+impl EngineKind {
+    /// As in the settings.
+    pub(crate) fn word(self) -> &'static str {
+        match self {
+            EngineKind::Gemini => "gemini",
+            EngineKind::Local => "local",
+        }
+    }
+}
+
 /// Clean removes hesitations and false starts. Verbatim keeps everything.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Style {
     Clean,
     Verbatim,
+}
+
+impl Style {
+    pub(crate) fn word(self) -> &'static str {
+        match self {
+            Style::Clean => "clean",
+            Style::Verbatim => "verbatim",
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -65,6 +86,7 @@ impl Default for Config {
             keys_file: folders::config().join("keys"),
             gemini: Gemini::default(),
             local: Local::default(),
+            profiles: vec![],
         }
     }
 }
@@ -92,9 +114,21 @@ impl Config {
 
     pub fn load() -> Result<Config> {
         let mut config: Config = read_toml(&Config::path())?;
-        config.keys_file = expand_home(&config.keys_file);
-        config.local.model = expand_home(&config.local.model);
+        config.expand_home();
         Ok(config)
+    }
+
+    pub(crate) fn parse(text: &str) -> Result<Config> {
+        let mut config: Config = toml::from_str(text)?;
+        config.expand_home();
+        Ok(config)
+    }
+
+    fn expand_home(&mut self) {
+        let models = self.profiles.iter_mut().filter_map(|p| p.model.as_mut());
+        for path in models.chain([&mut self.keys_file, &mut self.local.model]) {
+            *path = expand_home(path);
+        }
     }
 
     pub fn key(&self, name: &str) -> Result<String> {

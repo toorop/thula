@@ -7,6 +7,8 @@ pub mod config;
 pub mod engine;
 pub mod folders;
 pub mod history;
+pub mod profile;
+mod settings;
 pub mod text;
 pub mod vocabulary;
 
@@ -14,4 +16,5 @@ pub use audio::Audio;
 pub use choice::Choice;
 pub use config::Config;
 pub use history::History;
+pub use profile::Profile;
 pub use vocabulary::Vocabulary;

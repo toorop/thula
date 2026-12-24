@@ -1,15 +1,16 @@
-//! The icon in the bar. Its menu lists the last texts, and a click copies one.
+//! The icon in the bar. Its menu lists the profiles and the last texts: a click uses
+//! that profile, or copies that text. Only what is most useful goes there.
 //!
 //! Only the drawing depends on the system: this is the Linux one, for every desktop
 //! that follows the StatusNotifierItem convention. On Windows and Mac, the
 //! `tray-icon` crate can show the same menu. It is not used here because on Linux it
 //! opens the menu with the right button only.
 
-use crate::{clipboard, paths};
+use crate::{clipboard, desktop, paths};
 use anyhow::{Context, Result};
-use bragi_core::History;
+use bragi_core::{Config, History, Profile};
 use ksni::blocking::{Handle, TrayMethods};
-use ksni::menu::{MenuItem, StandardItem};
+use ksni::menu::{CheckmarkItem, MenuItem, StandardItem};
 use std::sync::{Arc, Mutex, OnceLock};
 
 /// Longer texts are cut: some desktops make the menu as wide as its longest line.
@@ -41,8 +42,8 @@ impl Tray {
         tray
     }
 
-    /// To call when the history has changed, and is no longer locked: the menu is
-    /// written again from it.
+    /// To call when the history or the settings have changed, with the history no longer
+    /// locked: the menu is written again from them.
     pub fn refresh(&self) {
         if let Some(handle) = self.0.get() {
             handle.update(|_| {});
@@ -91,15 +92,55 @@ impl ksni::Tray for Icon {
         self.folder.clone()
     }
 
+    /// Writes the menu again when it opens: the settings may have been edited by hand.
+    /// Not every bar says that it opens it.
+    fn menu_about_to_show(&mut self) {}
+
     fn menu(&self) -> Vec<MenuItem<Self>> {
+        let mut menu = profiles();
+        if !menu.is_empty() {
+            menu.push(MenuItem::Separator);
+        }
+        menu.extend(self.texts());
+        menu
+    }
+}
+
+fn profiles() -> Vec<MenuItem<Icon>> {
+    // A mistake in the settings is reported at the next dictation.
+    let config = Config::load().unwrap_or_default();
+    let item = |profile: &Profile| {
+        let chosen = profile.clone();
+        CheckmarkItem {
+            label: label(&profile.name),
+            checked: profile.in_use(&config),
+            activate: Box::new(move |_| {
+                if let Err(e) = chosen.save() {
+                    eprintln!("profile: {e:#}");
+                    desktop::notify("Le profil n’a pas changé", &format!("{e:#}"));
+                }
+            }),
+            ..Default::default()
+        }
+        .into()
+    };
+    config.profiles.iter().map(item).collect()
+}
+
+/// A single underscore would underline the next letter.
+fn label(text: &str) -> String {
+    text.replace('_', "__")
+}
+
+impl Icon {
+    fn texts(&self) -> Vec<MenuItem<Self>> {
         let history = self.history.lock().unwrap();
         let mut menu: Vec<MenuItem<Self>> = history
             .entries()
             .map(|entry| {
                 let text = entry.text.clone();
                 StandardItem {
-                    // A single underscore would underline the next letter.
-                    label: entry.preview(LENGTH).replace('_', "__"),
+                    label: label(&entry.preview(LENGTH)),
                     activate: Box::new(move |_| {
                         if let Err(e) = clipboard::copy(&text) {
                             eprintln!("copy: {e:#}");

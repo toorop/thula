@@ -1,0 +1,90 @@
+//! Changes values in `config.toml`. The rest of the file belongs to the user: it stays
+//! as it is, comments included.
+
+use crate::config::{Config, EngineKind};
+use crate::engine::GEMINI_KEY;
+use crate::folders::shorten_home;
+use anyhow::{Context, Result, bail};
+use std::path::{Path, PathBuf};
+use toml_edit::{DocumentMut, Item, Table, TableLike, Value};
+
+/// What to change. `None` leaves the value alone.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct Change {
+    pub engine: Option<&'static str>,
+    pub model: Option<PathBuf>,
+    pub style: Option<&'static str>,
+}
+
+impl Change {
+    /// The next dictation uses it. If it could not work, the file is left alone.
+    pub fn save(&self) -> Result<()> {
+        let path = Config::path();
+        let old = match std::fs::read_to_string(&path) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
+            text => text.with_context(|| format!("cannot read {}", path.display()))?,
+        };
+        let new = self.write(&old)?;
+        let config = Config::parse(&new).with_context(|| format!("in {}", path.display()))?;
+        match config.engine {
+            EngineKind::Gemini => drop(config.key(GEMINI_KEY)?),
+            EngineKind::Local if config.local.model.is_file() => {}
+            EngineKind::Local => bail!("no local model at {}", config.local.model.display()),
+        }
+        replace(&path, &new)
+    }
+
+    pub fn write(&self, settings: &str) -> Result<String> {
+        let mut settings: DocumentMut = settings.parse()?;
+        if let Some(engine) = self.engine {
+            set(settings.as_table_mut(), "engine", engine);
+        }
+        if let Some(style) = self.style {
+            set(settings.as_table_mut(), "style", style);
+        }
+        if let Some(model) = &self.model {
+            let model = shorten_home(model);
+            let local = settings
+                .entry("local")
+                .or_insert(Item::Table(Table::new()))
+                .as_table_like_mut()
+                .context("[local] is not a table")?;
+            set(
+                local,
+                "model",
+                model.to_str().context("this path is not text")?,
+            );
+        }
+        Ok(settings.to_string())
+    }
+}
+
+/// In place: replacing the whole line would lose the comments around it.
+fn set(table: &mut dyn TableLike, name: &str, value: &str) {
+    let mut value = Value::from(value);
+    match table.get_mut(name).and_then(Item::as_value_mut) {
+        Some(old) => {
+            *value.decor_mut() = old.decor().clone();
+            *old = value;
+        }
+        None => {
+            table.insert(name, Item::Value(value));
+        }
+    }
+}
+
+/// All or nothing: a dictation may be reading the file. A link stays a link.
+fn replace(path: &Path, text: &str) -> Result<()> {
+    let path = path.canonicalize().unwrap_or_else(|_| path.into());
+    if let Some(folder) = path.parent() {
+        std::fs::create_dir_all(folder)?;
+    }
+    let new = path.with_extension(format!("toml.{}", std::process::id()));
+    std::fs::write(&new, text)
+        .and_then(|()| match std::fs::metadata(&path) {
+            Ok(old) => std::fs::set_permissions(&new, old.permissions()),
+            Err(_) => Ok(()),
+        })
+        .and_then(|()| std::fs::rename(&new, &path))
+        .with_context(|| format!("cannot write {}", path.display()))
+}

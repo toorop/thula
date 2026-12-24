@@ -163,9 +163,13 @@ impl Status {
     }
 }
 
-struct Job {
-    audio: Audio,
-    window: String,
+enum Job {
+    /// Opens the engine while the user speaks, if it has changed.
+    Prepare,
+    Dictation {
+        audio: Audio,
+        window: String,
+    },
 }
 
 struct Keys {
@@ -191,6 +195,8 @@ impl Keys {
                 self.history.lock().unwrap().clear();
                 self.tray.refresh();
             }
+            // The menu shows the profile in use.
+            "refresh" => self.tray.refresh(),
             "quit" if self.recorder.is_some() || self.status.lock().unwrap().waiting > 0 => {
                 bail!("busy, try again after this dictation")
             }
@@ -218,6 +224,7 @@ impl Keys {
                 &format!("Micro coupé après {minutes} min. Le texte arrive à la fin de la dictée."),
             );
         })?);
+        let _ = self.jobs.send(Job::Prepare);
         // It already records: looking up the window delays the wave, not the sound.
         let (window, place) = desktop::focused_window().unzip();
         self.window = window.unwrap_or_default();
@@ -243,7 +250,7 @@ impl Keys {
         {
             let window = std::mem::take(&mut self.window);
             self.jobs
-                .send(Job { audio, window })
+                .send(Job::Dictation { audio, window })
                 .context("the engine has stopped")?;
         }
         Ok(())
@@ -259,11 +266,16 @@ struct Worker {
 
 impl Worker {
     fn run(mut self, queue: Receiver<Job>) {
-        if let Err(e) = self.prepare() {
-            eprintln!("{e:#}");
-        }
-        for job in queue {
-            if let Err(e) = self.handle(&job) {
+        // The model is ready before the first key press ends.
+        let jobs = std::iter::once(Job::Prepare).chain(queue);
+        for job in jobs {
+            let Job::Dictation { audio, window } = job else {
+                if let Err(e) = self.prepare() {
+                    eprintln!("{e:#}");
+                }
+                continue;
+            };
+            if let Err(e) = self.handle(&audio, &window) {
                 eprintln!("{e:#}");
             }
             let mut status = self.status.lock().unwrap();
@@ -287,7 +299,7 @@ impl Worker {
         Ok(())
     }
 
-    fn handle(&mut self, Job { audio, window }: &Job) -> Result<()> {
+    fn handle(&mut self, audio: &Audio, window: &str) -> Result<()> {
         // Written first and removed at the end, so that nothing said can be lost.
         let time = SystemTime::now().duration_since(UNIX_EPOCH)?.as_millis();
         let file = paths::runtime_dir()?.join(format!("{time}.wav"));
