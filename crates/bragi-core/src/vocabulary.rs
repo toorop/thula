@@ -98,9 +98,12 @@ impl Vocabulary {
         }
         let mut entries: Vec<Entry> = entries
             .into_iter()
-            .map(|(word, heard)| Entry {
-                word: word.into(),
-                heard,
+            .map(|(word, mut heard)| {
+                heard.retain(|form| *form != normal(word));
+                Entry {
+                    word: word.into(),
+                    heard,
+                }
             })
             .collect();
         entries.sort_by_cached_key(|entry| entry.word.to_lowercase());
@@ -130,7 +133,8 @@ impl Vocabulary {
         self.respell(word);
         let mut forms: Vec<String> = vec![];
         for form in heard.iter().map(|form| normal(form)) {
-            if !form.is_empty() && !forms.contains(&form) {
+            // The word itself is not a misheard form.
+            if !form.is_empty() && form != normal(word) && !forms.contains(&form) {
                 forms.push(form);
             }
         }
@@ -185,7 +189,7 @@ impl Vocabulary {
         let mut rules = self.rules();
         let mut is_new = |from: &str, to: &str| {
             let form = normal(from);
-            let new = !form.is_empty() && !rules.contains_key(&form);
+            let new = !form.is_empty() && form != normal(to) && !rules.contains_key(&form);
             if new {
                 rules.insert(form, to.into());
                 added.push(format!("{from} → {to}"));
@@ -555,6 +559,21 @@ Skali = ["Scali"] # often
         v.set("loki", &forms(&["loqui"])).unwrap();
         assert_eq!(v.words, ["loki"]);
         assert_eq!(v.entries().len(), 1);
+    }
+
+    #[test]
+    fn a_word_is_not_its_own_misheard_form() {
+        let mut v = Vocabulary::default();
+        v.add("Loki", &forms(&["Loki", "loki ", "Loqui"])).unwrap();
+        assert_eq!(v.heard["Loki"], ["loqui"]);
+        // Written by hand, or by an older version.
+        let old: Vocabulary = toml::from_str("heard = { Thor = [\"thor\"] }").unwrap();
+        assert_eq!(old.entries()[0].heard, [""; 0]);
+        assert!(v.merge(&old).is_empty());
+        changed("words = [\"Loki\"]\n[heard]\nLoki = [\"loki\"]\n", |v| {
+            v.add("Loki", &[]).unwrap();
+            assert!(v.heard.is_empty());
+        });
     }
 
     #[test]
