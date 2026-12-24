@@ -1,12 +1,10 @@
 use anyhow::{Context, Result};
 use bragi_core::{Audio, audio::RATE};
 use std::io::Read;
+use std::num::NonZeroU32;
 use std::process::{Child, Command, Stdio};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
-
-/// Ends by itself after this, if a key release is ever missed.
-const LIMIT_SECONDS: usize = 600;
 
 /// The default microphone, being recorded into memory by PipeWire's pw-record.
 pub struct Recorder {
@@ -15,7 +13,12 @@ pub struct Recorder {
 }
 
 impl Recorder {
-    pub fn start() -> Result<Recorder> {
+    /// The microphone is released after `minutes`, and `at_limit` is called: what was
+    /// said until then is kept for `stop`.
+    pub fn start(
+        minutes: NonZeroU32,
+        at_limit: impl FnOnce() + Send + 'static,
+    ) -> Result<Recorder> {
         let mut child = Command::new("pw-record")
             // The wave finds the microphone being recorded by this name.
             .args(["-P", "{ node.name = \"bragi-recorder\" }"])
@@ -27,10 +30,12 @@ impl Recorder {
             .context("cannot run pw-record")?;
         let stdout = child.stdout.take().expect("stdout is piped");
         let reader = std::thread::spawn(move || {
+            let limit = u64::from(minutes.get()) * 60 * RATE as u64 * 2;
             let mut bytes = Vec::new();
-            stdout
-                .take((LIMIT_SECONDS * RATE * 2) as u64)
-                .read_to_end(&mut bytes)?;
+            // Closes the pipe at the end, which stops pw-record.
+            if stdout.take(limit).read_to_end(&mut bytes)? as u64 == limit {
+                at_limit();
+            }
             Ok(bytes)
         });
         Ok(Recorder { child, reader })

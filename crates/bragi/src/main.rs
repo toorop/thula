@@ -6,10 +6,11 @@ mod recorder;
 mod tray;
 
 use anyhow::{Context, Result, bail};
-use bragi_core::{Audio, Config, Vocabulary, config::EngineKind, engine, folders};
+use bragi_core::{Audio, Choice, Config, Vocabulary, config::EngineKind, engine};
 use recorder::Recorder;
-use std::path::{Path, PathBuf};
-use std::process::{Command, ExitCode};
+use std::io::Write;
+use std::path::Path;
+use std::process::Command;
 use std::time::Instant;
 
 const USAGE: &str = "Usage:
@@ -18,12 +19,22 @@ const USAGE: &str = "Usage:
   bragi history                     the last texts, the newest first
   bragi history copy N              copy one of them, whole
   bragi history clear               forget them all
+  bragi engine                      the engines, a star for the one in use
+  bragi engine NAME                 use another one, by its name or its number
   bragi file AUDIO [gemini|local]   print the transcript of a file
   bragi compare [AUDIO]             same recording through Gemini and every local
                                     model; without AUDIO, records until Enter
   bragi vocab import                add Superwhisper's vocabulary to Bragi's";
 
-fn main() -> ExitCode {
+fn main() {
+    let code = run();
+    let _ = std::io::stdout().flush();
+    // Not a normal exit: threads of the graphics driver may still be running, and its
+    // own cleanup then crashes, mostly after a long recording.
+    unsafe { libc::_exit(code) }
+}
+
+fn run() -> i32 {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     let done = match args[..] {
@@ -31,6 +42,8 @@ fn main() -> ExitCode {
         ["history"] => history(),
         ["history", "copy", number] => copy(number),
         ["history", "clear"] => daemon::send("history clear").map(drop),
+        ["engine"] => engines(),
+        ["engine", name] => choose(name),
         ["daemon"] => daemon::run(),
         ["paste", window] => clipboard::run(Some(window)),
         ["copy"] => clipboard::run(None),
@@ -42,14 +55,14 @@ fn main() -> ExitCode {
         ["vocab", "import"] => import(),
         _ => {
             eprintln!("{USAGE}");
-            return ExitCode::from(2);
+            return 2;
         }
     };
     match done {
-        Ok(()) => ExitCode::SUCCESS,
+        Ok(()) => 0,
         Err(e) => {
             eprintln!("bragi: {e:#}");
-            ExitCode::FAILURE
+            1
         }
     }
 }
@@ -80,6 +93,33 @@ fn copy(number: &str) -> Result<()> {
     clipboard::copy(&entry.text)
 }
 
+fn engines() -> Result<()> {
+    let config = Config::load()?;
+    let current = Choice::current(&config);
+    for (i, choice) in Choice::all(&config)?.iter().enumerate() {
+        let star = if *choice == current { '*' } else { ' ' };
+        println!("{star} {}  {}", i + 1, choice.name());
+    }
+    if let Choice::Local(model) = &current
+        && !model.is_file()
+    {
+        bail!("the model in use is missing: {}", model.display());
+    }
+    Ok(())
+}
+
+fn choose(name: &str) -> Result<()> {
+    let choices = Choice::all(&Config::load()?)?;
+    let choice = choices
+        .iter()
+        .find(|choice| choice.name() == name)
+        .or_else(|| choices.get(name.parse::<usize>().ok()?.checked_sub(1)?))
+        .with_context(|| format!("no engine {name}, see the list with: bragi engine"))?;
+    choice.save()?;
+    println!("{}", choice.name());
+    Ok(())
+}
+
 fn file(audio: &str, kind: Option<EngineKind>) -> Result<()> {
     let config = Config::load()?;
     let vocabulary = Vocabulary::load()?;
@@ -96,20 +136,16 @@ fn compare(audio: Option<&str>) -> Result<()> {
     let corrector = vocabulary.corrector()?;
     let audio = match audio {
         Some(path) => Audio::from_file(Path::new(path))?,
-        None => record()?,
+        None => record(&config)?,
     };
     println!("{:.1} s of sound", audio.seconds());
-    let mut choices = vec![(EngineKind::Gemini, config.clone())];
-    for model in local_models()? {
+    for choice in Choice::all(&config)? {
         let mut config = config.clone();
-        config.local.model = model;
-        choices.push((EngineKind::Local, config));
-    }
-    for (kind, config) in choices {
-        let mut engine = match engine::open(kind, &config) {
+        choice.apply(&mut config);
+        let mut engine = match engine::open(config.engine, &config) {
             Ok(engine) => engine,
             Err(e) => {
-                println!("\n## {kind:?}: {e:#}");
+                println!("\n## {}: {e:#}", choice.name());
                 continue;
             }
         };
@@ -134,18 +170,8 @@ fn compare(audio: Option<&str>) -> Result<()> {
     Ok(())
 }
 
-fn local_models() -> Result<Vec<PathBuf>> {
-    let Ok(files) = std::fs::read_dir(folders::models()) else {
-        return Ok(vec![]);
-    };
-    let mut models: Vec<PathBuf> = files.map(|file| Ok(file?.path())).collect::<Result<_>>()?;
-    models.retain(|path| path.extension().is_some_and(|e| e == "gguf"));
-    models.sort();
-    Ok(models)
-}
-
-fn record() -> Result<Audio> {
-    let recorder = Recorder::start()?;
+fn record(config: &Config) -> Result<Audio> {
+    let recorder = Recorder::start(config.max_minutes, || eprintln!("Maximum length reached."))?;
     eprintln!("Recording. Speak, then press Enter.");
     std::io::stdin().read_line(&mut String::new())?;
     recorder.stop()

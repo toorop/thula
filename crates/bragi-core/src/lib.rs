@@ -2,6 +2,7 @@
 //! Microphone, keys and pasting belong to the program using this crate.
 
 pub mod audio;
+pub mod choice;
 pub mod config;
 pub mod engine;
 pub mod folders;
@@ -10,6 +11,7 @@ pub mod text;
 pub mod vocabulary;
 
 pub use audio::Audio;
+pub use choice::Choice;
 pub use config::Config;
 pub use history::History;
 pub use vocabulary::Vocabulary;

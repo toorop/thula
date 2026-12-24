@@ -60,3 +60,11 @@ pub(crate) fn expand_home(path: &Path) -> PathBuf {
         Err(_) => path.to_path_buf(),
     }
 }
+
+/// The reverse, so that settings can move to another machine.
+pub(crate) fn shorten_home(path: &Path) -> PathBuf {
+    match path.strip_prefix(home()) {
+        Ok(rest) if home().is_absolute() => Path::new("~").join(rest),
+        _ => path.to_path_buf(),
+    }
+}

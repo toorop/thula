@@ -1,6 +1,7 @@
 use crate::folders::{self, expand_home};
 use anyhow::{Context, Result};
 use serde::Deserialize;
+use std::num::NonZeroU32;
 use std::path::{Path, PathBuf};
 
 /// `config.toml`. Every line is optional.
@@ -13,6 +14,8 @@ pub struct Config {
     pub language: Option<String>,
     /// Adds a space after a final full stop, ready for the next sentence.
     pub final_space: bool,
+    /// A dictation ends by itself after this, if it was forgotten.
+    pub max_minutes: NonZeroU32,
     /// Remembers the last texts, in memory only.
     pub history: bool,
     /// File with one `NAME=value` line per API key. An environment variable of the
@@ -57,6 +60,7 @@ impl Default for Config {
             style: Style::Clean,
             language: None,
             final_space: true,
+            max_minutes: NonZeroU32::new(10).expect("not zero"),
             history: true,
             keys_file: folders::config().join("keys"),
             gemini: Gemini::default(),
@@ -82,9 +86,12 @@ impl Default for Local {
 }
 
 impl Config {
+    pub fn path() -> PathBuf {
+        folders::config().join("config.toml")
+    }
+
     pub fn load() -> Result<Config> {
-        let path = folders::config().join("config.toml");
-        let mut config: Config = read_toml(&path)?;
+        let mut config: Config = read_toml(&Config::path())?;
         config.keys_file = expand_home(&config.keys_file);
         config.local.model = expand_home(&config.local.model);
         Ok(config)

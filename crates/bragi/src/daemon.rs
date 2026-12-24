@@ -204,7 +204,20 @@ impl Keys {
         if self.recorder.as_mut().is_some_and(Recorder::is_running) {
             return Ok(());
         }
-        self.recorder = Some(Recorder::start()?);
+        // It reached its limit and nobody stopped it: what was said must not be lost.
+        if self.recorder.is_some()
+            && let Err(e) = self.stop()
+        {
+            eprintln!("{e:#}");
+        }
+        // A mistake in the settings is reported by the worker, with the sound kept.
+        let minutes = Config::load().unwrap_or_default().max_minutes;
+        self.recorder = Some(Recorder::start(minutes, move || {
+            desktop::notify(
+                "Durée maximale atteinte",
+                &format!("Micro coupé après {minutes} min. Le texte arrive à la fin de la dictée."),
+            );
+        })?);
         // It already records: looking up the window delays the wave, not the sound.
         let (window, place) = desktop::focused_window().unzip();
         self.window = window.unwrap_or_default();

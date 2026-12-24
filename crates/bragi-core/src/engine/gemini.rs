@@ -1,4 +1,4 @@
-use super::Engine;
+use super::{Engine, GEMINI_KEY};
 use crate::{Audio, Config, config::Style};
 use anyhow::{Context, Result, bail};
 use base64::{Engine as _, prelude::BASE64_STANDARD};
@@ -19,7 +19,6 @@ impl Gemini {
     pub fn new(config: &Config) -> Result<Gemini> {
         let agent = ureq::Agent::config_builder()
             .timeout_connect(Some(Duration::from_secs(4)))
-            .timeout_global(Some(Duration::from_secs(25)))
             .http_status_as_error(false)
             .build();
         Ok(Gemini {
@@ -29,7 +28,7 @@ impl Gemini {
                 Style::Clean => "smart",
                 Style::Verbatim => "verbatim",
             },
-            key: config.key("GEMINI_API_KEY")?,
+            key: config.key(GEMINI_KEY)?,
         })
     }
 }
@@ -58,6 +57,10 @@ impl Engine for Gemini {
         let mut reply = self
             .agent
             .post(URL)
+            .config()
+            // Ten minutes of voice take about ten seconds.
+            .timeout_global(Some(Duration::from_secs_f32(25.0 + audio.seconds() / 10.0)))
+            .build()
             .header("x-goog-api-key", &self.key)
             .send_json(&body)
             .context("Gemini cannot be reached")?;
