@@ -4,11 +4,13 @@
 //! `bragi-core`, like the command line and the icon.
 
 mod look;
+mod settings;
+mod vocabulary;
 
-use bragi_core::config::{EngineKind, Style};
-use bragi_core::{Choice, Config, Profile};
-use iced::widget::{column, container, scrollable, text};
-use iced::{Element, Fill, Size, Subscription, Task, Theme, theme, window};
+use iced::event::{self, Event, Status};
+use iced::keyboard::{self, Key, key::Named};
+use iced::widget::{column, operation, row};
+use iced::{Element, Fill, Size, Subscription, Task, theme, window};
 use std::time::Duration;
 
 /// Opens the window and returns once it is closed. `id` names the program for the
@@ -37,8 +39,7 @@ pub fn run(id: String, changed: fn()) -> iced::Result {
 
 fn boot(changed: fn()) -> (Window, Task<Message>) {
     let window = Window {
-        settings: Settings::read(),
-        refused: None,
+        page: Page::Settings(settings::Page::open(changed)),
         mode: theme::Mode::None,
         changed,
     };
@@ -46,137 +47,97 @@ fn boot(changed: fn()) -> (Window, Task<Message>) {
 }
 
 struct Window {
-    settings: Result<Settings, String>,
-    /// Why the last click changed nothing.
-    refused: Option<String>,
+    page: Page,
     /// Light or dark, as the desktop.
     mode: theme::Mode,
     changed: fn(),
 }
 
-struct Settings {
-    config: Config,
-    engines: Vec<Choice>,
-}
-
-impl Settings {
-    fn read() -> Result<Settings, String> {
-        let read = || {
-            let config = Config::load()?;
-            let engines = Choice::all(&config)?;
-            Ok(Settings { config, engines })
-        };
-        read().map_err(|e: bragi_core::Error| format!("{e:#}"))
-    }
+enum Page {
+    Settings(settings::Page),
+    Vocabulary(vocabulary::Page),
 }
 
 #[derive(Debug, Clone)]
 enum Message {
-    /// The icon, a command or an editor may have changed the settings.
+    /// The icon, a command or an editor may have changed the files.
     Read,
     Mode(theme::Mode),
-    Profile(Profile),
-    Engine(Choice),
-    Style(Style),
+    Tab {
+        back: bool,
+    },
+    Escape,
+    OpenSettings,
+    OpenVocabulary,
+    Settings(settings::Message),
+    Vocabulary(vocabulary::Message),
 }
 
 impl Window {
-    fn update(&mut self, message: Message) {
-        let saved = match message {
-            Message::Read => {
-                self.settings = Settings::read();
-                return;
+    fn update(&mut self, message: Message) -> Task<Message> {
+        match (message, &mut self.page) {
+            (Message::Mode(mode), _) => self.mode = mode,
+            (Message::OpenSettings, _) => {
+                self.page = Page::Settings(settings::Page::open(self.changed));
             }
-            Message::Mode(mode) => {
-                self.mode = mode;
-                return;
+            (Message::OpenVocabulary, _) => {
+                let (page, task) = vocabulary::Page::open();
+                self.page = Page::Vocabulary(page);
+                return task.map(Message::Vocabulary);
             }
-            Message::Profile(profile) => profile.save(),
-            Message::Engine(engine) => engine.save(),
-            Message::Style(style) => style.save(),
-        };
-        self.refused = saved.err().map(|e| format!("{e:#}"));
-        self.settings = Settings::read();
-        (self.changed)();
+            (Message::Read, Page::Settings(page)) => page.read(),
+            (Message::Read, Page::Vocabulary(page)) => page.read(),
+            (Message::Settings(message), Page::Settings(page)) => page.update(message),
+            (Message::Vocabulary(message), Page::Vocabulary(page)) => {
+                return page.update(message).map(Message::Vocabulary);
+            }
+            (Message::Tab { back: true }, _) => return operation::focus_previous(),
+            (Message::Tab { back: false }, _) => return operation::focus_next(),
+            (Message::Escape, Page::Vocabulary(page)) => {
+                return page
+                    .update(vocabulary::Message::Cancel)
+                    .map(Message::Vocabulary);
+            }
+            // Meant for a page that has just been left.
+            _ => {}
+        }
+        Task::none()
     }
 
     fn subscription(&self) -> Subscription<Message> {
         Subscription::batch([
             iced::time::every(Duration::from_secs(1)).map(|_| Message::Read),
             iced::system::theme_changes().map(Message::Mode),
+            event::listen_with(key),
         ])
     }
 
     fn view(&self) -> Element<'_, Message> {
-        let mut page = column![].spacing(28).padding(28).width(Fill);
-        if let Some(why) = &self.refused {
-            page = page.push(look::warning("Nothing changed", why));
-        }
-        page = match &self.settings {
-            Ok(settings) => page.extend(settings.view()),
-            Err(why) => page.push(look::warning("The settings cannot be read", why)),
-        };
-        container(scrollable(page)).height(Fill).into()
-    }
-}
-
-impl Settings {
-    fn view(&self) -> Vec<Element<'_, Message>> {
-        let config = &self.config;
-        let mut page = vec![];
-        if !config.profiles.is_empty() {
-            let rows = config.profiles.iter().map(|profile| {
-                look::row(
-                    profile.in_use(config),
-                    profile.name.clone(),
-                    None,
-                    Message::Profile(profile.clone()),
-                )
-            });
-            page.push(section("Profiles", rows));
-        }
-
-        let current = Choice::current(config);
-        let engines = self.engines.iter().map(|engine| {
-            let (name, note) = match engine {
-                Choice::Gemini => ("Gemini".into(), "Online: your voice is sent to Google"),
-                Choice::Local(_) => (engine.name(), "On this computer: your voice stays here"),
-            };
-            look::row(
-                *engine == current,
-                name,
-                Some(note),
-                Message::Engine(engine.clone()),
-            )
-        });
-        page.push(section("Engine", engines));
-        if config.engine == EngineKind::Local && !config.local.model.is_file() {
-            let missing = config.local.model.display().to_string();
-            page.push(look::warning("The chosen model is missing", &missing));
-        }
-
-        let styles = [
-            (Style::Clean, "Clean", "Without the ums and false starts"),
-            (Style::Verbatim, "Verbatim", "Keeps everything"),
+        let on_settings = matches!(self.page, Page::Settings(_));
+        let pages = row![
+            look::tab(on_settings, "Settings", Message::OpenSettings),
+            look::tab(!on_settings, "Vocabulary", Message::OpenVocabulary),
         ];
-        let styles = styles.map(|(style, name, note)| {
-            look::row(
-                style == config.style,
-                name.into(),
-                Some(note),
-                Message::Style(style),
-            )
-        });
-        page.push(section("Style", styles));
-        page
+        let page = match &self.page {
+            Page::Settings(page) => page.view().map(Message::Settings),
+            Page::Vocabulary(page) => page.view().map(Message::Vocabulary),
+        };
+        column![pages.padding([14, look::MARGIN]).spacing(6), page]
+            .height(Fill)
+            .into()
     }
 }
 
-fn section<'a>(
-    title: &'a str,
-    rows: impl IntoIterator<Item = Element<'a, Message>>,
-) -> Element<'a, Message, Theme> {
-    column![text(title).size(20), column(rows).spacing(4)]
-        .spacing(10)
-        .into()
+fn key(event: Event, status: Status, _: window::Id) -> Option<Message> {
+    let Event::Keyboard(keyboard::Event::KeyPressed { key, modifiers, .. }) = event else {
+        return None;
+    };
+    match key {
+        // A text field keeps this one for itself.
+        Key::Named(Named::Escape) => Some(Message::Escape),
+        Key::Named(Named::Tab) if status == Status::Ignored => Some(Message::Tab {
+            back: modifiers.shift(),
+        }),
+        _ => None,
+    }
 }

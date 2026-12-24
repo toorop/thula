@@ -60,7 +60,7 @@ impl Change {
 }
 
 /// In place: replacing the whole line would lose the comments around it.
-fn set(table: &mut dyn TableLike, name: &str, value: &str) {
+pub(crate) fn set(table: &mut dyn TableLike, name: &str, value: &str) {
     let mut value = Value::from(value);
     match table.get_mut(name).and_then(Item::as_value_mut) {
         Some(old) => {
@@ -74,7 +74,7 @@ fn set(table: &mut dyn TableLike, name: &str, value: &str) {
 }
 
 /// All or nothing: a dictation may be reading the file. A link stays a link.
-fn replace(path: &Path, text: &str) -> Result<()> {
+pub(crate) fn replace(path: &Path, text: &str) -> Result<()> {
     let path = path.canonicalize().unwrap_or_else(|_| path.into());
     if let Some(folder) = path.parent() {
         std::fs::create_dir_all(folder)?;

@@ -7,11 +7,10 @@ mod tray;
 mod window;
 
 use anyhow::{Context, Result, bail};
-use bragi_core::{Audio, Choice, Config, Vocabulary, config::EngineKind, engine};
+use bragi_core::{Audio, Choice, Config, Vocabulary, config::EngineKind, engine, import};
 use recorder::Recorder;
 use std::io::Write;
 use std::path::Path;
-use std::process::Command;
 use std::time::Instant;
 
 const USAGE: &str = "Usage:
@@ -29,7 +28,11 @@ const USAGE: &str = "Usage:
   bragi file AUDIO [gemini|local]   print the transcript of a file
   bragi compare [AUDIO]             same recording through Gemini and every local
                                     model; without AUDIO, records until Enter
-  bragi vocab import                add Superwhisper's vocabulary to Bragi's";
+  bragi vocab                       the words Bragi knows
+  bragi vocab add WORD [HEARD...]   add a word, and what is heard instead of it
+  bragi vocab remove WORD           forget it
+  bragi vocab import                the other dictation applications found here
+  bragi vocab import NAME           add what one of them knows";
 
 fn main() {
     let code = run();
@@ -60,7 +63,11 @@ fn run() -> i32 {
         ["file", audio, "local"] => file(audio, Some(EngineKind::Local)),
         ["compare"] => compare(None),
         ["compare", audio] => compare(Some(audio)),
-        ["vocab", "import"] => import(),
+        ["vocab"] => vocabulary(),
+        ["vocab", "add", word, ref heard @ ..] => add(word, heard),
+        ["vocab", "remove", word] => remove(word),
+        ["vocab", "import"] => importable(),
+        ["vocab", "import", name] => import_from(name),
         _ => {
             eprintln!("{USAGE}");
             return 2;
@@ -212,26 +219,47 @@ fn record(config: &Config) -> Result<Audio> {
     recorder.stop()
 }
 
-fn import() -> Result<()> {
-    let out = Command::new("superwhisper")
-        .args(["vocab", "show"])
-        .output()
-        .context("cannot run superwhisper")?;
-    if !out.status.success() {
-        bail!(
-            "superwhisper: {}",
-            String::from_utf8_lossy(&out.stderr).trim()
-        );
+fn vocabulary() -> Result<()> {
+    for entry in Vocabulary::load()?.entries() {
+        match entry.heard.as_slice() {
+            [] => println!("{}", entry.word),
+            heard => println!("{}  (heard as: {})", entry.word, heard.join(", ")),
+        }
     }
-    let mut vocabulary = Vocabulary::load()?;
-    vocabulary.merge_superwhisper(std::str::from_utf8(&out.stdout)?)?;
-    vocabulary.save()?;
-    println!(
-        "{}: {} words, {} misheard forms, {} replacements",
-        Vocabulary::path().display(),
-        vocabulary.words.len(),
-        vocabulary.heard.values().map(Vec::len).sum::<usize>(),
-        vocabulary.replace.len()
-    );
+    Ok(())
+}
+
+fn add(word: &str, heard: &[&str]) -> Result<()> {
+    let heard: Vec<String> = heard.iter().map(|form| form.to_string()).collect();
+    Vocabulary::change(|vocabulary| vocabulary.add(word, &heard))
+}
+
+fn remove(word: &str) -> Result<()> {
+    if !Vocabulary::change(|vocabulary| Ok(vocabulary.remove(word)))? {
+        bail!("no word {word}, see the list with: bragi vocab");
+    }
+    Ok(())
+}
+
+fn importable() -> Result<()> {
+    let mine = Vocabulary::load()?;
+    let found = import::found();
+    if found.is_empty() {
+        println!("No other dictation application on this computer.");
+    }
+    for app in found {
+        match app.vocabulary {
+            Ok(other) => println!("{}: {} new", app.name, mine.clone().merge(&other).len()),
+            Err(e) => println!("{}: {e:#}", app.name),
+        }
+    }
+    Ok(())
+}
+
+fn import_from(name: &str) -> Result<()> {
+    let other = import::from(name)?;
+    for added in Vocabulary::change(|mine| Ok(mine.merge(&other)))? {
+        println!("{added}");
+    }
     Ok(())
 }

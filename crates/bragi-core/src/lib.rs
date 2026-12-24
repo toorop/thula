@@ -7,6 +7,7 @@ pub mod config;
 pub mod engine;
 pub mod folders;
 pub mod history;
+pub mod import;
 pub mod profile;
 mod settings;
 pub mod text;

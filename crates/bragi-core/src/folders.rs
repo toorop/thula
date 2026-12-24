@@ -1,4 +1,4 @@
-//! Where Bragi keeps its files on each system. Nothing else in the code names a folder.
+//! Where files are kept on each system. Nothing else in the code names a folder.
 
 use std::path::{Path, PathBuf};
 
@@ -42,12 +42,27 @@ pub fn state() -> PathBuf {
     folder(places::STATE)
 }
 
-fn folder((variable, usual): Place) -> PathBuf {
+/// A file of another application, given as `folder/file`: programs keep them in the same
+/// few places on every system.
+pub(crate) fn elsewhere(file: &str) -> Option<PathBuf> {
+    let usual = [base(places::CONFIG), base(places::DATA)];
+    let home = [home(), home().join("Documents")];
+    usual
+        .into_iter()
+        .chain(home)
+        .map(|place| place.join(file))
+        .find(|path| path.is_file())
+}
+
+fn folder(place: Place) -> PathBuf {
+    base(place).join("bragi")
+}
+
+fn base((variable, usual): Place) -> PathBuf {
     std::env::var_os(variable)
         .filter(|v| !v.is_empty())
         .map(PathBuf::from)
         .unwrap_or_else(|| home().join(usual))
-        .join("bragi")
 }
 
 fn home() -> PathBuf {
