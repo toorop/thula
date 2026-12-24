@@ -7,6 +7,7 @@ use crate::clipboard;
 use crate::desktop::{self, Phase};
 use crate::paths;
 use crate::recorder::Recorder;
+use crate::tray::Tray;
 use anyhow::{Context, Result, bail};
 use bragi_core::{
     Audio, Config, History, Vocabulary, audio::RATE, engine, engine::Engine, history::Entry, text,
@@ -94,15 +95,18 @@ pub fn run() -> Result<()> {
     let (jobs, queue) = channel();
     let status = Arc::new(Mutex::new(Status::default()));
     let history = Arc::new(Mutex::new(History::default()));
+    let tray = Tray::open(history.clone());
     let worker = Worker {
         status: status.clone(),
         history: history.clone(),
+        tray: tray.clone(),
         engine: None,
     };
     let worker = std::thread::spawn(move || worker.run(queue));
     let mut keys = Keys {
         status,
         history,
+        tray,
         jobs,
         recorder: None,
         window: String::new(),
@@ -167,6 +171,7 @@ struct Job {
 struct Keys {
     status: Arc<Mutex<Status>>,
     history: Arc<Mutex<History>>,
+    tray: Tray,
     jobs: Sender<Job>,
     recorder: Option<Recorder>,
     /// The one being dictated into.
@@ -182,7 +187,10 @@ impl Keys {
             "toggle" if self.recorder.is_some() => self.stop()?,
             "toggle" => self.start()?,
             "history" => return Ok(serde_json::to_string(&*self.history.lock().unwrap())?),
-            "history clear" => self.history.lock().unwrap().clear(),
+            "history clear" => {
+                self.history.lock().unwrap().clear();
+                self.tray.refresh();
+            }
             "quit" if self.recorder.is_some() || self.status.lock().unwrap().waiting > 0 => {
                 bail!("busy, try again after this dictation")
             }
@@ -232,6 +240,7 @@ impl Keys {
 struct Worker {
     status: Arc<Mutex<Status>>,
     history: Arc<Mutex<History>>,
+    tray: Tray,
     engine: Option<(Config, Box<dyn Engine>)>,
 }
 
@@ -313,6 +322,8 @@ impl Worker {
         } else if !text.is_empty() {
             history.add(&text);
         }
+        drop(history);
+        self.tray.refresh();
         Ok(text)
     }
 }

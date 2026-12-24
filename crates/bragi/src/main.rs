@@ -3,6 +3,7 @@ mod daemon;
 mod desktop;
 mod paths;
 mod recorder;
+mod tray;
 
 use anyhow::{Context, Result, bail};
 use bragi_core::{Audio, Config, Vocabulary, config::EngineKind, engine, folders};
@@ -64,19 +65,9 @@ fn history() -> Result<()> {
             0..60 => format!("{minutes} min"),
             _ => format!("{} h", minutes / 60),
         };
-        println!("{:2}  {age:>6}  {}", i + 1, preview(&entry.text));
+        println!("{:2}  {age:>6}  {}", i + 1, entry.preview(100));
     }
     Ok(())
-}
-
-/// The start of a text, on one line.
-fn preview(text: &str) -> String {
-    const LENGTH: usize = 100;
-    let line = text.split_whitespace().collect::<Vec<_>>().join(" ");
-    match line.char_indices().nth(LENGTH) {
-        Some((end, _)) => format!("{}…", &line[..end]),
-        None => line,
-    }
 }
 
 fn copy(number: &str) -> Result<()> {

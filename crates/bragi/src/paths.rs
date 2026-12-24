@@ -26,6 +26,11 @@ pub fn state_dir() -> Result<PathBuf> {
     private_dir(folders::state())
 }
 
+/// Where the bar finds the drawing of the icon.
+pub fn icon_dir() -> Result<PathBuf> {
+    private_dir(runtime_dir()?.join("icons"))
+}
+
 pub fn failed_dir() -> Result<PathBuf> {
     private_dir(state_dir()?.join("failed"))
 }
