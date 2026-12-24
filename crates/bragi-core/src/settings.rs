@@ -17,7 +17,8 @@ pub(crate) struct Change {
 }
 
 impl Change {
-    /// The next dictation uses it. If it could not work, the file is left alone.
+    /// The next dictation uses it. If the engine asked for could not work, the file is
+    /// left alone.
     pub fn save(&self) -> Result<()> {
         let path = Config::path();
         let old = match std::fs::read_to_string(&path) {
@@ -26,7 +27,9 @@ impl Change {
         };
         let new = self.write(&old)?;
         let config = Config::parse(&new).with_context(|| format!("in {}", path.display()))?;
+        let asks_engine = self.engine.is_some() || self.model.is_some();
         match config.engine {
+            _ if !asks_engine => {}
             EngineKind::Gemini => drop(config.key(GEMINI_KEY)?),
             EngineKind::Local if config.local.model.is_file() => {}
             EngineKind::Local => bail!("no local model at {}", config.local.model.display()),

@@ -4,7 +4,7 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
-bragi-core = { path = "../bragi-core" }
+bragi-core = { path = "../bragi-core", default-features = false }
 
 # Drawn by the processor: a page of settings does not need the graphics card, which
 # the local model uses.

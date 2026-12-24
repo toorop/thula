@@ -1,7 +1,9 @@
 mod gemini;
+#[cfg(feature = "local")]
 mod local;
 
 pub use gemini::Gemini;
+#[cfg(feature = "local")]
 pub use local::Local;
 
 use crate::{Audio, Config, config::EngineKind};
@@ -20,6 +22,9 @@ pub trait Engine: Send {
 pub fn open(kind: EngineKind, config: &Config) -> Result<Box<dyn Engine>> {
     Ok(match kind {
         EngineKind::Gemini => Box::new(Gemini::new(config)?),
+        #[cfg(feature = "local")]
         EngineKind::Local => Box::new(Local::new(config)?),
+        #[cfg(not(feature = "local"))]
+        EngineKind::Local => anyhow::bail!("this program was built without the local engine"),
     })
 }
