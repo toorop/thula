@@ -1,12 +1,13 @@
-//! The icon in the bar. Its menu lists the profiles and the last texts: a click uses
-//! that profile, or copies that text. Only what is most useful goes there.
+//! The icon in the bar. Its menu opens the window and lists the profiles and the last
+//! texts: a click uses that profile, or copies that text. Only what is most useful
+//! goes there.
 //!
 //! Only the drawing depends on the system: this is the Linux one, for every desktop
 //! that follows the StatusNotifierItem convention. On Windows and Mac, the
 //! `tray-icon` crate can show the same menu. It is not used here because on Linux it
 //! opens the menu with the right button only.
 
-use crate::{clipboard, desktop, paths};
+use crate::{clipboard, desktop, paths, window};
 use anyhow::{Context, Result};
 use bragi_core::{Config, History, Profile};
 use ksni::blocking::{Handle, TrayMethods};
@@ -97,13 +98,29 @@ impl ksni::Tray for Icon {
     fn menu_about_to_show(&mut self) {}
 
     fn menu(&self) -> Vec<MenuItem<Self>> {
-        let mut menu = profiles();
-        if !menu.is_empty() {
+        let mut menu = vec![open(), MenuItem::Separator];
+        let profiles = profiles();
+        if !profiles.is_empty() {
+            menu.extend(profiles);
             menu.push(MenuItem::Separator);
         }
         menu.extend(self.texts());
         menu
     }
+}
+
+fn open() -> MenuItem<Icon> {
+    StandardItem {
+        label: "Open Bragi".into(),
+        activate: Box::new(|_| {
+            if let Err(e) = window::launch() {
+                eprintln!("window: {e:#}");
+                desktop::notify("The window did not open", &format!("{e:#}"));
+            }
+        }),
+        ..Default::default()
+    }
+    .into()
 }
 
 fn profiles() -> Vec<MenuItem<Icon>> {
@@ -117,7 +134,7 @@ fn profiles() -> Vec<MenuItem<Icon>> {
             activate: Box::new(move |_| {
                 if let Err(e) = chosen.save() {
                     eprintln!("profile: {e:#}");
-                    desktop::notify("Le profil n’a pas changé", &format!("{e:#}"));
+                    desktop::notify("The profile did not change", &format!("{e:#}"));
                 }
             }),
             ..Default::default()
@@ -154,7 +171,7 @@ impl Icon {
         if menu.is_empty() {
             menu.push(
                 StandardItem {
-                    label: "Aucun texte pour l’instant".into(),
+                    label: "No text yet".into(),
                     enabled: false,
                     ..Default::default()
                 }

@@ -84,6 +84,17 @@ fn place(window: &Value, screens: &[Value]) -> Option<String> {
     ))
 }
 
+/// Brings a window of Bragi to the front.
+pub fn focus(id: &str) -> Result<()> {
+    let window = format!("hl.dsp.focus({{ window = \"class:^{id}$\" }})");
+    Command::new("hyprctl")
+        .args(["dispatch", &window])
+        .stdout(Stdio::null())
+        .status()
+        .context("cannot run hyprctl")?;
+    Ok(())
+}
+
 /// Presses the paste keys in the focused window: Omarchy knows that terminals do not
 /// use the same ones.
 pub fn press_paste() -> Result<()> {

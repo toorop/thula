@@ -1,50 +1,50 @@
 # Bragi
 
-Dictée vocale pour Omarchy, avec le modèle de son choix et sa propre clé. Bragi est le dieu nordique de la poésie et de l'éloquence, avec des runes gravées sur la langue.
+Voice dictation for Omarchy, with the model of your choice and your own key. Bragi is the Norse god of poetry and eloquence, with runes carved on his tongue.
 
-Aujourd'hui, un seul modèle : **Gemini Transcribe 1**, de Google. Il enlève les « euh » et applique les corrections dites à voix haute (« à Gaillac, enfin non, à Albi » devient « à Albi »).
+Today, a single model: Google's **Gemini Transcribe 1**. It removes the ums and applies corrections said out loud ("to Gaillac, no wait, to Albi" becomes "to Albi").
 
-## Ce qui se passe quand on dicte
+## What happens when you dictate
 
-1. On maintient la touche de dictée. Omarchy lit `~/.config/omarchy/defaults/dictation` pour savoir quel moteur lancer. Si c'est `bragi`, il appelle `omarchy-dictation-bragi`, qui appelle `bragi start`.
-2. `bragi` enregistre le micro par défaut avec PipeWire, et note la fenêtre active. La barre affiche l'onde en bas de cette fenêtre.
-3. On relâche. `bragi` compresse l'audio et l'envoie à Google, avec le vocabulaire de Superwhisper.
-4. Le texte est collé dans la fenêtre active à ce moment-là, puis le presse-papiers est remis comme avant.
+1. You hold the dictation key. Omarchy reads `~/.config/omarchy/defaults/dictation` to know which engine to start. If it is `bragi`, it calls `omarchy-dictation-bragi`, which calls `bragi start`.
+2. `bragi` records the default microphone with PipeWire and remembers the active window. The bar shows the wave at the bottom of that window.
+3. You release the key. `bragi` compresses the audio and sends it to Google, along with Superwhisper's vocabulary.
+4. The text is pasted into the window that is active at that moment, then the clipboard is put back as it was.
 
-Si Google ne répond pas, une notification prévient et Superwhisper transcrit le même enregistrement en local.
+If Google does not answer, a notification says so and Superwhisper transcribes the same recording on your computer.
 
-## Les fichiers
+## Files
 
-| Fichier | Rôle |
+| File | Role |
 |---|---|
-| `bin/bragi` | Tout le travail : enregistrer, envoyer, coller, changer de moteur |
-| `bin/omarchy-dictation-bragi` | Le petit adaptateur qu'Omarchy appelle |
-| `plugin/BarWidget.qml` | Le bouton de la barre : puce = Superwhisper, étoile = Bragi |
-| `plugin/Service.qml` | L'onde affichée dans la fenêtre |
-| `install.sh` | Installe le tout. À relancer après un changement dans `plugin/` |
+| `bin/bragi` | All the work: record, send, paste, change the engine |
+| `bin/omarchy-dictation-bragi` | The small adapter that Omarchy calls |
+| `plugin/BarWidget.qml` | The button in the bar: chip = Superwhisper, star = Bragi |
+| `plugin/Service.qml` | The wave shown in the window |
+| `install.sh` | Installs everything. Run it again after a change in `plugin/` |
 
-## L'onde
+## The wave
 
-Elle suit le micro réellement relié à l'enregistreur de Bragi : si elle bouge, ça enregistre.
+It follows the microphone actually connected to Bragi's recorder: if it moves, it is recording.
 
-- **Barres qui bougent** : il entend.
-- **Barres plates** : il enregistre, mais n'entend rien.
-- **Micro barré** : rien n'est enregistré.
-- **Trois points** : le texte arrive.
+- **Moving bars**: it hears you.
+- **Flat bars**: it is recording but hears nothing.
+- **Crossed-out microphone**: nothing is being recorded.
+- **Three dots**: the text is on its way.
 
-## Réglages
+## Settings
 
-En haut de `bin/bragi` : `MODE=smart` met au propre, mais peut supprimer une phrase jugée inutile. `MODE=verbatim` garde tout, « euh » compris.
+At the top of `bin/bragi`: `MODE=smart` tidies the text, but may drop a sentence it finds useless. `MODE=verbatim` keeps everything, ums included.
 
-La clé `GEMINI_API_KEY` est lue dans `~/.config/api-keys/env`. Elle n'est pas dans ce dossier.
+The `GEMINI_API_KEY` key is read from `~/.config/api-keys/env`. It is not in this folder.
 
-## À savoir
+## Good to know
 
-- La voix part chez Google. L'audio est gardé en mémoire vive le temps de la transcription, puis supprimé.
-- Il faut Omarchy, et Superwhisper pour le vocabulaire et le secours.
-- Après un changement dans `plugin/`, si la barre montre encore l'ancienne version : `omarchy restart shell`.
+- Your voice is sent to Google. The audio stays in memory during the transcription, then it is deleted.
+- You need Omarchy, and Superwhisper for the vocabulary and the fallback.
+- If the bar still shows the old version after a change in `plugin/`: `omarchy restart shell`.
 
-## Désinstaller
+## Uninstall
 
 ```bash
 echo superwhisper > ~/.config/omarchy/defaults/dictation

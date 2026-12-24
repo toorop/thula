@@ -1,5 +1,6 @@
 use crate::folders::{self, expand_home};
 use crate::profile::Profile;
+use crate::settings::Change;
 use anyhow::{Context, Result};
 use serde::Deserialize;
 use std::num::NonZeroU32;
@@ -58,6 +59,15 @@ impl Style {
             Style::Clean => "clean",
             Style::Verbatim => "verbatim",
         }
+    }
+
+    /// The next dictation uses it.
+    pub fn save(self) -> Result<()> {
+        Change {
+            style: Some(self.word()),
+            ..Default::default()
+        }
+        .save()
     }
 }
 

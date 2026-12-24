@@ -4,6 +4,7 @@ mod desktop;
 mod paths;
 mod recorder;
 mod tray;
+mod window;
 
 use anyhow::{Context, Result, bail};
 use bragi_core::{Audio, Choice, Config, Vocabulary, config::EngineKind, engine};
@@ -16,6 +17,7 @@ use std::time::Instant;
 const USAGE: &str = "Usage:
   bragi start|stop|toggle           dictate into the focused window
   bragi quit                        stop the program kept in memory
+  bragi window                      open the window with the settings
   bragi history                     the last texts, the newest first
   bragi history copy N              copy one of them, whole
   bragi history clear               forget them all
@@ -42,6 +44,7 @@ fn run() -> i32 {
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     let done = match args[..] {
         [command @ ("start" | "stop" | "toggle" | "quit")] => daemon::send(command).map(drop),
+        ["window"] => window::run(),
         ["history"] => history(),
         ["history", "copy", number] => copy(number),
         ["history", "clear"] => daemon::send("history clear").map(drop),

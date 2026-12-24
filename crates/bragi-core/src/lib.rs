@@ -12,6 +12,7 @@ mod settings;
 pub mod text;
 pub mod vocabulary;
 
+pub use anyhow::Error;
 pub use audio::Audio;
 pub use choice::Choice;
 pub use config::Config;

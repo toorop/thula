@@ -220,8 +220,10 @@ impl Keys {
         let minutes = Config::load().unwrap_or_default().max_minutes;
         self.recorder = Some(Recorder::start(minutes, move || {
             desktop::notify(
-                "Durée maximale atteinte",
-                &format!("Micro coupé après {minutes} min. Le texte arrive à la fin de la dictée."),
+                "Maximum length reached",
+                &format!(
+                    "Microphone off after {minutes} min. The text comes when you end the dictation."
+                ),
             );
         })?);
         let _ = self.jobs.send(Job::Prepare);
@@ -319,18 +321,15 @@ impl Worker {
                 };
                 match pasted {
                     Ok(()) => return Ok(std::fs::remove_file(&file)?),
-                    Err(e) => ("Le collage a échoué", e),
+                    Err(e) => ("Could not paste the text", e),
                 }
             }
-            Err(e) => ("La transcription a échoué", e),
+            Err(e) => ("Could not transcribe", e),
         };
         let kept = paths::failed_dir()?.join(format!("{time}.wav"));
         std::fs::copy(&file, &kept)?;
         std::fs::remove_file(&file)?;
-        desktop::notify(
-            title,
-            &format!("{e:#}\nEnregistrement gardé : {}", kept.display()),
-        );
+        desktop::notify(title, &format!("{e:#}\nRecording kept: {}", kept.display()));
         Err(e)
     }
 

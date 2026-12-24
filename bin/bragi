@@ -96,7 +96,7 @@ send() {
   if (( $(stat -c %s "$1") < 9600 )); then :   # under 0.3 s: a key tap, not speech
   elif text=$(transcribe "$1"); then [[ -n $text ]] && paste "$text"
   else
-    notify "Gemini n'a pas répondu" "Transcription faite en local par Superwhisper."
+    notify "Gemini did not answer" "Superwhisper transcribed it on this computer."
     superwhisper transcribe "$1" --insert >/dev/null 2>&1; sleep 20   # it reads the file from a queue
   fi
   recording || set_phase idle
@@ -105,7 +105,7 @@ send() {
 
 switch() {
   if recording || [[ $(timeout 1 superwhisper status 2>/dev/null | jq -r .phase) == recording ]]; then
-    notify "Dictée en cours" "Change de moteur une fois la dictée finie."; return 1
+    notify "Dictation in progress" "Change the engine once it is over."; return 1
   fi
   if [[ $(<"$backend") == bragi ]]; then echo superwhisper > "$backend"; else echo bragi > "$backend"; fi
 }
