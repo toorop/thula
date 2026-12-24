@@ -8,7 +8,9 @@ use crate::desktop::{self, Phase};
 use crate::paths;
 use crate::recorder::Recorder;
 use anyhow::{Context, Result, bail};
-use bragi_core::{Audio, Config, Vocabulary, audio::RATE, engine, engine::Engine, text};
+use bragi_core::{
+    Audio, Config, History, Vocabulary, audio::RATE, engine, engine::Engine, history::Entry, text,
+};
 use std::fs::File;
 use std::io::{BufRead, BufReader, ErrorKind, Write};
 use std::os::unix::net::{UnixListener, UnixStream};
@@ -20,15 +22,16 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 /// Sends a command to the program in memory. `start` and `toggle` launch it first
-/// if needed; it records at once, while the model is still loading.
-pub fn send(command: &str) -> Result<()> {
+/// if needed; it records at once, while the model is still loading. Returns what the
+/// program has to say, if anything.
+pub fn send(command: &str) -> Result<String> {
     let path = paths::runtime_dir()?.join("socket");
     let mut stream = match UnixStream::connect(&path) {
         Ok(stream) => stream,
         Err(e) if !matches!(e.kind(), ErrorKind::NotFound | ErrorKind::ConnectionRefused) => {
             return Err(e.into());
         }
-        Err(_) if !matches!(command, "start" | "toggle") => return Ok(()),
+        Err(_) if !matches!(command, "start" | "toggle") => return Ok(String::new()),
         Err(_) => launch(&path)?,
     };
     stream.set_read_timeout(Some(Duration::from_secs(5)))?;
@@ -36,9 +39,19 @@ pub fn send(command: &str) -> Result<()> {
     let mut answer = String::new();
     BufReader::new(stream).read_line(&mut answer)?;
     match answer.trim() {
-        "ok" => Ok(()),
         "" => bail!("no answer"),
-        error => bail!("{error}"),
+        answer => match answer.strip_prefix("ok") {
+            Some(said) => Ok(said.trim().into()),
+            None => bail!("{answer}"),
+        },
+    }
+}
+
+/// The last texts, the newest first. None if the program is not running.
+pub fn history() -> Result<Vec<Entry>> {
+    match send("history")?.as_str() {
+        "" => Ok(vec![]),
+        list => Ok(serde_json::from_str(list)?),
     }
 }
 
@@ -80,13 +93,16 @@ pub fn run() -> Result<()> {
 
     let (jobs, queue) = channel();
     let status = Arc::new(Mutex::new(Status::default()));
+    let history = Arc::new(Mutex::new(History::default()));
     let worker = Worker {
         status: status.clone(),
+        history: history.clone(),
         engine: None,
     };
     let worker = std::thread::spawn(move || worker.run(queue));
     let mut keys = Keys {
         status,
+        history,
         jobs,
         recorder: None,
         window: String::new(),
@@ -101,7 +117,7 @@ pub fn run() -> Result<()> {
         }
         let command = command.trim();
         let answer = match keys.obey(command) {
-            Ok(()) => "ok".to_string(),
+            Ok(said) => format!("ok {said}"),
             Err(e) => {
                 eprintln!("{command}: {e:#}");
                 format!("{e:#}").replace('\n', " ")
@@ -150,6 +166,7 @@ struct Job {
 
 struct Keys {
     status: Arc<Mutex<Status>>,
+    history: Arc<Mutex<History>>,
     jobs: Sender<Job>,
     recorder: Option<Recorder>,
     /// The one being dictated into.
@@ -157,18 +174,22 @@ struct Keys {
 }
 
 impl Keys {
-    fn obey(&mut self, command: &str) -> Result<()> {
+    /// Returns what to answer, on one line.
+    fn obey(&mut self, command: &str) -> Result<String> {
         match command {
-            "start" => self.start(),
-            "stop" => self.stop(),
-            "toggle" if self.recorder.is_some() => self.stop(),
-            "toggle" => self.start(),
+            "start" => self.start()?,
+            "stop" => self.stop()?,
+            "toggle" if self.recorder.is_some() => self.stop()?,
+            "toggle" => self.start()?,
+            "history" => return Ok(serde_json::to_string(&*self.history.lock().unwrap())?),
+            "history clear" => self.history.lock().unwrap().clear(),
             "quit" if self.recorder.is_some() || self.status.lock().unwrap().waiting > 0 => {
                 bail!("busy, try again after this dictation")
             }
-            "quit" => Ok(()),
+            "quit" => {}
             _ => bail!("unknown command: {command}"),
         }
+        Ok(String::new())
     }
 
     fn start(&mut self) -> Result<()> {
@@ -210,6 +231,7 @@ impl Keys {
 
 struct Worker {
     status: Arc<Mutex<Status>>,
+    history: Arc<Mutex<History>>,
     engine: Option<(Config, Box<dyn Engine>)>,
 }
 
@@ -283,6 +305,14 @@ impl Worker {
         let (config, engine) = self.engine.as_mut().expect("just prepared");
         let vocabulary = Vocabulary::load()?;
         let raw = engine.transcribe(audio, &vocabulary.words)?;
-        Ok(text::finish(&raw, &vocabulary.corrector()?, config))
+        let text = text::finish(&raw, &vocabulary.corrector()?, config);
+        // Before the paste, which can fail or land in the wrong place.
+        let mut history = self.history.lock().unwrap();
+        if !config.history {
+            history.clear();
+        } else if !text.is_empty() {
+            history.add(&text);
+        }
+        Ok(text)
     }
 }

@@ -1,11 +1,11 @@
-use crate::config::{config_dir, read_toml};
+use crate::{config::read_toml, folders};
 use anyhow::{Context, Result};
 use regex::{Regex, RegexBuilder};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
 
-/// `~/.config/bragi/vocabulary.toml`.
+/// `vocabulary.toml`, next to the settings.
 #[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Vocabulary {
@@ -19,7 +19,7 @@ pub struct Vocabulary {
 
 impl Vocabulary {
     pub fn path() -> PathBuf {
-        config_dir().join("vocabulary.toml")
+        folders::config().join("vocabulary.toml")
     }
 
     pub fn load() -> Result<Vocabulary> {
@@ -28,7 +28,7 @@ impl Vocabulary {
 
     pub fn save(&self) -> Result<()> {
         let path = Self::path();
-        std::fs::create_dir_all(config_dir())?;
+        std::fs::create_dir_all(folders::config())?;
         let new = path.with_extension("new");
         std::fs::write(&new, toml::to_string_pretty(self)?)?;
         std::fs::rename(&new, &path).with_context(|| format!("cannot write {}", path.display()))

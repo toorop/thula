@@ -4,9 +4,12 @@
 pub mod audio;
 pub mod config;
 pub mod engine;
+pub mod folders;
+pub mod history;
 pub mod text;
 pub mod vocabulary;
 
 pub use audio::Audio;
 pub use config::Config;
+pub use history::History;
 pub use vocabulary::Vocabulary;

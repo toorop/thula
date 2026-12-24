@@ -1,4 +1,5 @@
 use anyhow::{Context, Result};
+use bragi_core::folders;
 use std::os::unix::fs::DirBuilderExt;
 use std::path::PathBuf;
 
@@ -22,15 +23,7 @@ pub fn runtime_dir() -> Result<PathBuf> {
 
 /// The state file read by the bar plugin, and the recordings that failed.
 pub fn state_dir() -> Result<PathBuf> {
-    let base = std::env::var_os("XDG_STATE_HOME")
-        .filter(|v| !v.is_empty())
-        .map(PathBuf::from)
-        .unwrap_or_else(|| {
-            std::env::home_dir()
-                .unwrap_or_default()
-                .join(".local/state")
-        });
-    private_dir(base.join("bragi"))
+    private_dir(folders::state())
 }
 
 pub fn failed_dir() -> Result<PathBuf> {

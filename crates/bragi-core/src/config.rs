@@ -1,8 +1,9 @@
+use crate::folders::{self, expand_home};
 use anyhow::{Context, Result};
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
-/// `~/.config/bragi/config.toml`. Every line is optional.
+/// `config.toml`. Every line is optional.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Config {
@@ -12,6 +13,8 @@ pub struct Config {
     pub language: Option<String>,
     /// Adds a space after a final full stop, ready for the next sentence.
     pub final_space: bool,
+    /// Remembers the last texts, in memory only.
+    pub history: bool,
     /// File with one `NAME=value` line per API key. An environment variable of the
     /// same name wins.
     pub keys_file: PathBuf,
@@ -54,7 +57,8 @@ impl Default for Config {
             style: Style::Clean,
             language: None,
             final_space: true,
-            keys_file: config_dir().join("keys"),
+            history: true,
+            keys_file: folders::config().join("keys"),
             gemini: Gemini::default(),
             local: Local::default(),
         }
@@ -72,14 +76,14 @@ impl Default for Gemini {
 impl Default for Local {
     fn default() -> Self {
         Local {
-            model: models_dir().join("cohere-transcribe-2.0-Q8_0.gguf"),
+            model: folders::models().join("cohere-transcribe-2.0-Q8_0.gguf"),
         }
     }
 }
 
 impl Config {
     pub fn load() -> Result<Config> {
-        let path = config_dir().join("config.toml");
+        let path = folders::config().join("config.toml");
         let mut config: Config = read_toml(&path)?;
         config.keys_file = expand_home(&config.keys_file);
         config.local.model = expand_home(&config.local.model);
@@ -116,38 +120,6 @@ pub(crate) fn read_toml<T: Default + serde::de::DeserializeOwned>(path: &Path) -
         Ok(text) => toml::from_str(&text).with_context(|| format!("in {}", path.display())),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(T::default()),
         Err(e) => Err(e).with_context(|| format!("cannot read {}", path.display())),
-    }
-}
-
-pub fn config_dir() -> PathBuf {
-    folder("XDG_CONFIG_HOME", ".config")
-}
-
-pub fn data_dir() -> PathBuf {
-    folder("XDG_DATA_HOME", ".local/share")
-}
-
-/// Where downloaded models are kept.
-pub fn models_dir() -> PathBuf {
-    data_dir().join("models")
-}
-
-fn folder(variable: &str, default: &str) -> PathBuf {
-    std::env::var_os(variable)
-        .filter(|v| !v.is_empty())
-        .map(PathBuf::from)
-        .unwrap_or_else(|| home().join(default))
-        .join("bragi")
-}
-
-fn home() -> PathBuf {
-    std::env::home_dir().unwrap_or_default()
-}
-
-fn expand_home(path: &Path) -> PathBuf {
-    match path.strip_prefix("~") {
-        Ok(rest) => home().join(rest),
-        Err(_) => path.to_path_buf(),
     }
 }
 

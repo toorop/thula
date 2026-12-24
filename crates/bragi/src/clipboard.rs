@@ -48,6 +48,9 @@ const TEXT_TYPES: [&str; 5] = [
     "STRING",
     "TEXT",
 ];
+/// Asks clipboard histories not to keep the text: most write it to the disk. Windows
+/// has the same under another name, `ExcludeClipboardContentFromMonitorProcessing`.
+const CONFIDENTIAL: (&str, &[u8]) = ("x-kde-passwordManagerHint", b"secret");
 /// Questions of the old X11 clipboard, not contents.
 const NOT_CONTENTS: [&str; 5] = ["TARGETS", "MULTIPLE", "TIMESTAMP", "SAVE_TARGETS", "DELETE"];
 
@@ -57,15 +60,26 @@ type Content = Vec<(String, Vec<u8>)>;
 /// Pastes into the focused window. Returns once the clipboard is settled. `window` is
 /// the one dictated into.
 pub fn paste(text: &str, window: &str) -> Result<()> {
+    start(&["paste", window], text, Stdio::inherit())
+}
+
+/// Only copies, without pressing any key.
+pub fn copy(text: &str) -> Result<()> {
+    // The process outlives this command: whoever reads our errors would wait for it.
+    start(&["copy"], text, Stdio::null())
+}
+
+fn start(args: &[&str], text: &str, errors: Stdio) -> Result<()> {
     // Not current_exe(): that path is wrong once a new version is installed.
     let mut child = Command::new("/proc/self/exe")
         .arg0(paths::name())
-        .args(["paste", window])
+        .args(args)
         .process_group(0)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
+        .stderr(errors)
         .spawn()
-        .context("cannot start the paste")?;
+        .context("cannot start the copy")?;
     let mut stdin = child.stdin.take().expect("stdin is piped");
     let stdout = child.stdout.take().expect("stdout is piped");
     let written = stdin.write_all(text.as_bytes());
@@ -78,13 +92,14 @@ pub fn paste(text: &str, window: &str) -> Result<()> {
     read?;
     match answer.trim() {
         "ok" => Ok(()),
-        "" => bail!("the paste ended without an answer"),
+        "" => bail!("the copy ended without an answer"),
         error => bail!("{error}"),
     }
 }
 
-/// The process of its own: text on stdin, one line on stdout once it is over.
-pub fn run(window: &str) -> Result<()> {
+/// The process of its own: text on stdin, one line on stdout once it is over. Without
+/// `window`, it only copies.
+pub fn run(window: Option<&str>) -> Result<()> {
     let mut text = Vec::new();
     std::io::stdin().read_to_end(&mut text)?;
     let answer = |result: &Result<()>| match result {
@@ -98,12 +113,26 @@ pub fn run(window: &str) -> Result<()> {
             return Ok(());
         }
     };
-    let (result, held) = clipboard.paste(text, window);
+    let (result, held) = match window {
+        Some(window) => clipboard.paste(text, window),
+        None => match clipboard.copy(dictated(text)) {
+            Ok(held) => (Ok(()), Some(held)),
+            Err(e) => (Err(e), None),
+        },
+    };
     answer(&result);
     if let Some(held) = held {
         clipboard.hold(&held);
     }
     Ok(())
+}
+
+/// A dictated text, as offered to the other applications.
+fn dictated(text: Vec<u8>) -> Content {
+    let (hint, value) = CONFIDENTIAL;
+    let mut content = Vec::from(TEXT_TYPES.map(|kind| (kind.to_string(), text.clone())));
+    content.push((hint.into(), value.into()));
+    content
 }
 
 struct Clipboard {
@@ -160,8 +189,7 @@ impl Clipboard {
     /// Also returns what Bragi now has on the clipboard, if anything.
     fn paste(&mut self, text: Vec<u8>, window: &str) -> (Result<()>, Option<ObjectId>) {
         let old = self.save();
-        let text = TEXT_TYPES.map(|kind| (kind.to_string(), text.clone()));
-        let copied = match self.copy(text.into()) {
+        let copied = match self.copy(dictated(text)) {
             Ok(copied) => copied,
             Err(e) => return (Err(e), None),
         };

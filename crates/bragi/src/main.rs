@@ -5,7 +5,7 @@ mod paths;
 mod recorder;
 
 use anyhow::{Context, Result, bail};
-use bragi_core::{Audio, Config, Vocabulary, config, config::EngineKind, engine};
+use bragi_core::{Audio, Config, Vocabulary, config::EngineKind, engine, folders};
 use recorder::Recorder;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
@@ -14,6 +14,9 @@ use std::time::Instant;
 const USAGE: &str = "Usage:
   bragi start|stop|toggle           dictate into the focused window
   bragi quit                        stop the program kept in memory
+  bragi history                     the last texts, the newest first
+  bragi history copy N              copy one of them, whole
+  bragi history clear               forget them all
   bragi file AUDIO [gemini|local]   print the transcript of a file
   bragi compare [AUDIO]             same recording through Gemini and every local
                                     model; without AUDIO, records until Enter
@@ -23,9 +26,13 @@ fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     let done = match args[..] {
-        [command @ ("start" | "stop" | "toggle" | "quit")] => daemon::send(command),
+        [command @ ("start" | "stop" | "toggle" | "quit")] => daemon::send(command).map(drop),
+        ["history"] => history(),
+        ["history", "copy", number] => copy(number),
+        ["history", "clear"] => daemon::send("history clear").map(drop),
         ["daemon"] => daemon::run(),
-        ["paste", window] => clipboard::run(window),
+        ["paste", window] => clipboard::run(Some(window)),
+        ["copy"] => clipboard::run(None),
         ["file", audio] => file(audio, None),
         ["file", audio, "gemini"] => file(audio, Some(EngineKind::Gemini)),
         ["file", audio, "local"] => file(audio, Some(EngineKind::Local)),
@@ -44,6 +51,42 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+fn history() -> Result<()> {
+    let entries = daemon::history()?;
+    if entries.is_empty() {
+        println!("No text yet.");
+    }
+    for (i, entry) in entries.iter().enumerate() {
+        let minutes = entry.time.elapsed().unwrap_or_default().as_secs() / 60;
+        let age = match minutes {
+            0..60 => format!("{minutes} min"),
+            _ => format!("{} h", minutes / 60),
+        };
+        println!("{:2}  {age:>6}  {}", i + 1, preview(&entry.text));
+    }
+    Ok(())
+}
+
+/// The start of a text, on one line.
+fn preview(text: &str) -> String {
+    const LENGTH: usize = 100;
+    let line = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    match line.char_indices().nth(LENGTH) {
+        Some((end, _)) => format!("{}…", &line[..end]),
+        None => line,
+    }
+}
+
+fn copy(number: &str) -> Result<()> {
+    let entries = daemon::history()?;
+    let entry = number
+        .parse::<usize>()
+        .ok()
+        .and_then(|n| entries.get(n.checked_sub(1)?))
+        .with_context(|| format!("no text {number}, there are {}", entries.len()))?;
+    clipboard::copy(&entry.text)
 }
 
 fn file(audio: &str, kind: Option<EngineKind>) -> Result<()> {
@@ -101,7 +144,7 @@ fn compare(audio: Option<&str>) -> Result<()> {
 }
 
 fn local_models() -> Result<Vec<PathBuf>> {
-    let Ok(files) = std::fs::read_dir(config::models_dir()) else {
+    let Ok(files) = std::fs::read_dir(folders::models()) else {
         return Ok(vec![]);
     };
     let mut models: Vec<PathBuf> = files.map(|file| Ok(file?.path())).collect::<Result<_>>()?;
