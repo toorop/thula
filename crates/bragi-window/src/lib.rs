@@ -5,6 +5,7 @@
 
 mod home;
 mod look;
+mod settings;
 mod vocabulary;
 
 use bragi_core::{Entry, Error};
@@ -67,12 +68,11 @@ fn icon() -> Option<window::Icon> {
 }
 
 fn boot(program: Program) -> (Window, Task<Message>) {
-    let (page, task) = home::Page::open(program);
     let window = Window {
-        page: Page::Home(page),
+        page: Page::Home(home::Page::open(program)),
         program,
     };
-    (window, task.map(Message::Home))
+    (window, Task::none())
 }
 
 struct Window {
@@ -82,6 +82,7 @@ struct Window {
 
 enum Page {
     Home(home::Page),
+    Settings(settings::Page),
     Vocabulary(vocabulary::Page),
 }
 
@@ -96,8 +97,10 @@ enum Message {
     Drag,
     Close,
     OpenHome,
+    OpenSettings,
     OpenVocabulary,
     Home(home::Message),
+    Settings(settings::Message),
     Vocabulary(vocabulary::Message),
 }
 
@@ -105,9 +108,12 @@ impl Window {
     fn update(&mut self, message: Message) -> Task<Message> {
         match (message, &mut self.page) {
             (Message::OpenHome, _) => {
-                let (page, task) = home::Page::open(self.program);
-                self.page = Page::Home(page);
-                return task.map(Message::Home);
+                self.page = Page::Home(home::Page::open(self.program));
+            }
+            (Message::OpenSettings, _) => {
+                let (page, task) = settings::Page::open(self.program);
+                self.page = Page::Settings(page);
+                return task.map(Message::Settings);
             }
             (Message::OpenVocabulary, _) => {
                 let (page, task) = vocabulary::Page::open();
@@ -115,9 +121,13 @@ impl Window {
                 return task.map(Message::Vocabulary);
             }
             (Message::Read, Page::Home(page)) => page.read(),
+            (Message::Read, Page::Settings(page)) => page.read(),
             (Message::Read, Page::Vocabulary(page)) => page.read(),
             (Message::Home(message), Page::Home(page)) => {
                 return page.update(message).map(Message::Home);
+            }
+            (Message::Settings(message), Page::Settings(page)) => {
+                return page.update(message).map(Message::Settings);
             }
             (Message::Vocabulary(message), Page::Vocabulary(page)) => {
                 return page.update(message).map(Message::Vocabulary);
@@ -145,13 +155,19 @@ impl Window {
     }
 
     fn view(&self) -> Element<'_, Message> {
-        let at_home = matches!(self.page, Page::Home(_));
+        let (home, settings, vocabulary) = match &self.page {
+            Page::Home(_) => (true, false, false),
+            Page::Settings(_) => (false, true, false),
+            Page::Vocabulary(_) => (false, false, true),
+        };
         let pages = row![
-            look::tab(at_home, "Home", Message::OpenHome),
-            look::tab(!at_home, "Vocabulary", Message::OpenVocabulary),
+            look::tab(home, "Home", Message::OpenHome),
+            look::tab(settings, "Settings", Message::OpenSettings),
+            look::tab(vocabulary, "Vocabulary", Message::OpenVocabulary),
         ];
         let page = match &self.page {
             Page::Home(page) => page.view().map(Message::Home),
+            Page::Settings(page) => page.view().map(Message::Settings),
             Page::Vocabulary(page) => page.view().map(Message::Vocabulary),
         };
         let bar = look::bar(pages.spacing(20), Message::Drag, Message::Close);
