@@ -19,6 +19,6 @@ pub use anyhow::Error;
 pub use audio::Audio;
 pub use choice::Choice;
 pub use config::Config;
-pub use history::History;
+pub use history::{Entry, History};
 pub use profile::Profile;
 pub use vocabulary::Vocabulary;

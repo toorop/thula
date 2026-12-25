@@ -100,6 +100,34 @@ pub fn panel<'a, Message: 'a>(
     card(column![title, column(rows)].spacing(8))
 }
 
+/// Texts of several lines, one under the other, with a link next to the title.
+pub fn passages<'a, Message: 'a>(
+    title: &'a str,
+    link: Option<Element<'a, Message>>,
+    rows: impl IntoIterator<Item = Element<'a, Message>>,
+) -> Element<'a, Message> {
+    let title = text(title).size(15).font(TITLE).width(Fill);
+    let mut list = Column::new();
+    for (i, passage) in rows.into_iter().enumerate() {
+        let line = (i > 0).then(|| {
+            widget::rule::horizontal(1).style(|_: &Theme| widget::rule::Style {
+                color: INK.scale_alpha(0.3),
+                radius: 0.0.into(),
+                fill_mode: widget::rule::FillMode::Full,
+                snap: true,
+            })
+        });
+        list = list.push(line).push(passage);
+    }
+    let title = row![title].push(link).align_y(iced::Center);
+    card(column![title, list].spacing(8))
+}
+
+/// A text of several lines, to click on.
+pub fn passage<'a, Message: Clone + 'a>(content: String, click: Message) -> Element<'a, Message> {
+    line_of(false, text(content).size(14), click)
+}
+
 /// One of several choices, with a mark: a full square for the one in use.
 pub fn choice<'a, Message: Clone + 'a>(
     in_use: bool,
@@ -250,10 +278,23 @@ pub fn tab<'a, Message: Clone + 'a>(
     name: &'a str,
     click: Message,
 ) -> Element<'a, Message> {
+    underlined(open, text(name).size(17).font(TITLE), 6, click)
+}
+
+/// Shows more, or less, of what is next to it.
+pub fn link<'a, Message: Clone + 'a>(name: &'a str, click: Message) -> Element<'a, Message> {
+    underlined(true, text(name).size(13), 3, click)
+}
+
+fn underlined<'a, Message: Clone + 'a>(
+    open: bool,
+    name: text::Text<'a, Theme>,
+    padding: u16,
+    click: Message,
+) -> Element<'a, Message> {
     use widget::button::{Status, Style};
-    let name = text(name).size(17).font(TITLE);
     widget::button(name)
-        .padding([6, 0])
+        .padding([padding, 0])
         .on_press(click)
         .style(move |_, status| {
             let under = match status {

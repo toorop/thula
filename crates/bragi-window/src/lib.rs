@@ -3,19 +3,31 @@
 //! Nothing here depends on the system. It reads and writes the settings through
 //! `bragi-core`, like the command line and the icon.
 
+mod home;
 mod look;
-mod settings;
 mod vocabulary;
 
+use bragi_core::{Entry, Error};
 use iced::event::{self, Event, Status};
 use iced::keyboard::{self, Key, key::Named};
 use iced::widget::{column, operation, row};
 use iced::{Element, Fill, Size, Subscription, Task, window};
 use std::time::Duration;
 
+/// What the window needs from the program in memory.
+#[derive(Clone, Copy)]
+pub struct Program {
+    /// Called after each change of the settings.
+    pub changed: fn(),
+    /// The last texts, the newest first.
+    pub texts: fn() -> Vec<Entry>,
+    /// Must keep the text on the clipboard once the window is closed.
+    pub copy: fn(&str) -> Result<(), Error>,
+}
+
 /// Opens the window and returns once it is closed. `id` names the program for the
-/// desktop. `changed` is called after each change of the settings.
-pub fn run(id: String, changed: fn()) -> iced::Result {
+/// desktop.
+pub fn run(id: String, program: Program) -> iced::Result {
     let settings = window::Settings {
         size: Size::new(480.0, 720.0),
         // Tiling desktops leave a window of fixed size at its own size.
@@ -36,7 +48,7 @@ pub fn run(id: String, changed: fn()) -> iced::Result {
     };
     #[cfg(not(target_os = "linux"))]
     let _ = id;
-    let window = iced::application(move || boot(changed), Window::update, Window::view)
+    let window = iced::application(move || boot(program), Window::update, Window::view)
         .title("Bragi")
         .theme(|_: &Window| look::theme())
         .default_font(look::FONT)
@@ -54,22 +66,22 @@ fn icon() -> Option<window::Icon> {
     window::icon::from_rgba(include_bytes!("../icons/app.rgba").to_vec(), 64, 64).ok()
 }
 
-fn boot(changed: fn()) -> (Window, Task<Message>) {
-    let (page, task) = settings::Page::open(changed);
+fn boot(program: Program) -> (Window, Task<Message>) {
+    let (page, task) = home::Page::open(program);
     let window = Window {
-        page: Page::Settings(page),
-        changed,
+        page: Page::Home(page),
+        program,
     };
-    (window, task.map(Message::Settings))
+    (window, task.map(Message::Home))
 }
 
 struct Window {
     page: Page,
-    changed: fn(),
+    program: Program,
 }
 
 enum Page {
-    Settings(settings::Page),
+    Home(home::Page),
     Vocabulary(vocabulary::Page),
 }
 
@@ -83,29 +95,29 @@ enum Message {
     Escape,
     Drag,
     Close,
-    OpenSettings,
+    OpenHome,
     OpenVocabulary,
-    Settings(settings::Message),
+    Home(home::Message),
     Vocabulary(vocabulary::Message),
 }
 
 impl Window {
     fn update(&mut self, message: Message) -> Task<Message> {
         match (message, &mut self.page) {
-            (Message::OpenSettings, _) => {
-                let (page, task) = settings::Page::open(self.changed);
-                self.page = Page::Settings(page);
-                return task.map(Message::Settings);
+            (Message::OpenHome, _) => {
+                let (page, task) = home::Page::open(self.program);
+                self.page = Page::Home(page);
+                return task.map(Message::Home);
             }
             (Message::OpenVocabulary, _) => {
                 let (page, task) = vocabulary::Page::open();
                 self.page = Page::Vocabulary(page);
                 return task.map(Message::Vocabulary);
             }
-            (Message::Read, Page::Settings(page)) => page.read(),
+            (Message::Read, Page::Home(page)) => page.read(),
             (Message::Read, Page::Vocabulary(page)) => page.read(),
-            (Message::Settings(message), Page::Settings(page)) => {
-                return page.update(message).map(Message::Settings);
+            (Message::Home(message), Page::Home(page)) => {
+                return page.update(message).map(Message::Home);
             }
             (Message::Vocabulary(message), Page::Vocabulary(page)) => {
                 return page.update(message).map(Message::Vocabulary);
@@ -133,13 +145,13 @@ impl Window {
     }
 
     fn view(&self) -> Element<'_, Message> {
-        let on_settings = matches!(self.page, Page::Settings(_));
+        let at_home = matches!(self.page, Page::Home(_));
         let pages = row![
-            look::tab(on_settings, "Settings", Message::OpenSettings),
-            look::tab(!on_settings, "Vocabulary", Message::OpenVocabulary),
+            look::tab(at_home, "Home", Message::OpenHome),
+            look::tab(!at_home, "Vocabulary", Message::OpenVocabulary),
         ];
         let page = match &self.page {
-            Page::Settings(page) => page.view().map(Message::Settings),
+            Page::Home(page) => page.view().map(Message::Home),
             Page::Vocabulary(page) => page.view().map(Message::Vocabulary),
         };
         let bar = look::bar(pages.spacing(20), Message::Drag, Message::Close);

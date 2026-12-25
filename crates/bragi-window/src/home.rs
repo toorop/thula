@@ -1,17 +1,24 @@
-//! The page with the profiles, the engine and the style.
+//! The first page: the last texts, the profiles, the engine and the style.
 
-use crate::look;
+use crate::{Program, look};
 use bragi_core::config::{EngineKind, Style};
 use bragi_core::keys::{self, Place};
 use bragi_core::openrouter::{self, Model};
-use bragi_core::{Choice, Config, Profile};
+use bragi_core::{Choice, Config, Entry, Profile};
 use iced::futures::channel::oneshot;
 use iced::widget::{column, row, text};
-use iced::{Element, Task};
+use iced::{Element, Task, window};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+/// What is shown of the texts at first: this many, cut at this length.
+const LAST: usize = 3;
+const LENGTH: usize = 140;
+
 pub struct Page {
+    texts: Vec<Entry>,
+    /// All the texts are shown, whole.
+    every_text: bool,
     settings: Result<Settings, String>,
     /// Why the last click changed nothing.
     refused: Option<String>,
@@ -23,7 +30,7 @@ pub struct Page {
     models: Vec<Model>,
     /// They are shown, to choose one.
     choosing: bool,
-    changed: fn(),
+    program: Program,
 }
 
 impl Drop for Page {
@@ -41,6 +48,10 @@ struct Settings {
 
 #[derive(Debug, Clone)]
 pub enum Message {
+    /// Copies the text and closes the window: there is nothing left to do but paste.
+    Copy(String),
+    /// Show all the texts, or only the last ones.
+    EveryText,
     Profile(Profile),
     Engine(Choice),
     Style(Style),
@@ -70,15 +81,17 @@ impl Settings {
 }
 
 impl Page {
-    pub fn open(changed: fn()) -> (Page, Task<Message>) {
+    pub fn open(program: Program) -> (Page, Task<Message>) {
         let mut page = Page {
+            texts: (program.texts)(),
+            every_text: false,
             settings: Settings::read(),
             refused: None,
             account: None,
             connecting: None,
             models: vec![],
             choosing: false,
-            changed,
+            program,
         };
         page.look_for_key();
         let task = page.ask_models();
@@ -87,12 +100,21 @@ impl Page {
 
     pub fn read(&mut self) {
         self.settings = Settings::read();
+        self.texts = (self.program.texts)();
     }
 
     pub fn update(&mut self, message: Message) -> Task<Message> {
         // Any other click hides the models.
         self.choosing = !self.choosing && matches!(message, Message::Choose);
         let saved = match message {
+            Message::EveryText => {
+                self.every_text = !self.every_text;
+                return Task::none();
+            }
+            Message::Copy(text) => match (self.program.copy)(&text) {
+                Ok(()) => return window::latest().and_then(window::close),
+                Err(why) => Err(why),
+            },
             Message::Profile(profile) => profile.save(),
             // Without a key, choosing it is asking for one.
             Message::Engine(Choice::OpenRouter) if self.account.is_none() => {
@@ -135,7 +157,7 @@ impl Page {
         };
         self.refused = saved.err().map(look::reason);
         self.read();
-        (self.changed)();
+        (self.program.changed)();
         self.ask_models()
     }
 
@@ -187,6 +209,9 @@ impl Page {
         if let Some(why) = &self.refused {
             page = page.push(look::warning("Nothing changed", why));
         }
+        if !self.texts.is_empty() {
+            page = page.push(self.last_texts());
+        }
         page = match &self.settings {
             Ok(settings) => {
                 if self.connecting.is_some() {
@@ -197,6 +222,31 @@ impl Page {
             Err(why) => page.push(look::warning("The settings cannot be read", why)),
         };
         look::scroll(page)
+    }
+
+    fn last_texts(&self) -> Element<'_, Message> {
+        let shown = if self.every_text {
+            self.texts.len()
+        } else {
+            LAST
+        };
+        let rows = self.texts.iter().take(shown).map(|entry| {
+            let text = if self.every_text {
+                entry.text.trim().into()
+            } else {
+                entry.preview(LENGTH)
+            };
+            look::passage(text, Message::Copy(entry.text.clone()))
+        });
+        let more = (self.texts.len() > LAST).then(|| {
+            let name = if self.every_text {
+                "Show less"
+            } else {
+                "Show all"
+            };
+            look::link(name, Message::EveryText)
+        });
+        look::passages("Last texts: click to copy", more, rows)
     }
 
     /// The account and the model of OpenRouter.

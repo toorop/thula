@@ -1,7 +1,8 @@
 //! Opens the window, in a program of its own: closed, it uses nothing.
 
-use crate::{daemon, desktop, paths};
+use crate::{clipboard, daemon, desktop, paths};
 use anyhow::{Context, Result};
+use bragi_core::Entry;
 use std::fs::File;
 use std::os::unix::process::CommandExt;
 use std::process::Command;
@@ -13,12 +14,26 @@ pub fn run() -> Result<()> {
         return desktop::focus(&paths::name());
     }
     desktop::no_title_bar(&paths::name());
-    bragi_window::run(paths::name(), || {
-        if let Err(e) = daemon::send("refresh") {
-            eprintln!("refresh: {e:#}");
-        }
+    let program = bragi_window::Program {
+        changed,
+        texts,
+        copy: clipboard::copy,
+    };
+    bragi_window::run(paths::name(), program).context("cannot open the window")
+}
+
+fn changed() {
+    if let Err(e) = daemon::send("refresh") {
+        eprintln!("refresh: {e:#}");
+    }
+}
+
+/// None if the program in memory is not running: they went with it.
+fn texts() -> Vec<Entry> {
+    daemon::history().unwrap_or_else(|e| {
+        eprintln!("texts: {e:#}");
+        vec![]
     })
-    .context("cannot open the window")
 }
 
 /// From the icon. The window stays open if the program in memory stops.

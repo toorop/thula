@@ -4,5 +4,10 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
 fn main() -> iced::Result {
-    bragi_window::run("bragi".into(), || {})
+    let program = bragi_window::Program {
+        changed: || {},
+        texts: Vec::new,
+        copy: |_| Ok(()),
+    };
+    bragi_window::run("bragi".into(), program)
 }
