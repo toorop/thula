@@ -10,7 +10,7 @@ mod vocabulary;
 use iced::event::{self, Event, Status};
 use iced::keyboard::{self, Key, key::Named};
 use iced::widget::{column, operation, row};
-use iced::{Element, Fill, Size, Subscription, Task, theme, window};
+use iced::{Element, Fill, Size, Subscription, Task, window};
 use std::time::Duration;
 
 /// Opens the window and returns once it is closed. `id` names the program for the
@@ -20,6 +20,12 @@ pub fn run(id: String, changed: fn()) -> iced::Result {
         size: Size::new(480.0, 720.0),
         // Tiling desktops leave a window of fixed size at its own size.
         resizable: false,
+        decorations: false,
+        #[cfg(windows)]
+        platform_specific: window::settings::PlatformSpecific {
+            undecorated_shadow: true,
+            ..Default::default()
+        },
         #[cfg(target_os = "linux")]
         platform_specific: window::settings::PlatformSpecific {
             application_id: id,
@@ -29,11 +35,15 @@ pub fn run(id: String, changed: fn()) -> iced::Result {
     };
     #[cfg(not(target_os = "linux"))]
     let _ = id;
-    iced::application(move || boot(changed), Window::update, Window::view)
+    let window = iced::application(move || boot(changed), Window::update, Window::view)
         .title("Bragi")
-        .theme(|window: &Window| look::theme(window.mode))
+        .theme(|_: &Window| look::theme())
+        .default_font(look::FONT)
         .subscription(Window::subscription)
-        .window(settings)
+        .window(settings);
+    look::FONTS
+        .into_iter()
+        .fold(window, |window, font| window.font(font))
         .run()
 }
 
@@ -41,17 +51,13 @@ fn boot(changed: fn()) -> (Window, Task<Message>) {
     let (page, task) = settings::Page::open(changed);
     let window = Window {
         page: Page::Settings(page),
-        mode: theme::Mode::None,
         changed,
     };
-    let mode = iced::system::theme().map(Message::Mode);
-    (window, Task::batch([mode, task.map(Message::Settings)]))
+    (window, task.map(Message::Settings))
 }
 
 struct Window {
     page: Page,
-    /// Light or dark, as the desktop.
-    mode: theme::Mode,
     changed: fn(),
 }
 
@@ -64,11 +70,12 @@ enum Page {
 enum Message {
     /// The icon, a command or an editor may have changed the files.
     Read,
-    Mode(theme::Mode),
     Tab {
         back: bool,
     },
     Escape,
+    Drag,
+    Close,
     OpenSettings,
     OpenVocabulary,
     Settings(settings::Message),
@@ -78,7 +85,6 @@ enum Message {
 impl Window {
     fn update(&mut self, message: Message) -> Task<Message> {
         match (message, &mut self.page) {
-            (Message::Mode(mode), _) => self.mode = mode,
             (Message::OpenSettings, _) => {
                 let (page, task) = settings::Page::open(self.changed);
                 self.page = Page::Settings(page);
@@ -104,6 +110,8 @@ impl Window {
                     .update(vocabulary::Message::Cancel)
                     .map(Message::Vocabulary);
             }
+            (Message::Drag, _) => return window::latest().and_then(window::drag),
+            (Message::Close, _) => return window::latest().and_then(window::close),
             // Meant for a page that has just been left.
             _ => {}
         }
@@ -113,7 +121,6 @@ impl Window {
     fn subscription(&self) -> Subscription<Message> {
         Subscription::batch([
             iced::time::every(Duration::from_secs(1)).map(|_| Message::Read),
-            iced::system::theme_changes().map(Message::Mode),
             event::listen_with(key),
         ])
     }
@@ -128,9 +135,8 @@ impl Window {
             Page::Settings(page) => page.view().map(Message::Settings),
             Page::Vocabulary(page) => page.view().map(Message::Vocabulary),
         };
-        column![pages.padding([14, look::MARGIN]).spacing(6), page]
-            .height(Fill)
-            .into()
+        let bar = look::bar(pages.spacing(20), Message::Drag, Message::Close);
+        column![bar, page].height(Fill).into()
     }
 }
 

@@ -3,7 +3,7 @@
 use crate::look;
 use bragi_core::vocabulary::Entry;
 use bragi_core::{Vocabulary, import};
-use iced::widget::{column, operation, row, space, text};
+use iced::widget::{column, container, operation, row, space, text};
 use iced::{Element, Fill, Task};
 
 const WORD: &str = "word";
@@ -144,7 +144,7 @@ impl Page {
                 return look::scroll(column![warning]);
             }
         };
-        let mut list = column![].spacing(20);
+        let mut list = column![].spacing(look::MARGIN);
         if let Some(why) = &self.refused {
             list = list.push(look::warning("Nothing changed", why));
         }
@@ -153,7 +153,7 @@ impl Page {
         }
         list = list.push(self.words(known));
         column![self.fields(), look::scroll(list)]
-            .spacing(18)
+            .spacing(look::MARGIN)
             .into()
     }
 
@@ -162,13 +162,17 @@ impl Page {
         let buttons = if self.editing.is_some() {
             row![
                 look::button("Save", ready),
-                look::button("Remove", Some(Message::Remove)),
-                look::button("Cancel", Some(Message::Cancel)),
+                look::quiet_button("Remove", Some(Message::Remove)),
+                look::quiet_button("Cancel", Some(Message::Cancel)),
             ]
         } else {
             row![look::button("Add", ready)]
         };
-        column![
+        let title = match self.editing {
+            Some(_) => "Change a word",
+            None => "Add a word",
+        };
+        let fields = column![
             look::field("Word or phrase", &self.word, Message::Word, Message::Save).id(WORD),
             look::field(
                 "Often heard as (optional, separated by commas)",
@@ -178,9 +182,10 @@ impl Page {
             ),
             buttons.spacing(6),
         ]
-        .spacing(8)
-        .padding([0, look::MARGIN])
-        .into()
+        .spacing(8);
+        container(look::panel(title, [fields.into()]))
+            .padding([0.0, look::MARGIN])
+            .into()
     }
 
     /// While a new word is typed, only what looks like it: it may be there already.
@@ -199,7 +204,7 @@ impl Page {
                     [] => None,
                     heard => Some(format!("Heard as: {}", heard.join(", "))),
                 };
-                look::choice(
+                look::entry(
                     self.editing.as_ref() == Some(&entry.word),
                     entry.word.clone(),
                     note,
@@ -212,9 +217,7 @@ impl Page {
             (shown, all) if shown == all => format!("{all} words"),
             (shown, all) => format!("{shown} of {all} words"),
         };
-        column![text(title).size(20), column(rows).spacing(4)]
-            .spacing(10)
-            .into()
+        look::panel(title, rows)
     }
 }
 
@@ -237,7 +240,9 @@ impl Other {
         look::card(
             row![
                 column![
-                    text(format!("{}: {} to import", self.name, news.len())).size(15),
+                    text(format!("{}: {} to import", self.name, news.len()))
+                        .size(15)
+                        .font(look::BOLD),
                     text(examples).size(13),
                 ]
                 .spacing(4)

@@ -11,4 +11,4 @@ bragi-core = { path = "../bragi-core", default-features = false }
 [dependencies.iced]
 version = "0.14"
 default-features = false
-features = ["tiny-skia", "crisp", "web-colors", "smol", "linux-theme-detection", "x11", "wayland"]
+features = ["tiny-skia", "crisp", "web-colors", "smol", "advanced", "x11", "wayland"]

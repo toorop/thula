@@ -12,6 +12,7 @@ pub fn run() -> Result<()> {
     if lock.try_lock().is_err() {
         return desktop::focus(&paths::name());
     }
+    desktop::no_title_bar(&paths::name());
     bragi_window::run(paths::name(), || {
         if let Err(e) = daemon::send("refresh") {
             eprintln!("refresh: {e:#}");

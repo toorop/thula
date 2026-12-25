@@ -84,6 +84,21 @@ fn place(window: &Value, screens: &[Value]) -> Option<String> {
     ))
 }
 
+/// Omarchy puts a title bar on every floating window, even one that asks for none.
+/// To call before the window opens. Without Omarchy, there is nothing to take away.
+pub fn no_title_bar(id: &str) {
+    let rule = format!(
+        "if hl.plugin.hyprbars then hl.window_rule({{ name = \"{id}-no-bar\", \
+         match = {{ class = \"^{id}$\" }}, [\"hyprbars:no_bar\"] = \"csd\" }}) end"
+    );
+    let _ = Command::new("hyprctl")
+        .args(["eval", &rule])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status();
+}
+
 /// Brings a window of Bragi to the front.
 pub fn focus(id: &str) -> Result<()> {
     let window = format!("hl.dsp.focus({{ window = \"class:^{id}$\" }})");

@@ -183,7 +183,7 @@ impl Page {
     }
 
     pub fn view(&self) -> Element<'_, Message> {
-        let mut page = column![].spacing(28);
+        let mut page = column![].spacing(look::MARGIN);
         if let Some(why) = &self.refused {
             page = page.push(look::warning("Nothing changed", why));
         }
@@ -208,15 +208,15 @@ impl Page {
             ),
             Some(Place::Keyring) => (
                 "Connected. The key is in the keyring of this computer.".into(),
-                look::button("Disconnect", Some(Message::Disconnect)),
+                look::quiet_button("Disconnect", Some(Message::Disconnect)),
             ),
             Some(Place::File(path)) => (
                 format!("Uses the key in {}.", path.display()),
-                look::button("Connect in the browser", Some(Message::Connect)),
+                look::quiet_button("Connect in the browser", Some(Message::Connect)),
             ),
             Some(Place::Environment) => (
                 format!("Uses the key in ${}.", keys::OPENROUTER),
-                look::button("Connect in the browser", None),
+                look::quiet_button("Connect in the browser", None),
             ),
         };
         let used = &config.openrouter.model;
@@ -228,7 +228,12 @@ impl Page {
         });
         let list = look::list(name, self.choosing, Message::Choose, rows);
         // Last, for the models to have room when they are shown.
-        section("OpenRouter", [text(about).size(13).into(), button, list])
+        look::panel(
+            "OpenRouter",
+            [column![text(about).size(13), button, list]
+                .spacing(10)
+                .into()],
+        )
     }
 }
 
@@ -238,7 +243,7 @@ fn waiting<'a>() -> Element<'a, Message> {
             text("Accept in the browser to connect to OpenRouter.")
                 .size(15)
                 .width(iced::Fill),
-            look::button("Cancel", Some(Message::Cancel)),
+            look::quiet_button("Cancel", Some(Message::Cancel)),
         ]
         .spacing(12)
         .align_y(iced::Center),
@@ -265,7 +270,7 @@ impl Settings {
                     Message::Profile(profile.clone()),
                 )
             });
-            page.push(section("Profiles", rows));
+            page.push(look::panel("Profiles", rows));
         }
 
         let current = Choice::current(config);
@@ -282,7 +287,7 @@ impl Settings {
                 Message::Engine(engine.clone()),
             )
         });
-        page.push(section("Engine", engines));
+        page.push(look::panel("Engine", engines));
         if config.engine == EngineKind::Local && !config.local.model.is_file() {
             let missing = config.local.model.display().to_string();
             page.push(look::warning("The chosen model is missing", &missing));
@@ -306,16 +311,7 @@ impl Settings {
                 Message::Style(style),
             )
         });
-        page.push(section("Style", styles));
+        page.push(look::panel("Style", styles));
         page
     }
-}
-
-fn section<'a>(
-    title: &'a str,
-    rows: impl IntoIterator<Item = Element<'a, Message>>,
-) -> Element<'a, Message> {
-    column![text(title).size(20), column(rows).spacing(4)]
-        .spacing(10)
-        .into()
 }

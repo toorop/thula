@@ -1,25 +1,52 @@
-//! Paper and ink, nothing else. Swapped when the desktop is dark.
+//! Black ink, white paper, and one green in three tones. No round corner. What is
+//! chosen is never shown by its colour alone.
 
-use iced::theme::{Mode, Palette};
+use iced::advanced::{Layout, Renderer as _, Widget, layout, mouse, renderer, widget::Tree};
+use iced::font::{Family, Stretch, Weight};
+use iced::theme::Palette;
+use iced::widget::scrollable::{self as scroll_bar, Scrollbar};
 use iced::widget::{Column, TextInput, column, container, row, scrollable, text, text_input};
-use iced::{Border, Color, Element, Fill, Theme, color, widget};
+use iced::{Border, Color, Element, Fill, Font, Length, Rectangle, Size, Theme, color, widget};
 
-pub const MARGIN: u16 = 28;
-const PAPER: Color = color!(0xF3F1EC);
-const INK: Color = color!(0x17171A);
+pub const MARGIN: f32 = 20.0;
+const INK: Color = color!(0x000000);
+const PAPER: Color = color!(0xF9FDFA);
+/// Behind the panels, and what is chosen.
+const FIELD: Color = color!(0xA9E6BD);
+/// Under the mouse.
+const MID: Color = color!(0xD1F2DB);
 
-pub fn theme(mode: Mode) -> Theme {
-    let (background, text) = match mode {
-        Mode::Dark => (INK, PAPER),
-        Mode::Light | Mode::None => (PAPER, INK),
-    };
+/// The files of the font: those below, and nothing else, can be used.
+pub const FONTS: [&[u8]; 3] = [
+    include_bytes!("../fonts/Archivo-Regular.ttf"),
+    include_bytes!("../fonts/Archivo-Bold.ttf"),
+    include_bytes!("../fonts/Archivo-SemiExpandedBold.ttf"),
+];
+pub const FONT: Font = Font {
+    family: Family::Name("Archivo"),
+    ..Font::DEFAULT
+};
+pub const BOLD: Font = Font {
+    weight: Weight::Bold,
+    ..FONT
+};
+const TITLE: Font = Font {
+    stretch: Stretch::SemiExpanded,
+    ..BOLD
+};
+
+pub fn theme() -> Theme {
     let palette = Palette {
-        background,
-        text,
-        primary: text,
+        background: FIELD,
+        text: INK,
+        primary: INK,
         ..Palette::LIGHT
     };
     Theme::custom("Bragi", palette)
+}
+
+fn line(colour: Color) -> Border {
+    Border::default().width(2).color(colour)
 }
 
 pub fn reason(e: bragi_core::Error) -> String {
@@ -36,83 +63,261 @@ pub fn to_the_end<Message: 'static>() -> iced::Task<Message> {
 /// What does not fit in the window, under what always stays visible.
 pub fn scroll<'a, Message: 'a>(page: Column<'a, Message>) -> Element<'a, Message> {
     let page = container(page).width(Fill).padding(iced::Padding {
-        top: 4.0,
+        top: 0.0,
         ..iced::Padding::from(MARGIN)
     });
-    scrollable(page).id(PAGE).height(Fill).into()
+    // In the margin: the panels are as wide with it as without.
+    let bar = Scrollbar::new().width(12).scroller_width(4).margin(4);
+    scrollable(page)
+        .id(PAGE)
+        .height(Fill)
+        .direction(scroll_bar::Direction::Vertical(bar))
+        .style(bars)
+        .into()
 }
 
-/// One of several choices. The one in use is filled with ink.
+fn bars(theme: &Theme, status: scroll_bar::Status) -> scroll_bar::Style {
+    let rail = scroll_bar::Rail {
+        background: Some(PAPER.into()),
+        border: line(INK),
+        scroller: scroll_bar::Scroller {
+            background: INK.into(),
+            border: Border::default(),
+        },
+    };
+    scroll_bar::Style {
+        vertical_rail: rail,
+        ..scroll_bar::default(theme, status)
+    }
+}
+
+/// A part of a page, in its frame.
+pub fn panel<'a, Message: 'a>(
+    title: impl text::IntoFragment<'a>,
+    rows: impl IntoIterator<Item = Element<'a, Message>>,
+) -> Element<'a, Message> {
+    let title = text(title).size(15).font(TITLE);
+    card(column![title, column(rows)].spacing(8))
+}
+
+/// One of several choices, with a mark: a full square for the one in use.
 pub fn choice<'a, Message: Clone + 'a>(
     in_use: bool,
     name: String,
     note: Option<String>,
     click: Message,
 ) -> Element<'a, Message> {
-    let mut words = column![text(name).size(15)].spacing(2);
-    if let Some(note) = note {
-        words = words.push(text(note).size(13));
-    }
-    widget::button(words)
-        .width(Fill)
-        .padding([9, 14])
-        .on_press(click)
-        .style(move |theme, status| filled(theme, status, in_use))
+    let mark = if in_use { Mark::Full } else { Mark::Dots };
+    let mark = container(mark).padding(iced::Padding::ZERO.top(2));
+    line_of(in_use, row![mark, words(name, note)].spacing(10), click)
+}
+
+/// One line of a list, to click on.
+pub fn entry<'a, Message: Clone + 'a>(
+    open: bool,
+    name: String,
+    note: Option<String>,
+    click: Message,
+) -> Element<'a, Message> {
+    line_of(open, words(name, note), click)
+}
+
+fn words<'a, Message: 'a>(name: String, note: Option<String>) -> Element<'a, Message> {
+    let note = note.map(|note| text(note).size(13));
+    column![text(name).size(15).font(BOLD)]
+        .push(note)
+        .spacing(1)
         .into()
 }
 
+fn line_of<'a, Message: Clone + 'a>(
+    in_use: bool,
+    content: impl Into<Element<'a, Message>>,
+    click: Message,
+) -> Element<'a, Message> {
+    use widget::button::{Status, Style};
+    widget::button(content)
+        .width(Fill)
+        .padding([7, 12])
+        .on_press(click)
+        .style(move |_, status| {
+            let fill = match status {
+                _ if in_use => Some(FIELD.into()),
+                Status::Hovered | Status::Pressed => Some(MID.into()),
+                _ => None,
+            };
+            Style {
+                background: fill,
+                text_color: INK,
+                ..Default::default()
+            }
+        })
+        .into()
+}
+
+/// A square made of dots, like the pictures of the site.
+#[derive(Clone, Copy)]
+enum Mark {
+    Full,
+    /// One dot out of two.
+    Dots,
+    /// The two diagonals.
+    Cross,
+}
+
+impl Mark {
+    const DOT: f32 = 3.0;
+    const DOTS: u8 = 5;
+    const SIDE: f32 = Mark::DOT * Mark::DOTS as f32;
+}
+
+impl<Message> Widget<Message, Theme, iced::Renderer> for Mark {
+    fn size(&self) -> Size<Length> {
+        Size::new(Mark::SIDE.into(), Mark::SIDE.into())
+    }
+
+    fn layout(
+        &mut self,
+        _: &mut Tree,
+        _: &iced::Renderer,
+        limits: &layout::Limits,
+    ) -> layout::Node {
+        layout::atomic(limits, Mark::SIDE, Mark::SIDE)
+    }
+
+    fn draw(
+        &self,
+        _: &Tree,
+        renderer: &mut iced::Renderer,
+        _: &Theme,
+        _: &renderer::Style,
+        layout: Layout<'_>,
+        _: mouse::Cursor,
+        _: &Rectangle,
+    ) {
+        let bounds = layout.bounds();
+        let mut fill = |bounds, colour: Color| {
+            let quad = renderer::Quad {
+                bounds,
+                ..Default::default()
+            };
+            renderer.fill_quad(quad, colour);
+        };
+        for i in 0..Mark::DOTS * Mark::DOTS {
+            let (x, y) = (i % Mark::DOTS, i / Mark::DOTS);
+            let colour = match self {
+                // In one piece: no line between the dots, whatever the scale of the screen.
+                Mark::Full => return fill(bounds, INK),
+                Mark::Dots if i % 2 == 0 => INK.scale_alpha(0.6),
+                Mark::Cross if x == y || x + y == Mark::DOTS - 1 => INK,
+                _ => continue,
+            };
+            let corner = iced::Vector::new(f32::from(x), f32::from(y)) * Mark::DOT;
+            let dot = Rectangle::new(bounds.position() + corner, Size::new(Mark::DOT, Mark::DOT));
+            fill(dot, colour);
+        }
+    }
+}
+
+impl<'a, Message: 'a> From<Mark> for Element<'a, Message> {
+    fn from(mark: Mark) -> Self {
+        Element::new(mark)
+    }
+}
+
+/// The top of the window: it has no title bar, and is moved by this one.
+pub fn bar<'a, Message: Clone + 'a>(
+    tabs: impl Into<Element<'a, Message>>,
+    drag: Message,
+    close: Message,
+) -> Element<'a, Message> {
+    let close = widget::button(Mark::Cross)
+        .padding(8)
+        .on_press(close)
+        .style(|_, status| match status {
+            widget::button::Status::Active => widget::button::Style::default(),
+            _ => framed(Some(PAPER), INK),
+        });
+    let bar = row![container(tabs).width(Fill), close].align_y(iced::Center);
+    widget::mouse_area(container(bar).padding([12.0, MARGIN]))
+        .on_press(drag)
+        .into()
+}
+
+/// The open one is underlined. All are bold, or they would move when one is opened.
 pub fn tab<'a, Message: Clone + 'a>(
     open: bool,
     name: &'a str,
     click: Message,
 ) -> Element<'a, Message> {
-    widget::button(text(name).size(15))
-        .padding([7, 14])
+    use widget::button::{Status, Style};
+    let name = text(name).size(17).font(TITLE);
+    widget::button(name)
+        .padding([6, 0])
         .on_press(click)
-        .style(move |theme, status| filled(theme, status, open))
+        .style(move |_, status| {
+            let under = match status {
+                _ if open => INK,
+                Status::Hovered | Status::Pressed => INK.scale_alpha(0.35),
+                _ => Color::TRANSPARENT,
+            };
+            // Only the bottom of a gradient: a border would go all around.
+            let line = iced::gradient::Linear::new(iced::Radians(std::f32::consts::PI))
+                .add_stop(0.0, Color::TRANSPARENT)
+                .add_stop(0.89, Color::TRANSPARENT)
+                .add_stop(0.9, under)
+                .add_stop(1.0, under);
+            Style {
+                background: Some(iced::Background::Gradient(line.into())),
+                text_color: INK,
+                ..Default::default()
+            }
+        })
         .into()
 }
 
-/// Cannot be clicked without a message.
+/// What the page is for. Cannot be clicked without a message.
 pub fn button<'a, Message: Clone + 'a>(
     name: &'a str,
     click: Option<Message>,
 ) -> Element<'a, Message> {
-    widget::button(text(name).size(15))
-        .padding([7, 14])
+    push(name, click, true)
+}
+
+/// The others.
+pub fn quiet_button<'a, Message: Clone + 'a>(
+    name: &'a str,
+    click: Option<Message>,
+) -> Element<'a, Message> {
+    push(name, click, false)
+}
+
+fn push<'a, Message: Clone + 'a>(
+    name: &'a str,
+    click: Option<Message>,
+    main: bool,
+) -> Element<'a, Message> {
+    use widget::button::Status;
+    widget::button(text(name).size(15).font(BOLD))
+        .padding([8, 14])
         .on_press_maybe(click)
-        .style(framed)
+        .style(move |_, status| match status {
+            Status::Disabled => framed(None, INK.scale_alpha(0.55)),
+            Status::Active if main => widget::button::Style {
+                text_color: PAPER,
+                ..framed(Some(INK), INK)
+            },
+            Status::Hovered | Status::Pressed if !main => framed(Some(MID), INK),
+            _ => framed(None, INK),
+        })
         .into()
 }
 
-fn framed(theme: &Theme, status: widget::button::Status) -> widget::button::Style {
-    let ink = theme.palette().text;
+fn framed(fill: Option<Color>, ink: Color) -> widget::button::Style {
     widget::button::Style {
-        border: Border::default().rounded(8).width(1.5).color(match status {
-            widget::button::Status::Disabled => ink.scale_alpha(0.3),
-            _ => ink,
-        }),
-        ..filled(theme, status, false)
-    }
-}
-
-fn filled(theme: &Theme, status: widget::button::Status, full: bool) -> widget::button::Style {
-    use widget::button::{Status, Style};
-    let Palette {
-        background: paper,
-        text: ink,
-        ..
-    } = theme.palette();
-    let (fill, words) = match status {
-        _ if full => (ink, paper),
-        Status::Hovered | Status::Pressed => (ink.scale_alpha(0.14), ink),
-        Status::Active => (ink.scale_alpha(0.05), ink),
-        Status::Disabled => (Color::TRANSPARENT, ink.scale_alpha(0.5)),
-    };
-    Style {
-        background: Some(fill.into()),
-        text_color: words,
-        border: Border::default().rounded(8),
+        background: fill.map(Into::into),
+        text_color: ink,
+        border: line(ink),
         ..Default::default()
     }
 }
@@ -125,22 +330,18 @@ pub fn field<'a, Message: Clone + 'a>(
 ) -> TextInput<'a, Message> {
     text_input(hint, value)
         .size(15)
-        .padding([9, 14])
+        .padding([9, 12])
         .on_input(typed)
         .on_submit(enter)
-        .style(|theme: &Theme, status| {
-            let ink = theme.palette().text;
+        .style(|_, status| {
             let focused = matches!(status, text_input::Status::Focused { .. });
             text_input::Style {
                 background: Color::TRANSPARENT.into(),
-                border: Border::default()
-                    .rounded(8)
-                    .width(1.5)
-                    .color(ink.scale_alpha(if focused { 1.0 } else { 0.3 })),
-                icon: ink,
-                placeholder: ink.scale_alpha(0.55),
-                value: ink,
-                selection: ink.scale_alpha(0.25),
+                border: line(INK.scale_alpha(if focused { 1.0 } else { 0.55 })),
+                icon: INK,
+                placeholder: INK.scale_alpha(0.65),
+                value: INK,
+                selection: FIELD,
             }
         })
 }
@@ -162,29 +363,39 @@ pub fn list<'a, Message: Clone + 'a>(
     let shown = container(shown).width(Fill).clip(true);
     let shown = widget::button(row![shown, arrow.size(15)].spacing(8))
         .width(Fill)
-        .padding([9, 14])
+        .padding([9, 12])
         .on_press(click)
-        .style(framed);
+        .style(|_, status| match status {
+            widget::button::Status::Active => framed(None, INK),
+            _ => framed(Some(MID), INK),
+        });
     let list = open.then(|| {
-        let rows = scrollable(column(rows).spacing(4)).spacing(6);
+        let bar = Scrollbar::new().width(16).scroller_width(8).spacing(6);
+        let rows = scrollable(column(rows))
+            .direction(scroll_bar::Direction::Vertical(bar))
+            .style(bars);
         container(rows).max_height(320)
     });
     column![shown].push(list).spacing(6).into()
 }
 
 pub fn warning<'a, Message: 'a>(title: &'a str, why: &str) -> Element<'a, Message> {
-    card(column![text(title).size(15), text(why.to_string()).size(13)].spacing(4))
+    card(
+        column![
+            text(title).size(15).font(BOLD),
+            text(why.to_string()).size(13)
+        ]
+        .spacing(4),
+    )
 }
 
 pub fn card<'a, Message: 'a>(content: impl Into<Element<'a, Message>>) -> Element<'a, Message> {
     container(content)
         .width(Fill)
-        .padding([10, 14])
-        .style(|theme: &Theme| container::Style {
-            border: Border::default()
-                .rounded(8)
-                .width(1.5)
-                .color(theme.palette().text),
+        .padding(16)
+        .style(|_| container::Style {
+            background: Some(PAPER.into()),
+            border: line(INK),
             ..Default::default()
         })
         .into()
