@@ -198,9 +198,7 @@ impl Keys {
                 self.tray.refresh();
             }
             "refresh" => {
-                // The menu shows the profile in use. The key may have changed, which the
-                // settings do not show.
-                self.tray.refresh();
+                // The key may have changed, which the settings do not show.
                 let _ = self.jobs.send(Job::Forget);
             }
             "quit" if self.recorder.is_some() || self.status.lock().unwrap().waiting > 0 => {
