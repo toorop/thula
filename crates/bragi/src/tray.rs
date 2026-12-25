@@ -16,11 +16,12 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 /// Longer texts are cut: some desktops make the menu as wide as its longest line.
 const LENGTH: usize = 60;
-/// The rune of the letter B. Provisional. A name in `-symbolic` lets the bar paint it
-/// in the color of the theme.
+/// The rune ansuz, whose Old English descendant means "mouth". A name in `-symbolic`
+/// lets the bar paint it in the color of the theme. Its branches are longer and further
+/// apart than in the large drawing: some bars give it only 13 pixels.
 const ICON: (&str, &str) = (
     "bragi-symbolic",
-    r##"<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 24 24"><path d="M7 2.5v19M7 3.5l10 4.25L7 12l10 4.25L7 20.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></svg>"##,
+    r##"<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 24 24"><path d="M5.6 24V3.2l13.2 7.4M5.6 12l13.2 7.4" fill="none" stroke="#fff" stroke-width="3.5"/></svg>"##,
 );
 
 #[derive(Clone, Default)]
