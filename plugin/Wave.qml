@@ -13,6 +13,9 @@ Item {
   // The last moments of voice, 0 to 1, the newest last.
   property var levels: []
   readonly property int columns: 20
+  // How many squares column `x` has above its middle. It enters flat on the right and
+  // grows on its way: the voice is seen rising.
+  function above(x) { return Math.min(Math.round(3 * (levels[x] || 0)), Math.max(0, columns - 2 - x)) }
 
   readonly property color ink: "#000000"
   readonly property color field: "#a9e6bd"
@@ -56,7 +59,7 @@ Item {
   Squares {
     visible: root.recording && !root.deaf
     columns: root.columns; rows: 7
-    on: (x, y) => Math.abs(y - 3) <= Math.round(3 * (root.levels[x] || 0))
+    on: (x, y) => Math.abs(y - 3) <= root.above(x)
   }
 
   Squares {

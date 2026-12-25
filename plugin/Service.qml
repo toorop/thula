@@ -43,24 +43,34 @@ Item {
     return null
   }
 
-  // Loudest peak since the last bar was drawn, 0 to 1.
-  property real loudest: 0
+  // In decibels, the loudest peak since the last column was drawn.
+  property real loudest: silence
+  readonly property real silence: -90
+  // A quiet room is below this.
+  readonly property real quiet: -45
+  // How loud this voice is in this microphone. The wave is drawn next to it, so that it
+  // moves as much for everybody. Kept from one dictation to the next.
+  property real voice: -20
   property var levels: []
   property bool deaf: false
 
-  // Quickshell gives peaks on PipeWire's cubic scale: 60 * log10 is decibels.
-  // A quiet room is below -45 dB, speech near the microphone often passes -20. The top
-  // is at -5, for the full height to be left to the loudest words.
-  function loudness(peak) {
-    return peak > 0 ? Math.max(0, Math.min(1, (60 * Math.log(peak) / Math.LN10 + 45) / 40)) : 0
+  // Quickshell gives peaks on PipeWire's cubic scale.
+  function decibels(peak) { return peak > 0 ? 60 * Math.log(peak) / Math.LN10 : silence }
+
+  // 0 to 1, for a new column. The voice is followed fast when it gets louder, and
+  // slowly when it gets lower.
+  function level(loudness) {
+    if (loudness < quiet) return 0
+    voice = loudness > voice ? voice + (loudness - voice) * 0.3 : Math.max(-35, voice - 0.05)
+    return Math.max(0, Math.min(1, (loudness - voice + 10) / 12))
   }
 
-  onRecordingChanged: { levels = new Array(wave.columns).fill(0); loudest = 0; deaf = false }
+  onRecordingChanged: { levels = new Array(wave.columns).fill(0); loudest = silence; deaf = false }
 
   PwNodePeakMonitor {
     node: root.microphone
     enabled: !!root.microphone
-    onPeakChanged: root.loudest = Math.max(root.loudest, root.loudness(peak))
+    onPeakChanged: root.loudest = Math.max(root.loudest, root.decibels(peak))
   }
 
   // One new column on the right every 60 ms, the others move left.
@@ -69,8 +79,8 @@ Item {
     repeat: true
     running: root.recording
     onTriggered: {
-      root.levels = root.levels.slice(1).concat([root.loudest])
-      root.loudest = 0
+      root.levels = root.levels.slice(1).concat([root.level(root.loudest)])
+      root.loudest = root.silence
     }
   }
 
