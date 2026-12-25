@@ -3,14 +3,14 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Services.Pipewire
 import qs.Commons
-import qs.Commons as Commons
 
 // The pill at the bottom of the window being dictated into: a sound wave while
-// recording, three dots while the text is on its way. Same place as Superwhisper's.
+// recording, three marks while the text is on its way. Same place as Superwhisper's.
+// Wave.qml draws it.
 //
 // The wave is proof of recording, not decoration: it follows the microphone
-// linked to Bragi's own recorder. Flat dots = it records but hears nothing.
-// Crossed-out microphone = nothing is being recorded.
+// linked to Bragi's own recorder. A flat line = it records but hears nothing.
+// A cross = nothing is being recorded.
 Item {
   id: root
 
@@ -45,17 +45,17 @@ Item {
 
   // Loudest peak since the last bar was drawn, 0 to 1.
   property real loudest: 0
-  readonly property int barCount: 11
   property var levels: []
   property bool deaf: false
 
   // Quickshell gives peaks on PipeWire's cubic scale: 60 * log10 is decibels.
-  // A quiet room is below -45 dB, speech near the microphone reaches about -15.
+  // A quiet room is below -45 dB, speech near the microphone often passes -20. The top
+  // is at -5, for the full height to be left to the loudest words.
   function loudness(peak) {
-    return peak > 0 ? Math.max(0, Math.min(1, (60 * Math.log(peak) / Math.LN10 + 45) / 30)) : 0
+    return peak > 0 ? Math.max(0, Math.min(1, (60 * Math.log(peak) / Math.LN10 + 45) / 40)) : 0
   }
 
-  onRecordingChanged: { levels = new Array(barCount).fill(0); loudest = 0; deaf = false }
+  onRecordingChanged: { levels = new Array(wave.columns).fill(0); loudest = 0; deaf = false }
 
   PwNodePeakMonitor {
     node: root.microphone
@@ -63,7 +63,7 @@ Item {
     onPeakChanged: root.loudest = Math.max(root.loudest, root.loudness(peak))
   }
 
-  // One new bar on the right every 60 ms, the others move left.
+  // One new column on the right every 60 ms, the others move left.
   Timer {
     interval: 60
     repeat: true
@@ -89,8 +89,8 @@ Item {
     visible: root.shown && !!root.targetScreen
     screen: root.targetScreen
     color: "transparent"
-    implicitWidth: 72
-    implicitHeight: 32
+    implicitWidth: Math.ceil(wave.implicitWidth)
+    implicitHeight: Math.ceil(wave.implicitHeight)
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "bragi-wave"
@@ -105,58 +105,13 @@ Item {
       top: root.targetScreen ? pill.clamp(Number(root.fields[3]) + Number(root.fields[5]) - pill.height - 16, root.targetScreen.height - pill.height) : 0
     }
 
-    Rectangle {
-      anchors.fill: parent
-      radius: height / 2
-      color: Commons.Color.background
-      border.width: 1
-      border.color: Qt.alpha(Commons.Color.foreground, 0.25)
-
-      Row {
-        anchors.centerIn: parent
-        spacing: 2
-        visible: root.recording && !root.deaf
-        Repeater {
-          model: root.barCount
-          Rectangle {
-            required property int index
-            width: 3
-            radius: 1.5
-            height: 3 + 17 * (root.levels[index] || 0)
-            anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-            color: Commons.Color.accent
-            Behavior on height { NumberAnimation { duration: Style.duration(60) } }
-          }
-        }
-      }
-
-      Text {
-        anchors.centerIn: parent
-        visible: root.recording && root.deaf
-        textFormat: Text.PlainText
-        text: "󰍭"
-        color: Commons.Color.urgent
-        font.family: Style.font.family
-        font.pixelSize: 18
-      }
-
-      Row {
-        id: dots
-        anchors.centerIn: parent
-        spacing: 6
-        visible: !root.recording
-        property int lit: 0
-        Timer { interval: 180; repeat: true; running: root.shown && dots.visible; onTriggered: dots.lit = (dots.lit + 1) % 3 }
-        Repeater {
-          model: 3
-          Rectangle {
-            required property int index
-            width: 6; height: 6; radius: 3
-            color: Commons.Color.foreground
-            opacity: dots.lit === index ? 1 : 0.35
-          }
-        }
-      }
+    Wave {
+      id: wave
+      width: implicitWidth; height: implicitHeight
+      recording: root.recording
+      deaf: root.deaf
+      levels: root.levels
+      running: root.shown
     }
   }
 }
