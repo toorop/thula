@@ -21,6 +21,7 @@ pub fn run(id: String, changed: fn()) -> iced::Result {
         // Tiling desktops leave a window of fixed size at its own size.
         resizable: false,
         decorations: false,
+        icon: icon(),
         #[cfg(windows)]
         platform_specific: window::settings::PlatformSpecific {
             undecorated_shadow: true,
@@ -45,6 +46,12 @@ pub fn run(id: String, changed: fn()) -> iced::Result {
         .into_iter()
         .fold(window, |window, font| window.font(font))
         .run()
+}
+
+/// For Windows and X11. Wayland takes the icon from `bragi.desktop`, by the name of the
+/// program. The pixels are made from `app.svg`; the command is in the README there.
+fn icon() -> Option<window::Icon> {
+    window::icon::from_rgba(include_bytes!("../icons/app.rgba").to_vec(), 64, 64).ok()
 }
 
 fn boot(changed: fn()) -> (Window, Task<Message>) {

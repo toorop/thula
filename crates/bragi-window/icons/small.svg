@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <!-- For 16 to 32 pixels, such as the tab of a browser: no line around, wider branches. -->
+  <rect width="32" height="32" fill="#a9e6bd"/>
+  <path transform="translate(4.25 4)" d="M5.6 24V3.2l13.2 7.4M5.6 12l13.2 7.4" fill="none" stroke="#000" stroke-width="3.5"/>
+</svg>
