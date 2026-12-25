@@ -1,3 +1,4 @@
+mod autostart;
 mod clipboard;
 mod daemon;
 mod desktop;

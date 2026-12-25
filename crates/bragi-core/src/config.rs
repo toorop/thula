@@ -21,6 +21,8 @@ pub struct Config {
     pub max_minutes: NonZeroU32,
     /// Remembers the last texts, in memory only.
     pub history: bool,
+    /// Starts with the session, to be ready at the first key press.
+    pub autostart: bool,
     /// File with one `NAME=value` line per API key, read if the key is not elsewhere:
     /// see `keys`.
     pub keys_file: PathBuf,
@@ -104,6 +106,7 @@ impl Default for Config {
             final_space: true,
             max_minutes: NonZeroU32::new(10).expect("not zero"),
             history: true,
+            autostart: true,
             keys_file: folders::config().join("keys"),
             gemini: Gemini::default(),
             openrouter: OpenRouter::default(),
@@ -139,6 +142,15 @@ impl Default for Local {
 }
 
 impl Config {
+    /// Whoever saves it must then follow it: only the program knows how it is started.
+    pub fn save_autostart(on: bool) -> Result<()> {
+        Change {
+            autostart: Some(on),
+            ..Default::default()
+        }
+        .save()
+    }
+
     pub fn path() -> PathBuf {
         folders::config().join("config.toml")
     }

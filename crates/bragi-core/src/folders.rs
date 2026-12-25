@@ -32,6 +32,12 @@ pub fn config() -> PathBuf {
     folder(places::CONFIG)
 }
 
+/// Where Linux desktops look for the programs to start with the session.
+#[cfg(target_os = "linux")]
+pub fn autostart() -> PathBuf {
+    base(places::CONFIG).join("autostart")
+}
+
 /// Downloaded models.
 pub fn models() -> PathBuf {
     folder(places::DATA).join("models")

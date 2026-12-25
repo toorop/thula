@@ -43,6 +43,7 @@ struct Settings {
 pub enum Message {
     Engine(Choice),
     Style(Style),
+    Autostart(bool),
     Connect,
     Cancel,
     Connected(Result<(), String>),
@@ -98,6 +99,7 @@ impl Page {
             }
             Message::Engine(engine) => engine.save(),
             Message::Style(style) => style.save(),
+            Message::Autostart(on) => Config::save_autostart(on),
             Message::Connect => return self.connect(),
             Message::Cancel => {
                 self.stop_waiting();
@@ -282,22 +284,32 @@ impl Settings {
         if config.engine == EngineKind::OpenRouter {
             page.push(state.openrouter(config));
         }
-        if !self.has_style {
-            return page;
+        if self.has_style {
+            page.push(style(config));
         }
-        let styles = [
-            (Style::Clean, "Clean", "Without the ums and false starts"),
-            (Style::Verbatim, "Verbatim", "Keeps everything"),
-        ];
-        let styles = styles.map(|(style, name, note)| {
-            look::choice(
-                style == config.style,
-                name.into(),
-                Some(note.into()),
-                Message::Style(style),
-            )
-        });
-        page.push(look::panel("Style", styles));
+        let start = look::choice(
+            config.autostart,
+            "Start with the computer".into(),
+            Some("Ready at the first key press, with its icon in the bar".into()),
+            Message::Autostart(!config.autostart),
+        );
+        page.push(look::panel("General", [start]));
         page
     }
+}
+
+fn style<'a>(config: &Config) -> Element<'a, Message> {
+    let styles = [
+        (Style::Clean, "Clean", "Without the ums and false starts"),
+        (Style::Verbatim, "Verbatim", "Keeps everything"),
+    ];
+    let styles = styles.map(|(style, name, note)| {
+        look::choice(
+            style == config.style,
+            name.into(),
+            Some(note.into()),
+            Message::Style(style),
+        )
+    });
+    look::panel("Style", styles)
 }

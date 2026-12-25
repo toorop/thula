@@ -16,6 +16,7 @@ pub(crate) struct Change {
     pub model: Option<PathBuf>,
     pub openrouter_model: Option<String>,
     pub style: Option<&'static str>,
+    pub autostart: Option<bool>,
 }
 
 impl Change {
@@ -48,6 +49,9 @@ impl Change {
         if let Some(style) = self.style {
             set(settings.as_table_mut(), "style", style);
         }
+        if let Some(on) = self.autostart {
+            set(settings.as_table_mut(), "autostart", on);
+        }
         if let Some(model) = &self.model {
             let model = shorten_home(model);
             let model = model.to_str().context("this path is not text")?;
@@ -68,8 +72,8 @@ pub(crate) fn table<'a>(file: &'a mut DocumentMut, name: &str) -> Result<&'a mut
 }
 
 /// In place: replacing the whole line would lose the comments around it.
-pub(crate) fn set(table: &mut dyn TableLike, name: &str, value: &str) {
-    let mut value = Value::from(value);
+pub(crate) fn set(table: &mut dyn TableLike, name: &str, value: impl Into<Value>) {
+    let mut value = value.into();
     match table.get_mut(name).and_then(Item::as_value_mut) {
         Some(old) => {
             *value.decor_mut() = old.decor().clone();

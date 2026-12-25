@@ -1,6 +1,6 @@
 //! Opens the window, in a program of its own: closed, it uses nothing.
 
-use crate::{clipboard, daemon, desktop, paths};
+use crate::{autostart, clipboard, daemon, desktop, paths};
 use anyhow::{Context, Result};
 use bragi_core::Entry;
 use std::fs::File;
@@ -23,6 +23,9 @@ pub fn run() -> Result<()> {
 }
 
 fn changed() {
+    if let Err(e) = autostart::follow() {
+        eprintln!("autostart: {e:#}");
+    }
     if let Err(e) = daemon::send("refresh") {
         eprintln!("refresh: {e:#}");
     }

@@ -1,0 +1,32 @@
+//! Starts Bragi with the session. This is the way of Linux desktops: a file in a folder
+//! they all read. Windows has a key of its registry for this, and macOS launch agents.
+
+use crate::paths;
+use anyhow::{Context, Result};
+use bragi_core::{Config, folders};
+use std::io::ErrorKind;
+
+/// Does what the settings say. A file that already starts this program is left alone:
+/// a desktop may have written in it.
+pub fn follow() -> Result<()> {
+    let folder = folders::autostart();
+    let file = folder.join(format!("{}.desktop", paths::name()));
+    if !Config::load()?.autostart {
+        return match std::fs::remove_file(&file) {
+            Err(e) if e.kind() != ErrorKind::NotFound => Err(e.into()),
+            _ => Ok(()),
+        };
+    }
+    let program = std::env::current_exe()?;
+    let program = program.to_str().context("the path of Bragi is not text")?;
+    // Linux adds this once a new version has taken the place of the running one.
+    let program = program.trim_end_matches(" (deleted)");
+    let line = format!("Exec=\"{program}\" daemon\n");
+    let old = std::fs::read_to_string(&file).unwrap_or_default();
+    if old.contains(&line) {
+        return Ok(());
+    }
+    std::fs::create_dir_all(&folder)?;
+    let new = format!("[Desktop Entry]\nType=Application\nName=Bragi\n{line}Icon=bragi\n");
+    std::fs::write(&file, new).with_context(|| format!("cannot write {}", file.display()))
+}

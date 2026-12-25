@@ -3,6 +3,7 @@
 //! One thread answers the commands, so a key is never kept waiting by a
 //! transcription. Another transcribes and pastes, in the order things were said.
 
+use crate::autostart;
 use crate::clipboard;
 use crate::desktop::{self, Phase};
 use crate::paths;
@@ -96,6 +97,9 @@ pub fn run() -> Result<()> {
     let status = Arc::new(Mutex::new(Status::default()));
     let history = Arc::new(Mutex::new(History::default()));
     tray::open();
+    if let Err(e) = autostart::follow() {
+        eprintln!("autostart: {e:#}");
+    }
     let worker = Worker {
         status: status.clone(),
         history: history.clone(),
