@@ -39,6 +39,12 @@ pub fn find(config: &Config, name: &str) -> Result<(String, Place)> {
     }
 }
 
+/// Whether the `keys_file` has one too: it is used once the keyring has none.
+pub(crate) fn is_in_file(config: &Config, name: &str) -> bool {
+    let text = std::fs::read_to_string(&config.keys_file).unwrap_or_default();
+    in_file(&text, name).is_some()
+}
+
 pub fn store(name: &str, key: &str) -> Result<()> {
     entry(name)
         .and_then(|entry| entry.set_password(key))

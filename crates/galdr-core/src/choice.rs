@@ -2,9 +2,10 @@
 //! The command line, the icon and the window all go through here.
 
 use crate::config::{Config, EngineKind};
-use crate::folders;
-use crate::settings::Change;
-use anyhow::Result;
+use crate::keys::{self, Place};
+use crate::settings::{self, Change};
+use crate::{Profile, folders};
+use anyhow::{Context, Result, bail};
 use std::fs::File;
 use std::io::Read;
 use std::path::PathBuf;
@@ -17,7 +18,102 @@ pub enum Choice {
     Local(PathBuf),
 }
 
+/// Where the keys of the online services are. To look for them asks the system: not to be
+/// done every second.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Keys {
+    pub gemini: Option<Place>,
+    pub openrouter: Option<Place>,
+}
+
+impl Keys {
+    pub fn look(config: &Config) -> Keys {
+        let find = |name| keys::find(config, name).ok().map(|(_, place)| place);
+        Keys {
+            gemini: find(keys::GEMINI),
+            openrouter: find(keys::OPENROUTER),
+        }
+    }
+}
+
 impl Choice {
+    /// Those that can be used: the online ones need a key.
+    pub fn ready(config: &Config, keys: &Keys) -> Result<Vec<Choice>> {
+        let mut all = Choice::all(config)?;
+        all.retain(|choice| match choice {
+            Choice::Gemini => keys.gemini.is_some(),
+            Choice::OpenRouter => keys.openrouter.is_some(),
+            Choice::Local(model) => model.is_file(),
+        });
+        Ok(all)
+    }
+
+    /// Whether Galdr may remove it: not a file or a key it did not put there itself.
+    pub fn is_ours(&self, keys: &Keys) -> bool {
+        match self {
+            Choice::Gemini => keys.gemini == Some(Place::Keyring),
+            Choice::OpenRouter => keys.openrouter == Some(Place::Keyring),
+            Choice::Local(model) => model.starts_with(folders::models()),
+        }
+    }
+
+    /// The name of the key it needs.
+    pub fn key(&self) -> Option<&'static str> {
+        match self {
+            Choice::Gemini => Some(keys::GEMINI),
+            Choice::OpenRouter => Some(keys::OPENROUTER),
+            Choice::Local(_) => None,
+        }
+    }
+
+    /// Without the key that Galdr keeps, it goes on with the one of `keys_file`.
+    pub fn has_other_key(&self, config: &Config) -> bool {
+        self.key().is_some_and(|key| keys::is_in_file(config, key))
+    }
+
+    /// Deletes the file or forgets the key, with the profiles that need it. The last
+    /// engine is refused: there must always be one to dictate with.
+    pub fn remove(&self) -> Result<()> {
+        let config = Config::load()?;
+        let keys = Keys::look(&config);
+        if !self.is_ours(&keys) {
+            bail!("Galdr did not put it there, and leaves it alone");
+        }
+        let key = self.key();
+        if let Some(key) = key
+            && self.has_other_key(&config)
+        {
+            return keys::forget(key);
+        }
+        let mut others = Choice::ready(&config, &keys)?;
+        others.retain(|other| other != self);
+        let Some(other) = others.first() else {
+            bail!("it is the only engine left: add another one first");
+        };
+        let next = config.profiles.iter().find(|profile| {
+            let choice = profile.choice(&config);
+            choice.is_some_and(|choice| others.contains(&choice))
+        });
+        let next = next.map_or_else(|| other.change(), Profile::change);
+        // Checked and written first: a profile must not ask for what is gone.
+        settings::edit(|file| {
+            let needs = |profile: &Profile| profile.choice(&config).as_ref() == Some(self);
+            Profile::forget(file, &config, needs)?;
+            if Choice::current(&config) != *self {
+                return Ok(false);
+            }
+            next.apply(file)
+        })?;
+        if let Some(key) = key {
+            keys::forget(key)?;
+        }
+        if let Choice::Local(model) = self {
+            std::fs::remove_file(model)
+                .with_context(|| format!("cannot delete {}", model.display()))?;
+        }
+        Ok(())
+    }
+
     /// The online ones, then every model of the models folder. A model kept elsewhere is there
     /// too if the settings name it.
     pub fn all(config: &Config) -> Result<Vec<Choice>> {
@@ -87,7 +183,7 @@ impl Choice {
         self.change().save()
     }
 
-    fn change(&self) -> Change {
+    pub(crate) fn change(&self) -> Change {
         match self {
             Choice::Gemini => Change {
                 engine: Some(EngineKind::Gemini.word()),

@@ -1,7 +1,9 @@
 //! OpenRouter: many models with a single account. The user accepts in the browser and
 //! Galdr receives a key of its own (OAuth with PKCE).
 
-use crate::{engine, keys, settings::Change};
+use crate::config::{Config, EngineKind};
+use crate::settings::{self, Change};
+use crate::{engine, keys};
 use anyhow::{Context, Result, bail};
 use base64::{Engine as _, prelude::BASE64_URL_SAFE_NO_PAD};
 use form_urlencoded::Serializer;
@@ -42,13 +44,28 @@ pub fn models(url: &str) -> Result<Vec<Model>> {
     Ok(models)
 }
 
-/// The next dictation with OpenRouter uses it.
+/// The next dictation uses it.
 pub fn save_model(id: &str) -> Result<()> {
     Change {
+        engine: Some(EngineKind::OpenRouter.word()),
         openrouter_model: Some(id.into()),
         ..Default::default()
     }
     .save()
+}
+
+/// Shows this model first, or no longer.
+pub fn save_favorite(id: &str, on: bool) -> Result<()> {
+    let mut favorites = Config::load()?.openrouter.favorites;
+    favorites.retain(|favorite| favorite != id);
+    if on {
+        favorites.push(id.into());
+    }
+    let favorites: toml_edit::Array = favorites.into_iter().collect();
+    settings::edit(|file| {
+        settings::set(settings::table(file, "openrouter")?, "favorites", favorites);
+        Ok(false)
+    })
 }
 
 /// Opens the browser, waits for the answer and keeps the key. `cancelled` ends the wait.

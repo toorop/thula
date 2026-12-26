@@ -80,6 +80,8 @@ struct Window {
     program: Program,
 }
 
+/// There is only one at a time: its size does not matter.
+#[allow(clippy::large_enum_variant)]
 enum Page {
     Home(home::Page),
     Settings(settings::Page),
@@ -111,9 +113,7 @@ impl Window {
                 self.page = Page::Home(home::Page::open(self.program));
             }
             (Message::OpenSettings, _) => {
-                let (page, task) = settings::Page::open(self.program);
-                self.page = Page::Settings(page);
-                return task.map(Message::Settings);
+                self.page = Page::Settings(settings::Page::open(self.program));
             }
             (Message::OpenVocabulary, _) => {
                 let (page, task) = vocabulary::Page::open();

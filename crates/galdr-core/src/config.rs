@@ -7,13 +7,16 @@ use serde::Deserialize;
 use std::num::NonZeroU32;
 use std::path::{Path, PathBuf};
 
+/// As a language: the engine guesses.
+pub const AUTO: &str = "auto";
+
 /// `config.toml`. Every line is optional.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Config {
     pub engine: EngineKind,
     pub style: Style,
-    /// ISO code, such as "fr". Without it, the engine guesses.
+    /// ISO code, such as "fr". Without it, or with "auto", the engine guesses.
     pub language: Option<String>,
     /// Adds a space after a final full stop, ready for the next sentence.
     pub final_space: bool,
@@ -88,6 +91,8 @@ pub struct Gemini {
 pub struct OpenRouter {
     pub url: String,
     pub model: String,
+    /// The models shown first.
+    pub favorites: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -129,6 +134,7 @@ impl Default for OpenRouter {
         OpenRouter {
             url: "https://openrouter.ai/api/v1".into(),
             model: "mistralai/voxtral-mini-transcribe-3-1".into(),
+            favorites: vec![],
         }
     }
 }
@@ -151,27 +157,52 @@ impl Config {
         .save()
     }
 
+    pub fn save_history(on: bool) -> Result<()> {
+        Change {
+            history: Some(on),
+            ..Default::default()
+        }
+        .save()
+    }
+
+    /// Whether the same engine, already open, can go on with these settings.
+    pub fn same_engine(&self, other: &Config) -> bool {
+        let part = |config: &Config| Config {
+            final_space: true,
+            history: true,
+            autostart: true,
+            profiles: vec![],
+            openrouter: OpenRouter {
+                favorites: vec![],
+                ..config.openrouter.clone()
+            },
+            ..config.clone()
+        };
+        part(self) == part(other)
+    }
+
     pub fn path() -> PathBuf {
         folders::config().join("config.toml")
     }
 
     pub fn load() -> Result<Config> {
         let mut config: Config = read_toml(&Config::path())?;
-        config.expand_home();
+        config.tidy();
         Ok(config)
     }
 
     pub(crate) fn parse(text: &str) -> Result<Config> {
         let mut config: Config = toml::from_str(text)?;
-        config.expand_home();
+        config.tidy();
         Ok(config)
     }
 
-    fn expand_home(&mut self) {
-        let models = self.profiles.iter_mut().filter_map(|p| p.model.as_mut());
-        for path in models.chain([&mut self.keys_file, &mut self.local.model]) {
+    fn tidy(&mut self) {
+        for path in [&mut self.keys_file, &mut self.local.model] {
             *path = expand_home(path);
         }
+        self.profiles.iter_mut().for_each(Profile::expand_home);
+        self.language.take_if(|language| language == AUTO);
     }
 
     pub fn key(&self, name: &str) -> Result<String> {
@@ -197,6 +228,15 @@ mod tests {
         let config: Config = toml::from_str("").unwrap();
         assert_eq!(config.engine, EngineKind::Gemini);
         assert_eq!(config.style, Style::Clean);
+    }
+
+    #[test]
+    fn only_what_matters_opens_the_engine_again() {
+        let read = |text: &str| Config::parse(text).unwrap();
+        let old = read("history = false\n[openrouter]\nfavorites = [\"a/b\"]");
+        assert!(old.same_engine(&read("language = \"auto\"\n[[profiles]]\nname = \"a\"")));
+        assert!(!old.same_engine(&read("language = \"fr\"")));
+        assert!(!old.same_engine(&read("[openrouter]\nmodel = \"a/b\"")));
     }
 
     #[test]

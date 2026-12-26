@@ -9,6 +9,7 @@ pub mod folders;
 pub mod history;
 pub mod import;
 pub mod keys;
+pub mod languages;
 pub mod openrouter;
 pub mod profile;
 mod settings;
@@ -17,7 +18,7 @@ pub mod vocabulary;
 
 pub use anyhow::Error;
 pub use audio::Audio;
-pub use choice::Choice;
+pub use choice::{Choice, Keys};
 pub use config::Config;
 pub use history::{Entry, History};
 pub use profile::Profile;

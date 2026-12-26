@@ -6,7 +6,7 @@ use crate::folders::shorten_home;
 use crate::keys;
 use anyhow::{Context, Result, bail};
 use std::path::{Path, PathBuf};
-use toml_edit::{DocumentMut, Item, Table, TableLike, Value};
+use toml_edit::{ArrayOfTables, DocumentMut, Item, Table, TableLike, Value};
 
 /// What to change. `None` leaves the value alone.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -16,52 +16,90 @@ pub(crate) struct Change {
     pub model: Option<PathBuf>,
     pub openrouter_model: Option<String>,
     pub style: Option<&'static str>,
+    pub language: Option<String>,
     pub autostart: Option<bool>,
+    pub history: Option<bool>,
 }
 
 impl Change {
     /// The next dictation uses it. If the engine asked for could not work, the file is
     /// left alone.
     pub fn save(&self) -> Result<()> {
-        let path = Config::path();
-        let old = match std::fs::read_to_string(&path) {
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
-            text => text.with_context(|| format!("cannot read {}", path.display()))?,
-        };
-        let new = self.write(&old)?;
-        let config = Config::parse(&new).with_context(|| format!("in {}", path.display()))?;
-        let asks_engine = self.engine.is_some() || self.model.is_some();
-        match config.engine {
-            _ if !asks_engine => {}
-            EngineKind::Gemini => drop(config.key(keys::GEMINI)?),
-            EngineKind::OpenRouter => drop(config.key(keys::OPENROUTER)?),
-            EngineKind::Local if config.local.model.is_file() => {}
-            EngineKind::Local => bail!("no local model at {}", config.local.model.display()),
-        }
-        replace(&path, &new)
+        edit(|settings| self.apply(settings))
     }
 
+    fn asks_engine(&self) -> bool {
+        self.engine.is_some() || self.model.is_some()
+    }
+
+    #[cfg(test)]
     pub fn write(&self, settings: &str) -> Result<String> {
         let mut settings: DocumentMut = settings.parse()?;
+        self.apply(&mut settings)?;
+        Ok(settings.to_string())
+    }
+
+    /// True if the engine must be checked.
+    pub fn apply(&self, settings: &mut DocumentMut) -> Result<bool> {
         if let Some(engine) = self.engine {
             set(settings.as_table_mut(), "engine", engine);
         }
         if let Some(style) = self.style {
             set(settings.as_table_mut(), "style", style);
         }
+        if let Some(language) = &self.language {
+            set(settings.as_table_mut(), "language", language);
+        }
         if let Some(on) = self.autostart {
             set(settings.as_table_mut(), "autostart", on);
         }
+        if let Some(on) = self.history {
+            set(settings.as_table_mut(), "history", on);
+        }
         if let Some(model) = &self.model {
-            let model = shorten_home(model);
-            let model = model.to_str().context("this path is not text")?;
-            set(table(&mut settings, "local")?, "model", model);
+            set(table(settings, "local")?, "model", short(model)?);
         }
         if let Some(model) = &self.openrouter_model {
-            set(table(&mut settings, "openrouter")?, "model", model);
+            set(table(settings, "openrouter")?, "model", model);
         }
-        Ok(settings.to_string())
+        Ok(self.asks_engine())
     }
+}
+
+/// `change` tells whether it asks for an engine: one that could not work is refused, and
+/// the file left alone.
+pub(crate) fn edit(change: impl FnOnce(&mut DocumentMut) -> Result<bool>) -> Result<()> {
+    let path = Config::path();
+    let old = match std::fs::read_to_string(&path) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
+        text => text.with_context(|| format!("cannot read {}", path.display()))?,
+    };
+    let mut new: DocumentMut = old.parse()?;
+    let asks_engine = change(&mut new)?;
+    let new = new.to_string();
+    let config = Config::parse(&new).with_context(|| format!("in {}", path.display()))?;
+    match config.engine {
+        _ if !asks_engine => {}
+        EngineKind::Gemini => drop(config.key(keys::GEMINI)?),
+        EngineKind::OpenRouter => drop(config.key(keys::OPENROUTER)?),
+        EngineKind::Local if config.local.model.is_file() => {}
+        EngineKind::Local => bail!("no local model at {}", config.local.model.display()),
+    }
+    replace(&path, &new)
+}
+
+/// As written in the settings.
+pub(crate) fn short(path: &Path) -> Result<String> {
+    let path = shorten_home(path);
+    Ok(path.to_str().context("this path is not text")?.into())
+}
+
+/// The `[[profiles]]`, in the order of the file.
+pub(crate) fn profiles(file: &mut DocumentMut) -> Result<&mut ArrayOfTables> {
+    file.entry("profiles")
+        .or_insert_with(|| Item::ArrayOfTables(ArrayOfTables::new()))
+        .as_array_of_tables_mut()
+        .context("the profiles are not written as [[profiles]]")
 }
 
 pub(crate) fn table<'a>(file: &'a mut DocumentMut, name: &str) -> Result<&'a mut dyn TableLike> {

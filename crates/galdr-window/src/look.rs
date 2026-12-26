@@ -55,9 +55,9 @@ pub fn reason(e: galdr_core::Error) -> String {
 
 const PAGE: &str = "page";
 
-/// Shows the end of the page.
-pub fn to_the_end<Message: 'static>() -> iced::Task<Message> {
-    widget::operation::snap_to_end(PAGE)
+/// Shows the start of the page.
+pub fn to_the_start<Message: 'static>() -> iced::Task<Message> {
+    widget::operation::snap_to(PAGE, scrollable::RelativeOffset::START)
 }
 
 /// What does not fit in the window, under what always stays visible.
@@ -183,6 +183,52 @@ fn line_of<'a, Message: Clone + 'a>(
         .into()
 }
 
+/// Something with what can be done to it at the end of the line.
+pub fn item<'a, Message: 'a>(
+    selected: bool,
+    name: String,
+    note: Option<String>,
+    actions: impl Into<Element<'a, Message>>,
+) -> Element<'a, Message> {
+    let words = container(words(name, note)).width(Fill);
+    let line = row![words, actions.into()].spacing(10);
+    let line = container(line.align_y(iced::Center)).padding([7, 12]);
+    line.style(move |_| container::Style {
+        background: selected.then_some(FIELD.into()),
+        ..Default::default()
+    })
+    .into()
+}
+
+/// What is in use, with what can be done to it: like `choice`, but there is nothing to
+/// choose.
+pub fn in_use<'a, Message: 'a>(
+    name: String,
+    note: String,
+    action: Element<'a, Message>,
+) -> Element<'a, Message> {
+    let mark = container(Mark::Full).padding(iced::Padding::ZERO.top(2));
+    let words = container(words(name, Some(note))).width(Fill);
+    let line = row![row![mark, words].spacing(10).width(Fill), action];
+    container(line.spacing(10).align_y(iced::Center))
+        .padding([7, 12])
+        .style(|_| FIELD.into())
+        .into()
+}
+
+/// A full heart, or only its outline.
+pub fn heart<'a, Message: Clone + 'a>(full: bool, click: Message) -> Element<'a, Message> {
+    let mark = if full { Mark::Heart } else { Mark::Outline };
+    widget::button(mark)
+        .padding(6)
+        .on_press(click)
+        .style(|_, status| match status {
+            widget::button::Status::Active => widget::button::Style::default(),
+            _ => framed(Some(MID), INK),
+        })
+        .into()
+}
+
 /// A square made of dots, like the pictures of the site.
 #[derive(Clone, Copy)]
 enum Mark {
@@ -191,6 +237,8 @@ enum Mark {
     Dots,
     /// The two diagonals.
     Cross,
+    Heart,
+    Outline,
 }
 
 impl Mark {
@@ -233,11 +281,14 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for Mark {
         };
         for i in 0..Mark::DOTS * Mark::DOTS {
             let (x, y) = (i % Mark::DOTS, i / Mark::DOTS);
+            let drawn = |rows: [&[u8]; 5]| rows[usize::from(y)][usize::from(x)] == b'#';
             let colour = match self {
                 // In one piece: no line between the dots, whatever the scale of the screen.
                 Mark::Full => return fill(bounds, INK),
                 Mark::Dots if i % 2 == 0 => INK.scale_alpha(0.6),
                 Mark::Cross if x == y || x + y == Mark::DOTS - 1 => INK,
+                Mark::Heart if drawn([b".#.#.", b"#####", b"#####", b".###.", b"..#.."]) => INK,
+                Mark::Outline if drawn([b".#.#.", b"#.#.#", b"#...#", b".#.#.", b"..#.."]) => INK,
                 _ => continue,
             };
             let corner = iced::Vector::new(f32::from(x), f32::from(y)) * Mark::DOT;
@@ -322,7 +373,7 @@ pub fn button<'a, Message: Clone + 'a>(
     name: &'a str,
     click: Option<Message>,
 ) -> Element<'a, Message> {
-    push(name, click, true)
+    push(name.into(), click, true, 15, [8, 14])
 }
 
 /// The others.
@@ -330,17 +381,28 @@ pub fn quiet_button<'a, Message: Clone + 'a>(
     name: &'a str,
     click: Option<Message>,
 ) -> Element<'a, Message> {
-    push(name, click, false)
+    push(name.into(), click, false, 15, [8, 14])
+}
+
+/// At the end of a line. The main one is full of ink.
+pub fn small_button<'a, Message: Clone + 'a>(
+    name: impl Into<String>,
+    click: Message,
+    main: bool,
+) -> Element<'a, Message> {
+    push(name.into(), Some(click), main, 13, [4, 10])
 }
 
 fn push<'a, Message: Clone + 'a>(
-    name: &'a str,
+    name: String,
     click: Option<Message>,
     main: bool,
+    size: u32,
+    padding: [u16; 2],
 ) -> Element<'a, Message> {
     use widget::button::Status;
-    widget::button(text(name).size(15).font(BOLD))
-        .padding([8, 14])
+    widget::button(text(name).size(size).font(BOLD))
+        .padding(padding)
         .on_press_maybe(click)
         .style(move |_, status| match status {
             Status::Disabled => framed(None, INK.scale_alpha(0.55)),
@@ -366,7 +428,7 @@ fn framed(fill: Option<Color>, ink: Color) -> widget::button::Style {
 pub fn field<'a, Message: Clone + 'a>(
     hint: &str,
     value: &str,
-    typed: fn(String) -> Message,
+    typed: impl Fn(String) -> Message + 'a,
     enter: Message,
 ) -> TextInput<'a, Message> {
     text_input(hint, value)
@@ -428,6 +490,29 @@ pub fn warning<'a, Message: 'a>(title: &'a str, why: &str) -> Element<'a, Messag
         ]
         .spacing(4),
     )
+}
+
+/// A question about what is just above, and its answers.
+pub fn question<'a, Message: 'a>(
+    asked: String,
+    answers: impl IntoIterator<Item = Element<'a, Message>>,
+) -> Element<'a, Message> {
+    let answers = row(answers).spacing(10);
+    container(column![say(asked), answers].spacing(10))
+        .width(Fill)
+        .padding([10, 12])
+        .style(|_| container::Style::default().border(line(INK)))
+        .into()
+}
+
+/// In place of the button that selects.
+pub fn selected<'a, Message: 'a>() -> Element<'a, Message> {
+    text("Selected").size(13).font(BOLD).into()
+}
+
+/// A few words in a panel.
+pub fn say<'a, Message: 'a>(words: impl text::IntoFragment<'a>) -> Element<'a, Message> {
+    text(words).size(13).into()
 }
 
 pub fn card<'a, Message: 'a>(content: impl Into<Element<'a, Message>>) -> Element<'a, Message> {

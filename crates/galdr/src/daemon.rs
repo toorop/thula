@@ -297,15 +297,19 @@ impl Worker {
     /// Opens the engine again only if the settings have changed.
     fn prepare(&mut self) -> Result<()> {
         let config = Config::load()?;
-        if self.engine.as_ref().is_none_or(|(used, _)| *used != config) {
-            let start = Instant::now();
-            // The old model leaves the graphics card before the new one arrives.
-            self.engine = None;
-            let engine = engine::open(config.engine, &config)?;
-            let seconds = start.elapsed().as_secs_f32();
-            eprintln!("ready in {seconds:.2} s: {}", engine.name());
-            self.engine = Some((config, engine));
+        if let Some((used, _)) = &mut self.engine
+            && used.same_engine(&config)
+        {
+            *used = config;
+            return Ok(());
         }
+        let start = Instant::now();
+        // The old model leaves the graphics card before the new one arrives.
+        self.engine = None;
+        let engine = engine::open(config.engine, &config)?;
+        let seconds = start.elapsed().as_secs_f32();
+        eprintln!("ready in {seconds:.2} s: {}", engine.name());
+        self.engine = Some((config, engine));
         Ok(())
     }
 

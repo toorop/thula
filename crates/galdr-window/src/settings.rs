@@ -1,28 +1,35 @@
-//! The page with the engine and the style: what is set once.
+//! What is set once. The first page says how each thing is set now; a click opens the page
+//! that changes it.
 
+mod engines;
+mod profiles;
+
+use crate::home::short_name;
 use crate::{Program, look};
-use galdr_core::config::{EngineKind, Style};
-use galdr_core::keys::{self, Place};
-use galdr_core::openrouter::{self, Model};
-use galdr_core::{Choice, Config};
+use galdr_core::openrouter::Model;
+use galdr_core::{Choice, Config, Keys, Profile};
 use iced::futures::channel::oneshot;
-use iced::widget::{column, row, text};
+use iced::widget::column;
 use iced::{Element, Task};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 pub struct Page {
+    place: Place,
     settings: Result<Settings, String>,
     /// Why the last click changed nothing.
     refused: Option<String>,
-    /// Where the key of OpenRouter is, if there is one.
-    account: Option<Place>,
+    keys: Keys,
     /// The browser is open. Set it to true to stop waiting.
     connecting: Option<Arc<AtomicBool>>,
     /// Those of OpenRouter, once they have been asked for.
     models: Vec<Model>,
-    /// They are shown, to choose one.
-    choosing: bool,
+    /// The name of a model, or a key: what is typed on this page.
+    typed: String,
+    /// To remove, if the answer is yes.
+    asked: Option<Asked>,
+    /// The list that is shown, to choose from it.
+    open: Option<List>,
     program: Program,
 }
 
@@ -34,72 +41,150 @@ impl Drop for Page {
 
 struct Settings {
     config: Config,
+    /// Those that can be used.
     engines: Vec<Choice>,
-    /// Few models have one: it is not shown for nothing.
-    has_style: bool,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Place {
+    Summary,
+    Engines,
+    Engine(Choice),
+    /// What is online and has no key yet.
+    Add,
+    GeminiKey,
+    Profiles,
+    /// What is chosen is written when it is saved, not before.
+    Profile {
+        /// As it is in the file. None for a new one.
+        old: Option<Profile>,
+        new: Profile,
+    },
+    App,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Asked {
+    Engine(Choice),
+    /// The one of the page.
+    Profile,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum List {
+    Models,
+    Languages,
 }
 
 #[derive(Debug, Clone)]
 pub enum Message {
-    Engine(Choice),
-    Style(Style),
+    Go(Place),
+    Typed(String),
+    /// Show or hide a list.
+    List(List),
     Autostart(bool),
+    History(bool),
+    // The engines.
+    Engine(Choice),
+    Model(String),
+    Favorite(String, bool),
+    Ask(Option<Asked>),
+    Remove(Choice),
     Connect,
     Cancel,
     Connected(Result<(), String>),
-    Disconnect,
+    GeminiKey,
     Models(Result<Vec<Model>, String>),
-    /// Show or hide the models.
-    Choose,
-    Model(Model),
-}
-
-impl Settings {
-    fn read() -> Result<Settings, String> {
-        let read = || {
-            let config = Config::load()?;
-            let engines = Choice::all(&config)?;
-            Ok(Settings {
-                has_style: Choice::current(&config).has_style(),
-                config,
-                engines,
-            })
-        };
-        read().map_err(look::reason)
-    }
+    // The profiles.
+    Select(Profile),
+    Edit(Profile),
+    Save,
+    Delete(Profile),
 }
 
 impl Page {
-    pub fn open(program: Program) -> (Page, Task<Message>) {
+    pub fn open(program: Program) -> Page {
         let mut page = Page {
-            settings: Settings::read(),
+            place: Place::Summary,
+            settings: Err(String::new()),
             refused: None,
-            account: None,
+            keys: Keys::default(),
             connecting: None,
             models: vec![],
-            choosing: false,
+            typed: String::new(),
+            asked: None,
+            open: None,
             program,
         };
-        page.look_for_key();
-        let task = page.ask_models();
-        (page, task)
+        page.look_for_keys();
+        page
+    }
+
+    /// To do after what may change a key.
+    fn look_for_keys(&mut self) {
+        self.keys = Config::load()
+            .map(|config| Keys::look(&config))
+            .unwrap_or_default();
+        self.read();
     }
 
     pub fn read(&mut self) {
-        self.settings = Settings::read();
+        let read = || {
+            let config = Config::load()?;
+            let engines = Choice::ready(&config, &self.keys)?;
+            Ok(Settings { config, engines })
+        };
+        self.settings = read().map_err(look::reason);
+        // What the page is about may have gone.
+        let Ok(settings) = &self.settings else { return };
+        match &self.place {
+            Place::Engine(engine) if !settings.engines.contains(engine) => {
+                self.place = Place::Engines;
+            }
+            Place::Profile { old: Some(old), .. } if !settings.config.profiles.contains(old) => {
+                self.place = Place::Profiles;
+            }
+            _ => {}
+        }
+    }
+
+    fn go(&mut self, place: Place) -> Task<Message> {
+        self.stop_waiting();
+        self.typed.clear();
+        self.place = place;
+        self.refused = None;
+        self.asked = None;
+        self.open = None;
+        Task::batch([look::to_the_start(), self.ask_models()])
     }
 
     pub fn update(&mut self, message: Message) -> Task<Message> {
-        // Any other click hides the models.
-        self.choosing = !self.choosing && matches!(message, Message::Choose);
+        let open = self.open.take();
         let saved = match message {
-            // Without a key, choosing it is asking for one.
-            Message::Engine(Choice::OpenRouter) if self.account.is_none() => {
-                return self.connect();
+            Message::Go(place) => return self.go(place),
+            Message::Typed(typed) => {
+                self.typed = typed;
+                return Task::none();
             }
-            Message::Engine(engine) => engine.save(),
-            Message::Style(style) => style.save(),
+            Message::List(list) => {
+                self.open = (open != Some(list)).then_some(list);
+                return Task::none();
+            }
             Message::Autostart(on) => Config::save_autostart(on),
+            Message::History(on) => Config::save_history(on),
+            Message::Engine(engine) => engine.save(),
+            Message::Model(model) => galdr_core::openrouter::save_model(&model),
+            Message::Favorite(model, on) => galdr_core::openrouter::save_favorite(&model, on),
+            Message::Ask(asked) => {
+                self.asked = asked;
+                return Task::none();
+            }
+            Message::Remove(engine) => {
+                self.asked = None;
+                let done = engine.remove();
+                self.look_for_keys();
+                done
+            }
             Message::Connect => return self.connect(),
             Message::Cancel => {
                 self.stop_waiting();
@@ -109,19 +194,20 @@ impl Page {
             Message::Connected(_) if self.connecting.is_none() => return Task::none(),
             Message::Connected(done) => {
                 self.connecting = None;
-                self.look_for_key();
                 match done {
-                    Ok(()) => Choice::OpenRouter.save(),
-                    Err(why) => {
-                        self.refused = Some(why);
-                        return Task::none();
-                    }
+                    Ok(()) => return self.added(Choice::OpenRouter),
+                    Err(why) => self.refused = Some(why),
                 }
+                return Task::none();
             }
-            Message::Disconnect => {
-                let done = keys::forget(keys::OPENROUTER);
-                self.look_for_key();
-                done
+            Message::GeminiKey if self.typed.trim().is_empty() => return Task::none(),
+            Message::GeminiKey => {
+                use galdr_core::keys;
+                match keys::store(keys::GEMINI, self.typed.trim()) {
+                    Ok(()) => return self.added(Choice::Gemini),
+                    Err(why) => self.refused = Some(look::reason(why)),
+                }
+                return Task::none();
             }
             Message::Models(models) => {
                 match models {
@@ -130,124 +216,138 @@ impl Page {
                 }
                 return Task::none();
             }
-            Message::Choose => return look::to_the_end(),
-            Message::Model(model) => openrouter::save_model(&model.id),
+            Message::Edit(profile) => {
+                self.asked = None;
+                if let Place::Profile { new, .. } = &mut self.place {
+                    *new = profile;
+                }
+                return self.ask_models();
+            }
+            Message::Select(profile) => profile.save(),
+            Message::Save => match self.save_profile() {
+                Some(saved) => saved,
+                None => return Task::none(),
+            },
+            Message::Delete(profile) => profile.delete(),
         };
         self.refused = saved.err().map(look::reason);
         self.read();
         (self.program.changed)();
+        if self.refused.is_some() {
+            return look::to_the_start();
+        }
         self.ask_models()
     }
 
-    fn look_for_key(&mut self) {
-        let config = self.settings.as_ref().ok().map(|settings| &settings.config);
-        let found = config.and_then(|config| keys::find(config, keys::OPENROUTER).ok());
-        self.account = found.map(|(_, place)| place);
-    }
-
-    /// Only when they are to be shown, and once.
-    fn ask_models(&self) -> Task<Message> {
-        match &self.settings {
-            Ok(settings)
-                if settings.config.engine == EngineKind::OpenRouter && self.models.is_empty() =>
-            {
-                let url = settings.config.openrouter.url.clone();
-                background(move || openrouter::models(&url).map_err(look::reason))
-                    .map(Message::Models)
+    /// A new engine can be used: its page opens.
+    fn added(&mut self, engine: Choice) -> Task<Message> {
+        self.look_for_keys();
+        // The very first one is there to be used, and its language is set in a profile.
+        if self
+            .settings
+            .as_ref()
+            .is_ok_and(|s| s.engines == [engine.clone()])
+        {
+            let saved = engine.save().and_then(|()| {
+                let config = Config::load()?;
+                if config.profiles.is_empty() {
+                    Profile::of(&config, "Default").add()?;
+                }
+                Ok(())
+            });
+            self.read();
+            (self.program.changed)();
+            if let Err(why) = saved {
+                self.refused = Some(look::reason(why));
+                return Task::none();
             }
-            _ => Task::none(),
         }
-    }
-
-    fn connect(&mut self) -> Task<Message> {
-        let Ok(settings) = &self.settings else {
-            return Task::none();
-        };
-        let url = settings.config.openrouter.url.clone();
-        self.stop_waiting();
-        self.refused = None;
-        let cancelled = Arc::new(AtomicBool::new(false));
-        self.connecting = Some(cancelled.clone());
-        background(move || match openrouter::connect(&url, &cancelled) {
-            // Nobody waits for it any more, and another attempt may have begun.
-            _ if cancelled.load(Ordering::Relaxed) => None,
-            done => Some(done.map_err(look::reason)),
-        })
-        .then(|done| done.map_or_else(Task::none, |done| Task::done(Message::Connected(done))))
-    }
-
-    fn stop_waiting(&mut self) {
-        if let Some(waiting) = self.connecting.take() {
-            waiting.store(true, Ordering::Relaxed);
-        }
+        self.go(Place::Engine(engine))
     }
 
     pub fn view(&self) -> Element<'_, Message> {
         let mut page = column![].spacing(look::MARGIN);
+        let back = match &self.place {
+            Place::Summary => None,
+            Place::Engine(_) | Place::Add => Some(("Back to Engines", Place::Engines)),
+            Place::GeminiKey if self.keys.gemini.is_some() => {
+                Some(("Back to Gemini", Place::Engine(Choice::Gemini)))
+            }
+            Place::GeminiKey => Some(("Back to Add an engine", Place::Add)),
+            Place::Profile { .. } => Some(("Back to Profiles", Place::Profiles)),
+            Place::Engines | Place::Profiles | Place::App => {
+                Some(("Back to Settings", Place::Summary))
+            }
+        };
+        page = page.push(back.map(|(name, place)| look::link(name, Message::Go(place))));
         if let Some(why) = &self.refused {
             page = page.push(look::warning("Nothing changed", why));
         }
-        page = match &self.settings {
-            Ok(settings) => {
-                if self.connecting.is_some() {
-                    page = page.push(waiting());
-                }
-                page.extend(settings.view(self))
+        let settings = match &self.settings {
+            Ok(settings) => settings,
+            Err(why) => {
+                return look::scroll(page.push(look::warning("The settings cannot be read", why)));
             }
-            Err(why) => page.push(look::warning("The settings cannot be read", why)),
         };
-        look::scroll(page)
-    }
-
-    /// The account and the model of OpenRouter.
-    fn openrouter(&self, config: &Config) -> Element<'_, Message> {
-        let (about, button) = match &self.account {
-            None => (
-                "Not connected.".into(),
-                look::button("Connect", Some(Message::Connect)),
-            ),
-            Some(Place::Keyring) => (
-                "Connected. The key is in the keyring of this computer.".into(),
-                look::quiet_button("Disconnect", Some(Message::Disconnect)),
-            ),
-            Some(Place::File(path)) => (
-                format!("Uses the key in {}.", path.display()),
-                look::quiet_button("Connect in the browser", Some(Message::Connect)),
-            ),
-            Some(Place::Environment) => (
-                format!("Uses the key in ${}.", keys::OPENROUTER),
-                look::quiet_button("Connect in the browser", None),
-            ),
-        };
-        let used = &config.openrouter.model;
-        let name = self.models.iter().find(|model| model.id == *used);
-        let name = name.map_or(used, |model| &model.name);
-        let rows = self.models.iter().map(|model| {
-            let click = Message::Model(model.clone());
-            look::choice(model.id == *used, model.name.clone(), None, click)
+        let page = look::scroll(match &self.place {
+            Place::Summary => page.push(settings.summary()),
+            Place::Engines => page.extend(self.engines(settings)),
+            Place::Engine(engine) => page.extend(self.engine(settings, engine)),
+            Place::Add => page.push(self.add()),
+            Place::GeminiKey => page.push(self.gemini_key()),
+            Place::Profiles => page.extend(settings.profiles()),
+            Place::Profile { new, .. } => page.extend(self.profile(settings, new)),
+            Place::App => page.push(settings.app()),
         });
-        let list = look::list(name, self.choosing, Message::Choose, rows);
-        // Last, for the models to have room when they are shown.
-        look::panel(
-            "OpenRouter",
-            [column![text(about).size(13), button, list]
-                .spacing(10)
-                .into()],
-        )
+        column![page].push(self.actions(settings)).into()
     }
 }
 
-fn waiting<'a>() -> Element<'a, Message> {
-    look::card(
-        row![
-            text("Accept in the browser to connect to OpenRouter.")
-                .size(15)
-                .width(iced::Fill),
-            look::quiet_button("Cancel", Some(Message::Cancel)),
-        ]
-        .spacing(12)
-        .align_y(iced::Center),
-    )
+impl Settings {
+    /// Each line says how things are set: often there is nothing to open.
+    fn summary(&self) -> Element<'_, Message> {
+        let config = &self.config;
+        let engines: Vec<String> = self.engines.iter().map(engines::title).collect();
+        let engines = match engines.as_slice() {
+            [] => "None yet".into(),
+            engines => engines.join(", "),
+        };
+        let used = config.profiles.iter().find(|p| p.in_use(config));
+        let used = match used {
+            Some(profile) => format!("Selected: {}", profile.name),
+            None => format!("Selected: {}, not in a profile", short_name(config)),
+        };
+        let app = if config.autostart {
+            "Starts with the computer"
+        } else {
+            "Does not start by itself"
+        };
+        let line = |name: &str, note, place| {
+            look::entry(false, name.into(), Some(note), Message::Go(place))
+        };
+        look::card(column![
+            line("Engines", engines, Place::Engines),
+            line("Profiles", used, Place::Profiles),
+            line("App", app.into(), Place::App),
+        ])
+    }
+
+    fn app(&self) -> Element<'_, Message> {
+        let config = &self.config;
+        let start = look::choice(
+            config.autostart,
+            "Start with the computer".into(),
+            Some("Ready at the first key press, with its icon in the bar".into()),
+            Message::Autostart(!config.autostart),
+        );
+        let history = look::choice(
+            config.history,
+            "Remember the last texts".into(),
+            Some("In memory only: they are gone when Galdr stops".into()),
+            Message::History(!config.history),
+        );
+        look::panel("App", [start, history])
+    }
 }
 
 /// Runs what takes time without freezing the window.
@@ -257,59 +357,10 @@ fn background<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> T
     Task::future(receive).then(|done| done.map_or_else(|_| Task::none(), Task::done))
 }
 
-impl Settings {
-    fn view<'a>(&'a self, state: &'a Page) -> Vec<Element<'a, Message>> {
-        let config = &self.config;
-        let mut page = vec![];
-        let current = Choice::current(config);
-        let engines = self.engines.iter().map(|engine| {
-            let (name, note) = match engine {
-                Choice::Gemini => ("Gemini".into(), "Online: your voice is sent to Google"),
-                Choice::OpenRouter => ("OpenRouter".into(), "Online: many models with one account"),
-                Choice::Local(_) => (engine.name(), "On this computer: your voice stays here"),
-            };
-            look::choice(
-                *engine == current,
-                name,
-                Some(note.into()),
-                Message::Engine(engine.clone()),
-            )
-        });
-        page.push(look::panel("Engine", engines));
-        if config.engine == EngineKind::Local && !config.local.model.is_file() {
-            let missing = config.local.model.display().to_string();
-            page.push(look::warning("The chosen model is missing", &missing));
+impl Page {
+    fn stop_waiting(&mut self) {
+        if let Some(waiting) = self.connecting.take() {
+            waiting.store(true, Ordering::Relaxed);
         }
-
-        if config.engine == EngineKind::OpenRouter {
-            page.push(state.openrouter(config));
-        }
-        if self.has_style {
-            page.push(style(config));
-        }
-        let start = look::choice(
-            config.autostart,
-            "Start with the computer".into(),
-            Some("Ready at the first key press, with its icon in the bar".into()),
-            Message::Autostart(!config.autostart),
-        );
-        page.push(look::panel("General", [start]));
-        page
     }
-}
-
-fn style<'a>(config: &Config) -> Element<'a, Message> {
-    let styles = [
-        (Style::Clean, "Clean", "Without the ums and false starts"),
-        (Style::Verbatim, "Verbatim", "Keeps everything"),
-    ];
-    let styles = styles.map(|(style, name, note)| {
-        look::choice(
-            style == config.style,
-            name.into(),
-            Some(note.into()),
-            Message::Style(style),
-        )
-    });
-    look::panel("Style", styles)
 }
