@@ -391,48 +391,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "bragi"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "bragi-core",
- "bragi-window",
- "ksni",
- "libc",
- "serde_json",
- "wayland-client",
- "wayland-protocols",
-]
-
-[[package]]
-name = "bragi-core"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "base64",
- "form_urlencoded",
- "getrandom 0.4.4",
- "keyring",
- "open",
- "regex",
- "serde",
- "serde_json",
- "sha2",
- "toml",
- "toml_edit",
- "transcribe-cpp",
- "ureq",
-]
-
-[[package]]
-name = "bragi-window"
-version = "0.1.0"
-dependencies = [
- "bragi-core",
- "iced",
-]
-
-[[package]]
 name = "bumpalo"
 version = "3.20.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1224,6 +1182,48 @@ dependencies = [
  "memchr",
  "pin-project-lite",
  "slab",
+]
+
+[[package]]
+name = "galdr"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "galdr-core",
+ "galdr-window",
+ "ksni",
+ "libc",
+ "serde_json",
+ "wayland-client",
+ "wayland-protocols",
+]
+
+[[package]]
+name = "galdr-core"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "base64",
+ "form_urlencoded",
+ "getrandom 0.4.4",
+ "keyring",
+ "open",
+ "regex",
+ "serde",
+ "serde_json",
+ "sha2",
+ "toml",
+ "toml_edit",
+ "transcribe-cpp",
+ "ureq",
+]
+
+[[package]]
+name = "galdr-window"
+version = "0.1.0"
+dependencies = [
+ "galdr-core",
+ "iced",
 ]
 
 [[package]]

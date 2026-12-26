@@ -1,0 +1,24 @@
+//! What Galdr does on every system: engines, vocabulary, settings.
+//! Microphone, keys and pasting belong to the program using this crate.
+
+pub mod audio;
+pub mod choice;
+pub mod config;
+pub mod engine;
+pub mod folders;
+pub mod history;
+pub mod import;
+pub mod keys;
+pub mod openrouter;
+pub mod profile;
+mod settings;
+pub mod text;
+pub mod vocabulary;
+
+pub use anyhow::Error;
+pub use audio::Audio;
+pub use choice::Choice;
+pub use config::Config;
+pub use history::{Entry, History};
+pub use profile::Profile;
+pub use vocabulary::Vocabulary;

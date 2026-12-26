@@ -1,4 +1,4 @@
 {
-  "tooltip.cloud": "Dictation: Bragi with Gemini, cloud, tidies your sentences (click for Superwhisper)",
-  "tooltip.local": "Dictation: Superwhisper, local, keeps everything (click for Bragi)"
+  "tooltip.cloud": "Dictation: Galdr with Gemini, cloud, tidies your sentences (click for Superwhisper)",
+  "tooltip.local": "Dictation: Superwhisper, local, keeps everything (click for Galdr)"
 }

@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "id": "toorop.bragi",
-  "name": "Bragi",
+  "id": "toorop.galdr",
+  "name": "Galdr",
   "version": "0.1.0",
   "author": "toorop",
   "description": "Dictation engine switch in the bar, and a sound wave in the window being dictated into",
   "kinds": ["service", "bar-widget"],
   "entryPoints": { "service": "Service.qml", "barWidget": "BarWidget.qml" },
-  "barWidget": { "displayName": "Bragi", "description": "Chip: Superwhisper, local. Star: Bragi, cloud.", "category": "Tools", "allowMultiple": false, "defaultSection": "right" }
+  "barWidget": { "displayName": "Galdr", "description": "Chip: Superwhisper, local. Star: Galdr, cloud.", "category": "Tools", "allowMultiple": false, "defaultSection": "right" }
 }

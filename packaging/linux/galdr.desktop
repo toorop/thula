@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Galdr
+GenericName=Dictation
+Comment=Speak, and the text is written where you type
+Exec=galdr window
+Icon=galdr
+Terminal=false
+Categories=Utility;Accessibility;
+Keywords=voice;speech;transcription;microphone;
+StartupWMClass=galdr
