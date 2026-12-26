@@ -1,4 +1,4 @@
-use crate::{config::read_toml, folders, settings};
+use crate::{config::read_toml, folders, settings, typed};
 use anyhow::{Context, Result, bail};
 use regex::{Regex, RegexBuilder};
 use serde::Deserialize;
@@ -126,13 +126,15 @@ impl Vocabulary {
     /// Gives a word exactly this spelling and these misheard forms, kept in lower case.
     /// A form belongs to one word only: the last one that asked for it.
     pub fn set(&mut self, word: &str, heard: &[String]) -> Result<()> {
+        let word = typed::line(word, typed::WORD);
         let word = word.trim();
-        if word.is_empty() {
-            bail!("the word is empty");
+        if !typed::says_something(word) {
+            bail!("a word needs a letter or a digit");
         }
+        let heard = heard.iter().map(|form| typed::line(form, typed::WORD));
         self.respell(word);
         let mut forms: Vec<String> = vec![];
-        for form in heard.iter().map(|form| normal(form)) {
+        for form in heard.map(|form| normal(&form)) {
             // The word itself is not a misheard form.
             if !form.is_empty() && form != normal(word) && !forms.contains(&form) {
                 forms.push(form);

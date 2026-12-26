@@ -3,10 +3,10 @@
 //! A profile only writes its values in the settings. Nothing remembers which one was
 //! chosen: the one in use is the first that the settings match, whoever changed them.
 
-use crate::Choice;
 use crate::config::{AUTO, Config, EngineKind, Style};
 use crate::folders::expand_home;
 use crate::settings::{self, Change};
+use crate::{Choice, typed};
 use anyhow::{Context, Result, bail};
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
@@ -103,18 +103,25 @@ impl Profile {
         let at = old.and_then(|old| config.profiles.iter().position(|p| p == old));
         let others = config.profiles.iter().enumerate();
         let mut others = others.filter(|(i, _)| Some(*i) != at).map(|(_, p)| p);
-        let name = |profile: &Profile| profile.name.trim().to_lowercase();
-        if old.is_none_or(|old| name(old) != name(self))
-            && let Some(other) = others.clone().find(|other| name(other) == name(self))
-        {
-            return Some(format!("There is already a profile named {}.", other.name));
+        let named = |other: &Profile| typed::same(&other.name, &self.name);
+        if !old.is_some_and(named) {
+            if !typed::says_something(&self.name) {
+                return Some("A name needs a letter or a digit.".into());
+            }
+            if let Some(other) = others.clone().find(|other| named(other)) {
+                return Some(format!("There is already a profile named {}.", other.name));
+            }
         }
         let does = self.does(config);
         if old.is_some_and(|old| old.does(config) == does) {
             return None;
         }
         let same = others.find(|other| other.does(config) == does)?;
-        Some(format!("The profile {} already does the same.", same.name))
+        // A new name would not be enough, and this must be clear.
+        Some(format!(
+            "Same settings as {}. Change one, not only the name.",
+            same.name
+        ))
     }
 
     /// Its engine, its language and its style. What it does not name is as in the settings,
@@ -372,7 +379,7 @@ style = "clean"
         assert!(clash(&named(" fast ", &tidy), None, &config).contains("named Fast"));
         // It says its language, and the other does not: they still do the same for now.
         let mut new = Profile::of(&config, "New");
-        assert!(clash(&new, None, &config).contains("Tidy already"));
+        assert!(clash(&new, None, &config).contains("as Tidy."));
         new.language = Some("de".into());
         assert_eq!(new.clash(None, &config), None);
         // To change only the name, or nothing, is never refused for the rest.
@@ -391,7 +398,7 @@ style = "clean"
             style: Some(Style::Verbatim),
             ..named("Again", &online)
         };
-        assert!(clash(&same, None, &config).contains("Online already"));
+        assert!(clash(&same, None, &config).contains("as Online."));
     }
 
     #[test]

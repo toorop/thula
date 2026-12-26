@@ -6,9 +6,9 @@ mod profiles;
 
 use crate::{Program, look};
 use galdr_core::openrouter::Model;
-use galdr_core::{Choice, Config, Keys, Logs, Profile, logs};
+use galdr_core::{Choice, Config, Keys, Logs, Profile, logs, typed};
 use iced::futures::channel::oneshot;
-use iced::widget::{column, container, row};
+use iced::widget::{column, container, operation, row};
 use iced::{Element, Task};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -62,6 +62,8 @@ pub enum Place {
         /// As it is in the file. None for a new one.
         old: Option<Profile>,
         new: Profile,
+        /// Its name as long as none is typed.
+        name: String,
     },
     App,
 }
@@ -71,6 +73,26 @@ enum Test {
     NotYet,
     Running,
     Done(Result<(), String>),
+}
+
+impl Place {
+    /// Its name is only a suggestion: there is nothing to erase before typing another.
+    fn new_profile(mut new: Profile) -> Place {
+        let name = std::mem::take(&mut new.name);
+        Place::Profile {
+            old: None,
+            new,
+            name,
+        }
+    }
+
+    fn profile(old: &Profile) -> Place {
+        Place::Profile {
+            old: Some(old.clone()),
+            new: old.clone(),
+            name: old.name.clone(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -173,7 +195,10 @@ impl Page {
         self.refused = None;
         self.asked = None;
         self.open = None;
-        Task::batch([look::to_the_start(), self.ask_models()])
+        let named = matches!(self.place, Place::Profile { old: None, .. });
+        let name = named.then(|| operation::focus(profiles::NAME));
+        let tasks = [look::to_the_start(), self.ask_models()];
+        Task::batch(tasks.into_iter().chain(name))
     }
 
     pub fn update(&mut self, message: Message) -> Task<Message> {
@@ -181,7 +206,10 @@ impl Page {
         let saved = match message {
             Message::Go(place) => return self.go(place),
             Message::Typed(typed) => {
-                self.typed = typed;
+                self.typed = match self.place {
+                    Place::GeminiKey => typed::key(&typed),
+                    _ => typed::line(&typed, typed::WORD),
+                };
                 self.test = Test::NotYet;
                 return Task::none();
             }
@@ -312,10 +340,7 @@ impl Page {
             Ok(settings) if settings.used_by(&engine).is_empty() => {
                 let config = &settings.config;
                 let new = Profile::of(config, &engines::title(&engine, config));
-                Place::Profile {
-                    old: None,
-                    new: new.with(&engine, config),
-                }
+                Place::new_profile(new.with(&engine, config))
             }
             _ => Place::Profiles,
         })
@@ -352,7 +377,7 @@ impl Page {
             Place::Add => page.push(self.add()),
             Place::GeminiKey => page.push(self.gemini_key()),
             Place::Profiles => page.extend(settings.profiles()),
-            Place::Profile { new, .. } => page.extend(self.profile(settings, new)),
+            Place::Profile { new, name, .. } => page.extend(self.profile(settings, new, name)),
             Place::App => page.push(settings.app()).push(settings.logs()),
         });
         column![page].push(self.actions(settings)).into()

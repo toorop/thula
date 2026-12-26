@@ -3,7 +3,7 @@
 use super::{Asked, List, Message, Page, Place, Settings, engines};
 use crate::look;
 use galdr_core::config::{AUTO, Style};
-use galdr_core::{Choice, Error, Profile, languages};
+use galdr_core::{Choice, Error, Profile, languages, typed};
 use iced::widget::{column, container, row};
 use iced::{Element, Fill};
 
@@ -15,22 +15,28 @@ fn language(code: Option<&str>) -> &str {
     }
 }
 
+/// The field that has it.
+pub(super) const NAME: &str = "name";
+
 /// Nothing is written yet.
 pub(super) fn draft(new: Profile) -> Message {
-    Message::Go(Place::Profile { old: None, new })
+    Message::Go(Place::new_profile(new))
 }
 
 impl Page {
     /// The profile of the page as it would be written, if this would change something.
     fn to_save(&self) -> Option<Profile> {
-        let Place::Profile { old, new } = &self.place else {
+        let Place::Profile { old, new, name } = &self.place else {
             return None;
         };
         let new = Profile {
-            name: new.name.trim().into(),
+            name: match new.name.trim() {
+                "" => name.clone(),
+                typed => typed.into(),
+            },
             ..new.clone()
         };
-        (!new.name.is_empty() && old.as_ref() != Some(&new)).then_some(new)
+        (old.as_ref() != Some(&new)).then_some(new)
     }
 
     /// Why this one cannot be saved.
@@ -106,13 +112,15 @@ impl Page {
         &'a self,
         settings: &'a Settings,
         profile: &'a Profile,
+        suggested: &'a str,
     ) -> Vec<Element<'a, Message>> {
         let config = &settings.config;
-        let named = |name| {
+        let named = |name: String| {
+            let name = typed::line(&name, typed::NAME);
             let profile = profile.clone();
             Message::Edit(Profile { name, ..profile })
         };
-        let name = look::field("Name", &profile.name, named, Message::Save);
+        let name = look::field(suggested, &profile.name, named, Message::Save).id(NAME);
         let mut page = vec![look::panel("Name", [name.into()])];
 
         let engine = profile.choice(config);
@@ -221,10 +229,7 @@ impl Settings {
             ];
             let words: Vec<String> = words.into_iter().flatten().collect();
             let note = (!words.is_empty()).then(|| words.join(", "));
-            let edit = Message::Go(Place::Profile {
-                old: Some(profile.clone()),
-                new: profile.clone(),
-            });
+            let edit = Message::Go(Place::profile(profile));
             let used = profile.in_use(config);
             let select = if used {
                 look::selected()

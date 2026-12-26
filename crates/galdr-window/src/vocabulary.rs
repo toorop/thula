@@ -1,6 +1,7 @@
 //! The page with the words Galdr must know, and what other applications know.
 
 use crate::look;
+use galdr_core::typed;
 use galdr_core::vocabulary::Entry;
 use galdr_core::{Vocabulary, import};
 use iced::widget::{column, container, operation, row, space, text};
@@ -75,11 +76,11 @@ impl Page {
     pub fn update(&mut self, message: Message) -> Task<Message> {
         let saved = match message {
             Message::Word(word) => {
-                self.word = word;
+                self.word = typed::line(&word, typed::WORD);
                 return Task::none();
             }
             Message::Heard(heard) => {
-                self.heard = heard;
+                self.heard = typed::line(&heard, typed::LONG);
                 return Task::none();
             }
             Message::Edit(entry) => {

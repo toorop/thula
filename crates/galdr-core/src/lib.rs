@@ -15,6 +15,7 @@ pub mod openrouter;
 pub mod profile;
 mod settings;
 pub mod text;
+pub mod typed;
 pub mod vocabulary;
 
 pub use anyhow::Error;

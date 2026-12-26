@@ -5,7 +5,7 @@ use crate::look;
 use galdr_core::engine::Gemini;
 use galdr_core::keys::{self, Place as KeyPlace};
 use galdr_core::openrouter::{self, Model};
-use galdr_core::{Choice, Config};
+use galdr_core::{Choice, Config, typed};
 use iced::widget::{column, row};
 use iced::{Element, Task};
 use std::sync::Arc;
@@ -84,7 +84,10 @@ impl Page {
         let Ok(settings) = &self.settings else {
             return Task::none();
         };
-        if key.is_empty() || matches!(self.test, Test::Running) {
+        if key.is_empty()
+            || typed::not_in_a_key(&key).is_some()
+            || matches!(self.test, Test::Running)
+        {
             return Task::none();
         }
         self.test = Test::Running;
@@ -285,12 +288,15 @@ impl Page {
     }
 
     pub(super) fn gemini_key(&self) -> Element<'_, Message> {
-        let typed = !self.typed.trim().is_empty();
+        let wrong = typed::not_in_a_key(&self.typed);
+        let typed = !self.typed.is_empty() && wrong.is_none();
         let passed = matches!(self.test, Test::Done(Ok(())));
         let test = (typed && matches!(self.test, Test::NotYet | Test::Done(Err(_))))
             .then_some(Message::Test);
         let said = match &self.test {
-            Test::NotYet => None,
+            Test::NotYet => {
+                wrong.map(|c| look::say(format!("This is not a key: none can have {c} in it.")))
+            }
             Test::Running => Some(look::say("Testing…")),
             Test::Done(Ok(())) => Some(look::say("This key works.")),
             Test::Done(Err(why)) => Some(look::say(format!("The test failed. {why}"))),
