@@ -4,7 +4,6 @@
 mod engines;
 mod profiles;
 
-use crate::home::short_name;
 use crate::{Program, look};
 use galdr_core::openrouter::Model;
 use galdr_core::{Choice, Config, Keys, Profile};
@@ -26,6 +25,8 @@ pub struct Page {
     models: Vec<Model>,
     /// The name of a model, or a key: what is typed on this page.
     typed: String,
+    /// Of the key that is typed.
+    test: Test,
     /// To remove, if the answer is yes.
     asked: Option<Asked>,
     /// The list that is shown, to choose from it.
@@ -63,6 +64,13 @@ pub enum Place {
     App,
 }
 
+/// A key is added only once it has passed.
+enum Test {
+    NotYet,
+    Running,
+    Done(Result<(), String>),
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Asked {
     Engine(Choice),
@@ -85,14 +93,15 @@ pub enum Message {
     Autostart(bool),
     History(bool),
     // The engines.
-    Engine(Choice),
-    Model(String),
     Favorite(String, bool),
     Ask(Option<Asked>),
     Remove(Choice),
     Connect,
     Cancel,
     Connected(Result<(), String>),
+    Test,
+    /// The key it was about, and why it failed.
+    Tested(String, Result<(), String>),
     GeminiKey,
     Models(Result<Vec<Model>, String>),
     // The profiles.
@@ -112,6 +121,7 @@ impl Page {
             connecting: None,
             models: vec![],
             typed: String::new(),
+            test: Test::NotYet,
             asked: None,
             open: None,
             program,
@@ -122,9 +132,7 @@ impl Page {
 
     /// To do after what may change a key.
     fn look_for_keys(&mut self) {
-        self.keys = Config::load()
-            .map(|config| Keys::look(&config))
-            .unwrap_or_default();
+        self.keys = Keys::look();
         self.read();
     }
 
@@ -151,6 +159,7 @@ impl Page {
     fn go(&mut self, place: Place) -> Task<Message> {
         self.stop_waiting();
         self.typed.clear();
+        self.test = Test::NotYet;
         self.place = place;
         self.refused = None;
         self.asked = None;
@@ -164,6 +173,7 @@ impl Page {
             Message::Go(place) => return self.go(place),
             Message::Typed(typed) => {
                 self.typed = typed;
+                self.test = Test::NotYet;
                 return Task::none();
             }
             Message::List(list) => {
@@ -172,8 +182,6 @@ impl Page {
             }
             Message::Autostart(on) => Config::save_autostart(on),
             Message::History(on) => Config::save_history(on),
-            Message::Engine(engine) => engine.save(),
-            Message::Model(model) => galdr_core::openrouter::save_model(&model),
             Message::Favorite(model, on) => galdr_core::openrouter::save_favorite(&model, on),
             Message::Ask(asked) => {
                 self.asked = asked;
@@ -200,7 +208,15 @@ impl Page {
                 }
                 return Task::none();
             }
-            Message::GeminiKey if self.typed.trim().is_empty() => return Task::none(),
+            Message::Test => return self.test(),
+            Message::Tested(key, done) => {
+                // Another key may have been typed since.
+                if matches!(self.test, Test::Running) && key == self.typed.trim() {
+                    self.test = Test::Done(done);
+                }
+                return Task::none();
+            }
+            Message::GeminiKey if !matches!(self.test, Test::Done(Ok(()))) => return Task::none(),
             Message::GeminiKey => {
                 use galdr_core::keys;
                 match keys::store(keys::GEMINI, self.typed.trim()) {
@@ -239,9 +255,10 @@ impl Page {
         self.ask_models()
     }
 
-    /// A new engine can be used: its page opens.
+    /// A new engine can be used: what is next is a profile with it, to save or to leave.
     fn added(&mut self, engine: Choice) -> Task<Message> {
         self.look_for_keys();
+        let mut refused = None;
         // The very first one is there to be used, and its language is set in a profile.
         if self
             .settings
@@ -256,13 +273,25 @@ impl Page {
                 Ok(())
             });
             self.read();
-            (self.program.changed)();
-            if let Err(why) = saved {
-                self.refused = Some(look::reason(why));
-                return Task::none();
-            }
+            refused = saved.err().map(look::reason);
         }
-        self.go(Place::Engine(engine))
+        // Even with the same settings: this key may replace one that is still in memory.
+        (self.program.changed)();
+        if refused.is_some() {
+            self.refused = refused;
+            return Task::none();
+        }
+        self.go(match &self.settings {
+            Ok(settings) if settings.used_by(&engine).is_empty() => {
+                let config = &settings.config;
+                let new = Profile::of(config, &engines::title(&engine, config));
+                Place::Profile {
+                    old: None,
+                    new: new.with(&engine, config),
+                }
+            }
+            _ => Place::Profiles,
+        })
     }
 
     pub fn view(&self) -> Element<'_, Message> {
@@ -307,7 +336,11 @@ impl Settings {
     /// Each line says how things are set: often there is nothing to open.
     fn summary(&self) -> Element<'_, Message> {
         let config = &self.config;
-        let engines: Vec<String> = self.engines.iter().map(engines::title).collect();
+        let engines: Vec<String> = self
+            .engines
+            .iter()
+            .map(|e| engines::title(e, config))
+            .collect();
         let engines = match engines.as_slice() {
             [] => "None yet".into(),
             engines => engines.join(", "),
@@ -315,7 +348,7 @@ impl Settings {
         let used = config.profiles.iter().find(|p| p.in_use(config));
         let used = match used {
             Some(profile) => format!("Selected: {}", profile.name),
-            None => format!("Selected: {}, not in a profile", short_name(config)),
+            None => "None selected".into(),
         };
         let app = if config.autostart {
             "Starts with the computer"

@@ -1,15 +1,15 @@
 use super::Engine;
-use crate::{Audio, Config, config::Style, keys};
+use crate::{Audio, Config, audio::RATE, config::Style, keys};
 use anyhow::{Result, bail};
 use base64::{Engine as _, prelude::BASE64_STANDARD};
 use serde_json::{Value, json};
 use std::time::Duration;
 
-const URL: &str = "https://generativelanguage.googleapis.com/v1beta/interactions";
 const MAX_WORDS: usize = 1000;
 
 pub struct Gemini {
     agent: ureq::Agent,
+    url: String,
     model: String,
     mode: &'static str,
     key: String,
@@ -17,15 +17,27 @@ pub struct Gemini {
 
 impl Gemini {
     pub fn new(config: &Config) -> Result<Gemini> {
-        Ok(Gemini {
+        Ok(Gemini::with_key(config, keys::get(keys::GEMINI)?))
+    }
+
+    /// Whether one can dictate with this key: a second of silence is sent.
+    pub fn test(config: &Config, key: &str) -> Result<()> {
+        let silence = Audio { pcm: vec![0; RATE] };
+        let mut gemini = Gemini::with_key(config, key.into());
+        gemini.transcribe(&silence, &[]).map(drop)
+    }
+
+    fn with_key(config: &Config, key: String) -> Gemini {
+        Gemini {
             agent: super::agent(),
+            url: format!("{}/interactions", config.gemini.url),
             model: config.gemini.model.clone(),
             mode: match config.style {
                 Style::Clean => "smart",
                 Style::Verbatim => "verbatim",
             },
-            key: config.key(keys::GEMINI)?,
-        })
+            key,
+        }
     }
 }
 
@@ -52,7 +64,7 @@ impl Engine for Gemini {
         });
         let reply = self
             .agent
-            .post(URL)
+            .post(&self.url)
             .config()
             // Ten minutes of voice take about ten seconds.
             .timeout_global(Some(Duration::from_secs_f32(25.0 + audio.seconds() / 10.0)))

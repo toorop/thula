@@ -1,5 +1,4 @@
 use crate::folders::{self, expand_home};
-use crate::keys;
 use crate::profile::Profile;
 use crate::settings::Change;
 use anyhow::{Context, Result};
@@ -26,9 +25,6 @@ pub struct Config {
     pub history: bool,
     /// Starts with the session, to be ready at the first key press.
     pub autostart: bool,
-    /// File with one `NAME=value` line per API key, read if the key is not elsewhere:
-    /// see `keys`.
-    pub keys_file: PathBuf,
     pub gemini: Gemini,
     pub openrouter: OpenRouter,
     pub local: Local,
@@ -83,6 +79,7 @@ impl Style {
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Gemini {
+    pub url: String,
     pub model: String,
 }
 
@@ -112,7 +109,6 @@ impl Default for Config {
             max_minutes: NonZeroU32::new(10).expect("not zero"),
             history: true,
             autostart: true,
-            keys_file: folders::config().join("keys"),
             gemini: Gemini::default(),
             openrouter: OpenRouter::default(),
             local: Local::default(),
@@ -124,6 +120,7 @@ impl Default for Config {
 impl Default for Gemini {
     fn default() -> Self {
         Gemini {
+            url: "https://generativelanguage.googleapis.com/v1beta".into(),
             model: "gemini-transcribe-1".into(),
         }
     }
@@ -198,15 +195,9 @@ impl Config {
     }
 
     fn tidy(&mut self) {
-        for path in [&mut self.keys_file, &mut self.local.model] {
-            *path = expand_home(path);
-        }
+        self.local.model = expand_home(&self.local.model);
         self.profiles.iter_mut().for_each(Profile::expand_home);
         self.language.take_if(|language| language == AUTO);
-    }
-
-    pub fn key(&self, name: &str) -> Result<String> {
-        keys::find(self, name).map(|(key, _)| key)
     }
 }
 

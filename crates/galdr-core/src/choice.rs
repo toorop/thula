@@ -27,8 +27,8 @@ pub struct Keys {
 }
 
 impl Keys {
-    pub fn look(config: &Config) -> Keys {
-        let find = |name| keys::find(config, name).ok().map(|(_, place)| place);
+    pub fn look() -> Keys {
+        let find = |name| keys::find(name).ok().map(|(_, place)| place);
         Keys {
             gemini: find(keys::GEMINI),
             openrouter: find(keys::OPENROUTER),
@@ -57,61 +57,32 @@ impl Choice {
         }
     }
 
-    /// The name of the key it needs.
-    pub fn key(&self) -> Option<&'static str> {
-        match self {
-            Choice::Gemini => Some(keys::GEMINI),
-            Choice::OpenRouter => Some(keys::OPENROUTER),
-            Choice::Local(_) => None,
-        }
-    }
-
-    /// Without the key that Galdr keeps, it goes on with the one of `keys_file`.
-    pub fn has_other_key(&self, config: &Config) -> bool {
-        self.key().is_some_and(|key| keys::is_in_file(config, key))
-    }
-
-    /// Deletes the file or forgets the key, with the profiles that need it. The last
-    /// engine is refused: there must always be one to dictate with.
+    /// Deletes the file or forgets the key, with the profiles that need it. The one in use
+    /// is refused, and so is the last one: there must always be one to dictate with.
     pub fn remove(&self) -> Result<()> {
         let config = Config::load()?;
-        let keys = Keys::look(&config);
+        let keys = Keys::look();
         if !self.is_ours(&keys) {
             bail!("Galdr did not put it there, and leaves it alone");
         }
-        let key = self.key();
-        if let Some(key) = key
-            && self.has_other_key(&config)
-        {
-            return keys::forget(key);
-        }
-        let mut others = Choice::ready(&config, &keys)?;
-        others.retain(|other| other != self);
-        let Some(other) = others.first() else {
+        if Choice::ready(&config, &keys)? == [self.clone()] {
             bail!("it is the only engine left: add another one first");
-        };
-        let next = config.profiles.iter().find(|profile| {
-            let choice = profile.choice(&config);
-            choice.is_some_and(|choice| others.contains(&choice))
-        });
-        let next = next.map_or_else(|| other.change(), Profile::change);
-        // Checked and written first: a profile must not ask for what is gone.
+        }
+        if Choice::current(&config) == *self {
+            bail!("it is in use: select another profile first");
+        }
+        // Written first: a profile must not ask for what is gone.
         settings::edit(|file| {
             let needs = |profile: &Profile| profile.choice(&config).as_ref() == Some(self);
             Profile::forget(file, &config, needs)?;
-            if Choice::current(&config) != *self {
-                return Ok(false);
-            }
-            next.apply(file)
+            Ok(false)
         })?;
-        if let Some(key) = key {
-            keys::forget(key)?;
+        match self {
+            Choice::Gemini => keys::forget(keys::GEMINI),
+            Choice::OpenRouter => keys::forget(keys::OPENROUTER),
+            Choice::Local(model) => std::fs::remove_file(model)
+                .with_context(|| format!("cannot delete {}", model.display())),
         }
-        if let Choice::Local(model) = self {
-            std::fs::remove_file(model)
-                .with_context(|| format!("cannot delete {}", model.display()))?;
-        }
-        Ok(())
     }
 
     /// The online ones, then every model of the models folder. A model kept elsewhere is there

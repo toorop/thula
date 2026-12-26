@@ -131,7 +131,7 @@ impl Profile {
     pub fn delete(&self) -> Result<()> {
         let config = Config::load()?;
         let next = if self.in_use(&config) {
-            let ready = Choice::ready(&config, &Keys::look(&config))?;
+            let ready = Choice::ready(&config, &Keys::look())?;
             let works = |p: &&Profile| p.choice(&config).is_some_and(|c| ready.contains(&c));
             let mut others = config.profiles.iter().filter(|profile| *profile != self);
             others.find(works)

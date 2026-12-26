@@ -200,22 +200,6 @@ pub fn item<'a, Message: 'a>(
     .into()
 }
 
-/// What is in use, with what can be done to it: like `choice`, but there is nothing to
-/// choose.
-pub fn in_use<'a, Message: 'a>(
-    name: String,
-    note: String,
-    action: Element<'a, Message>,
-) -> Element<'a, Message> {
-    let mark = container(Mark::Full).padding(iced::Padding::ZERO.top(2));
-    let words = container(words(name, Some(note))).width(Fill);
-    let line = row![row![mark, words].spacing(10).width(Fill), action];
-    container(line.spacing(10).align_y(iced::Center))
-        .padding([7, 12])
-        .style(|_| FIELD.into())
-        .into()
-}
-
 /// A full heart, or only its outline.
 pub fn heart<'a, Message: Clone + 'a>(full: bool, click: Message) -> Element<'a, Message> {
     let mark = if full { Mark::Heart } else { Mark::Outline };
@@ -436,16 +420,13 @@ pub fn field<'a, Message: Clone + 'a>(
         .padding([9, 12])
         .on_input(typed)
         .on_submit(enter)
-        .style(|_, status| {
-            let focused = matches!(status, text_input::Status::Focused { .. });
-            text_input::Style {
-                background: Color::TRANSPARENT.into(),
-                border: line(INK.scale_alpha(if focused { 1.0 } else { 0.55 })),
-                icon: INK,
-                placeholder: INK.scale_alpha(0.65),
-                value: INK,
-                selection: FIELD,
-            }
+        .style(|_, _| text_input::Style {
+            background: Color::TRANSPARENT.into(),
+            border: line(INK),
+            icon: INK,
+            placeholder: INK.scale_alpha(0.65),
+            value: INK,
+            selection: FIELD,
         })
 }
 

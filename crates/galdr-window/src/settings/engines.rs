@@ -1,7 +1,8 @@
 //! The engines: to add, to remove, and to try one.
 
-use super::{Asked, Message, Page, Place, Settings, background};
+use super::{Asked, Message, Page, Place, Settings, Test, background};
 use crate::look;
+use galdr_core::engine::Gemini;
 use galdr_core::keys::{self, Place as KeyPlace};
 use galdr_core::openrouter::{self, Model};
 use galdr_core::{Choice, Config};
@@ -10,12 +11,21 @@ use iced::{Element, Task};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-pub fn title(engine: &Choice) -> String {
+pub fn title(engine: &Choice, config: &Config) -> String {
     match engine {
-        Choice::Gemini => "Gemini".into(),
+        Choice::Gemini => model_name(&config.gemini.model),
         Choice::OpenRouter => "OpenRouter".into(),
         local => local.name(),
     }
+}
+
+/// "gemini-transcribe-1" is Gemini Transcribe 1.
+fn model_name(id: &str) -> String {
+    let words = id.split('-').map(|word| {
+        let (first, rest) = word.split_at_checked(1).unwrap_or(("", word));
+        first.to_uppercase() + rest
+    });
+    words.collect::<Vec<_>>().join(" ")
 }
 
 pub fn note(engine: &Choice) -> &'static str {
@@ -69,11 +79,32 @@ impl Page {
         .then(|done| done.map_or_else(Task::none, |done| Task::done(Message::Connected(done))))
     }
 
+    pub(super) fn test(&mut self) -> Task<Message> {
+        let key = self.typed.trim().to_string();
+        let Ok(settings) = &self.settings else {
+            return Task::none();
+        };
+        if key.is_empty() || matches!(self.test, Test::Running) {
+            return Task::none();
+        }
+        self.test = Test::Running;
+        let config = settings.config.clone();
+        background(move || {
+            let done = Gemini::test(&config, &key).map_err(look::reason);
+            Message::Tested(key, done)
+        })
+    }
+
     pub(super) fn engines<'a>(&'a self, settings: &'a Settings) -> Vec<Element<'a, Message>> {
         let mut rows = vec![];
         for engine in &settings.engines {
             let go = Message::Go(Place::Engine(engine.clone()));
-            let entry = look::entry(false, title(engine), Some(note(engine).into()), go);
+            let entry = look::entry(
+                false,
+                title(engine, &settings.config),
+                Some(note(engine).into()),
+                go,
+            );
             let delete = matches!(engine, Choice::Local(_)) && engine.is_ours(&self.keys);
             let delete = delete.then(|| {
                 look::small_button(
@@ -101,17 +132,22 @@ impl Page {
             return None;
         }
         let no = |name: &str| look::small_button(name, Message::Ask(None), false);
-        let other_key = engine.has_other_key(&settings.config);
-        if !other_key && settings.engines == [engine.clone()] {
+        let config = &settings.config;
+        if settings.engines == [engine.clone()] {
             let why = "It is the only engine left. Add another one first.";
             return Some(look::question(why.into(), [no("Close")]));
         }
+        if Choice::current(config) == *engine {
+            let used = config.profiles.iter().find(|p| p.in_use(config));
+            let who = used.map_or("It is in use.".into(), |profile| {
+                format!("You are using it now, with the profile {}.", profile.name)
+            });
+            let why = format!("{who} Select another profile first.");
+            let go = look::small_button("Open Profiles", Message::Go(Place::Profiles), true);
+            return Some(look::question(why, [go, no("Close")]));
+        }
         let lost = settings.used_by(engine);
         let lost = match lost.as_slice() {
-            _ if other_key => {
-                let file = settings.config.keys_file.display();
-                format!("Galdr will go on with the key in {file}.")
-            }
             [] => "No profile uses it.".into(),
             [one] => format!("This also removes the profile {one}."),
             more => format!("This also removes the profiles {}.", more.join(", ")),
@@ -142,9 +178,6 @@ impl Page {
                     _ => (&self.keys.openrouter, keys::OPENROUTER),
                 };
                 match key {
-                    (Some(KeyPlace::File(path)), _) => {
-                        format!("Uses the key in {}.", path.display())
-                    }
                     (Some(KeyPlace::Environment), name) => format!("Uses the key in ${name}."),
                     _ => "The key is in the keyring of this computer.".into(),
                 }
@@ -157,24 +190,6 @@ impl Page {
         let mut buttons = row![].spacing(10);
         if *engine == Choice::OpenRouter {
             page.extend(self.models(&settings.config));
-        } else {
-            let used = Choice::current(&settings.config) == *engine;
-            let select = (!used).then(|| Message::Engine(engine.clone()));
-            let name = if used { "Selected" } else { "Select" };
-            buttons = buttons.push(look::quiet_button(name, select));
-        }
-        // A file that Galdr only reads: it can have a key of its own instead.
-        let own = match engine {
-            Choice::Gemini => Some((
-                &self.keys.gemini,
-                "Enter a key",
-                Message::Go(Place::GeminiKey),
-            )),
-            Choice::OpenRouter => Some((&self.keys.openrouter, "Connect", Message::Connect)),
-            Choice::Local(_) => None,
-        };
-        if let Some((Some(KeyPlace::File(_)), name, click)) = own {
-            buttons = buttons.push(look::quiet_button(name, Some(click)));
         }
         if engine.is_ours(&self.keys) {
             let name = match engine {
@@ -187,27 +202,22 @@ impl Page {
         let about = column![look::say(note(engine)), look::say(place), look::say(users)];
         let about = about.spacing(6);
         let about = column![about, buttons].push(self.question(settings, engine));
-        page.push(look::panel(title(engine), [about.spacing(12).into()]));
+        page.push(look::panel(
+            title(engine, &settings.config),
+            [about.spacing(12).into()],
+        ));
         page
     }
 
     /// The favorites, then all the others.
     fn models<'a>(&'a self, config: &'a Config) -> Vec<Element<'a, Message>> {
-        let used =
-            (Choice::current(config) == Choice::OpenRouter).then_some(&config.openrouter.model);
         let line = |model: &'a Model, favorite: bool| {
             let heart = Message::Favorite(model.id.clone(), !favorite);
-            let select: Element<Message> = if used == Some(&model.id) {
-                look::selected()
-            } else {
-                look::small_button("Select", Message::Model(model.id.clone()), false)
-            };
-            let actions = row![select, look::heart(favorite, heart)].spacing(8);
             look::item(
                 false,
                 model.name.clone(),
                 None,
-                actions.align_y(iced::Center),
+                look::heart(favorite, heart),
             )
         };
         let (favorites, others) = sorted(&self.models, config);
@@ -234,9 +244,11 @@ impl Page {
         ];
         if favorites.is_empty() {
             rows.push(
-                iced::widget::container(look::say("The heart keeps a model at the top."))
-                    .padding([8, 12])
-                    .into(),
+                iced::widget::container(look::say(
+                    "A profile chooses its model. The heart keeps one at the top.",
+                ))
+                .padding([8, 12])
+                .into(),
             );
         }
         rows.extend(found.map(|model| line(model, false)));
@@ -273,20 +285,38 @@ impl Page {
     }
 
     pub(super) fn gemini_key(&self) -> Element<'_, Message> {
-        let ready = (!self.typed.trim().is_empty()).then_some(Message::GeminiKey);
+        let typed = !self.typed.trim().is_empty();
+        let passed = matches!(self.test, Test::Done(Ok(())));
+        let test = (typed && matches!(self.test, Test::NotYet | Test::Done(Err(_))))
+            .then_some(Message::Test);
+        let said = match &self.test {
+            Test::NotYet => None,
+            Test::Running => Some(look::say("Testing…")),
+            Test::Done(Ok(())) => Some(look::say("This key works.")),
+            Test::Done(Err(why)) => Some(look::say(format!("The test failed. {why}"))),
+        };
         let key = look::field(
             "Paste your key here",
             &self.typed,
             Message::Typed,
-            Message::GeminiKey,
+            if passed {
+                Message::GeminiKey
+            } else {
+                Message::Test
+            },
         );
         let about =
             "You get it from Google AI Studio. Galdr keeps it in the keyring of this computer.";
         let content = column![
             key.secure(true),
             look::say(about),
-            look::button("Add", ready)
-        ];
+            row![
+                look::quiet_button("Test", test),
+                look::button("Add", passed.then_some(Message::GeminiKey))
+            ]
+            .spacing(10)
+        ]
+        .push(said);
         look::panel("Gemini", [content.spacing(10).into()])
     }
 }
@@ -299,7 +329,7 @@ fn waiting<'a>() -> Element<'a, Message> {
 
 impl Settings {
     /// The names of the profiles that need this engine.
-    fn used_by(&self, engine: &Choice) -> Vec<&str> {
+    pub(super) fn used_by(&self, engine: &Choice) -> Vec<&str> {
         let profiles = self.config.profiles.iter();
         let users = profiles.filter(|p| p.choice(&self.config).as_ref() == Some(engine));
         users.map(|profile| profile.name.as_str()).collect()

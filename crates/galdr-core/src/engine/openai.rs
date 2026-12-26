@@ -19,7 +19,7 @@ pub struct OpenAi {
 impl OpenAi {
     pub fn openrouter(config: &Config) -> Result<OpenAi> {
         let (url, model) = (&config.openrouter.url, &config.openrouter.model);
-        let key = config.key(keys::OPENROUTER)?;
+        let key = keys::get(keys::OPENROUTER)?;
         // Without an answer, the words are left out: they are still corrected afterwards.
         let about = super::get(&format!("{url}/audio/transcriptions/models/{model}"));
         let about = about.unwrap_or_default();

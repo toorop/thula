@@ -1,7 +1,7 @@
 //! The first page: what is used every day. What is set once is in the settings.
 
 use crate::{Program, look};
-use galdr_core::{Choice, Config, Entry, Profile};
+use galdr_core::{Config, Entry, Profile};
 use iced::widget::column;
 use iced::{Element, Task, window};
 
@@ -26,8 +26,6 @@ pub enum Message {
     /// Show all the texts, or only the last ones.
     EveryText,
     Profile(Profile),
-    /// Keeps what is being tried.
-    Keep(Profile),
 }
 
 impl Page {
@@ -57,7 +55,6 @@ impl Page {
                 Err(why) => Err(why),
             },
             Message::Profile(profile) => profile.save(),
-            Message::Keep(profile) => profile.add(),
         };
         self.refused = done.err().map(look::reason);
         self.read();
@@ -107,39 +104,12 @@ impl Page {
     }
 }
 
-/// What is used and is in no profile, if this is so.
-pub fn trial<'a, M: Clone + 'a>(
-    config: &Config,
-    keep: impl FnOnce(Profile) -> M,
-) -> Option<Element<'a, M>> {
-    if config.profiles.iter().any(|profile| profile.in_use(config)) {
-        return None;
-    }
-    let name = short_name(config);
-    let keep = keep(Profile::of(config, &name));
-    let keep = look::small_button("Save as a profile", keep, false);
-    Some(look::in_use(
-        name,
-        "Selected, not in a profile".into(),
-        keep,
-    ))
-}
-
-pub fn short_name(config: &Config) -> String {
-    match Choice::current(config) {
-        Choice::Gemini => "Gemini".into(),
-        Choice::OpenRouter => {
-            let model = &config.openrouter.model;
-            model.rsplit('/').next().unwrap_or(model).into()
-        }
-        local => local.name(),
-    }
-}
-
 /// None as long as there is nothing to choose: who has one engine need not know the word.
 fn profiles(config: &Config) -> Option<Element<'_, Message>> {
-    let trial = trial(config, Message::Keep);
-    if config.profiles.len() < 2 && (config.profiles.is_empty() || trial.is_none()) {
+    // Not hidden if the settings have been changed elsewhere and no longer match it.
+    if let [] | [_] = config.profiles.as_slice()
+        && config.profiles.iter().all(|profile| profile.in_use(config))
+    {
         return None;
     }
     let rows = config.profiles.iter().map(|profile| {
@@ -150,5 +120,5 @@ fn profiles(config: &Config) -> Option<Element<'_, Message>> {
             Message::Profile(profile.clone()),
         )
     });
-    Some(look::panel("Profiles", trial.into_iter().chain(rows)))
+    Some(look::panel("Profiles", rows))
 }

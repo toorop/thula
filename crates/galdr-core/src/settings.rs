@@ -80,8 +80,8 @@ pub(crate) fn edit(change: impl FnOnce(&mut DocumentMut) -> Result<bool>) -> Res
     let config = Config::parse(&new).with_context(|| format!("in {}", path.display()))?;
     match config.engine {
         _ if !asks_engine => {}
-        EngineKind::Gemini => drop(config.key(keys::GEMINI)?),
-        EngineKind::OpenRouter => drop(config.key(keys::OPENROUTER)?),
+        EngineKind::Gemini => drop(keys::get(keys::GEMINI)?),
+        EngineKind::OpenRouter => drop(keys::get(keys::OPENROUTER)?),
         EngineKind::Local if config.local.model.is_file() => {}
         EngineKind::Local => bail!("no local model at {}", config.local.model.display()),
     }

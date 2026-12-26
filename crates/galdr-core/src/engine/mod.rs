@@ -56,7 +56,9 @@ pub(crate) fn read(who: &str, reply: Reply) -> Result<Value> {
         .read_json()
         .with_context(|| format!("{who}: unreadable answer (HTTP {status})"))?;
     if !status.is_success() {
-        let why = json["error"]["message"].as_str().unwrap_or("no details");
+        // Google puts it in a list.
+        let error = &json.get(0).unwrap_or(&json)["error"];
+        let why = error["message"].as_str().unwrap_or("no details");
         bail!("{who}: HTTP {status}: {why}");
     }
     Ok(json)

@@ -1,8 +1,8 @@
 //! OpenRouter: many models with a single account. The user accepts in the browser and
 //! Galdr receives a key of its own (OAuth with PKCE).
 
-use crate::config::{Config, EngineKind};
-use crate::settings::{self, Change};
+use crate::config::Config;
+use crate::settings;
 use crate::{engine, keys};
 use anyhow::{Context, Result, bail};
 use base64::{Engine as _, prelude::BASE64_URL_SAFE_NO_PAD};
@@ -42,16 +42,6 @@ pub fn models(url: &str) -> Result<Vec<Model>> {
     let mut models: Vec<Model> = models.iter().filter_map(read).collect();
     models.sort_by_cached_key(|model| model.name.to_lowercase());
     Ok(models)
-}
-
-/// The next dictation uses it.
-pub fn save_model(id: &str) -> Result<()> {
-    Change {
-        engine: Some(EngineKind::OpenRouter.word()),
-        openrouter_model: Some(id.into()),
-        ..Default::default()
-    }
-    .save()
 }
 
 /// Shows this model first, or no longer.

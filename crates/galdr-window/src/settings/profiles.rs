@@ -1,7 +1,7 @@
 //! The profiles: an engine, a language and a style under one name.
 
 use super::{Asked, List, Message, Page, Place, Settings, engines};
-use crate::{home, look};
+use crate::look;
 use galdr_core::config::{AUTO, Style};
 use galdr_core::{Choice, Error, Profile, languages};
 use iced::widget::{column, container, row};
@@ -16,7 +16,7 @@ fn language(code: Option<&str>) -> &str {
 }
 
 /// Nothing is written yet.
-fn draft(new: Profile) -> Message {
+pub(super) fn draft(new: Profile) -> Message {
     Message::Go(Place::Profile { old: None, new })
 }
 
@@ -99,7 +99,12 @@ impl Page {
                 profile.clone().with(one, config)
             };
             let note = engines::note(one).into();
-            look::choice(used, engines::title(one), Some(note), Message::Edit(click))
+            look::choice(
+                used,
+                engines::title(one, config),
+                Some(note),
+                Message::Edit(click),
+            )
         });
         page.push(look::panel("Engine", rows));
 
@@ -176,13 +181,10 @@ impl Settings {
         let about = "An engine, a language and a style under one name.";
         let about = container(look::say(about)).padding(iced::Padding::ZERO.bottom(8));
         let mut rows = vec![about.into()];
-        let trial = home::trial(config, draft);
-        let tried = trial.is_some();
-        rows.extend(trial);
         rows.extend(config.profiles.iter().map(|profile| {
             let engine = match profile.choice(config) {
                 Some(Choice::OpenRouter) => profile.model.clone(),
-                engine => engine.as_ref().map(engines::title),
+                engine => engine.map(|engine| engines::title(&engine, config)),
             };
             let words = [
                 engine,
@@ -208,12 +210,10 @@ impl Settings {
             let actions = actions.align_y(iced::Center);
             look::item(used, profile.name.clone(), note, actions)
         }));
-        let mut page = vec![look::panel("Profiles", rows)];
-        // What is tried has its own button, which does the same.
-        if !tried {
-            let new = draft(Profile::of(config, "New profile"));
-            page.push(look::button("New profile", Some(new)));
-        }
-        page
+        let new = draft(Profile::of(config, "New profile"));
+        vec![
+            look::panel("Profiles", rows),
+            look::button("New profile", Some(new)),
+        ]
     }
 }
