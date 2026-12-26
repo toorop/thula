@@ -1,5 +1,5 @@
 use super::Engine;
-use crate::{Audio, Config, audio::RATE, config::Style, keys};
+use crate::{Audio, Config, audio::RATE, config::Style, keys, logs};
 use anyhow::{Result, bail};
 use base64::{Engine as _, prelude::BASE64_STANDARD};
 use serde_json::{Value, json};
@@ -22,6 +22,7 @@ impl Gemini {
 
     /// Whether one can dictate with this key: a second of silence is sent.
     pub fn test(config: &Config, key: &str) -> Result<()> {
+        logs::hide(key);
         let silence = Audio { pcm: vec![0; RATE] };
         let mut gemini = Gemini::with_key(config, key.into());
         gemini.transcribe(&silence, &[]).map(drop)

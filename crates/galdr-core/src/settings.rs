@@ -4,6 +4,7 @@
 use crate::config::{Config, EngineKind};
 use crate::folders::shorten_home;
 use crate::keys;
+use crate::logs;
 use anyhow::{Context, Result, bail};
 use std::path::{Path, PathBuf};
 use toml_edit::{ArrayOfTables, DocumentMut, Item, Table, TableLike, Value};
@@ -19,6 +20,7 @@ pub(crate) struct Change {
     pub language: Option<String>,
     pub autostart: Option<bool>,
     pub history: Option<bool>,
+    pub logs: Option<&'static str>,
 }
 
 impl Change {
@@ -56,6 +58,9 @@ impl Change {
         if let Some(on) = self.history {
             set(settings.as_table_mut(), "history", on);
         }
+        if let Some(logs) = self.logs {
+            set(settings.as_table_mut(), "logs", logs);
+        }
         if let Some(model) = &self.model {
             set(table(settings, "local")?, "model", short(model)?);
         }
@@ -85,7 +90,9 @@ pub(crate) fn edit(change: impl FnOnce(&mut DocumentMut) -> Result<bool>) -> Res
         EngineKind::Local if config.local.model.is_file() => {}
         EngineKind::Local => bail!("no local model at {}", config.local.model.display()),
     }
-    replace(&path, &new)
+    replace(&path, &new)?;
+    logs::detail("settings changed");
+    Ok(())
 }
 
 /// As written in the settings.

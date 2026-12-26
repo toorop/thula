@@ -8,7 +8,7 @@ pub use gemini::Gemini;
 pub use local::Local;
 pub use openai::OpenAi;
 
-use crate::{Audio, Config, config::EngineKind};
+use crate::{Audio, Config, config::EngineKind, logs};
 use anyhow::{Context, Result, bail};
 use serde_json::Value;
 use std::time::Duration;
@@ -51,6 +51,7 @@ type Reply = Result<ureq::http::Response<ureq::Body>, ureq::Error>;
 pub(crate) fn read(who: &str, reply: Reply) -> Result<Value> {
     let mut reply = reply.with_context(|| format!("{who} cannot be reached"))?;
     let status = reply.status();
+    logs::detail(format!("{who}: HTTP {status}"));
     let json: Value = reply
         .body_mut()
         .read_json()

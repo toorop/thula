@@ -49,8 +49,11 @@ fn line(colour: Color) -> Border {
     Border::default().width(2).color(colour)
 }
 
+/// To show it. It is written in the logs too.
 pub fn reason(e: galdr_core::Error) -> String {
-    format!("{e:#}")
+    let why = format!("{e:#}");
+    galdr_core::logs::error(&why);
+    why
 }
 
 const PAGE: &str = "page";

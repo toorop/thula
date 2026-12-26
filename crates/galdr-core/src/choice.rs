@@ -4,7 +4,7 @@
 use crate::config::{Config, EngineKind};
 use crate::keys::{self, Place};
 use crate::settings::{self, Change};
-use crate::{Profile, folders};
+use crate::{Profile, folders, logs};
 use anyhow::{Context, Result, bail};
 use std::fs::File;
 use std::io::Read;
@@ -82,7 +82,9 @@ impl Choice {
             Choice::OpenRouter => keys::forget(keys::OPENROUTER),
             Choice::Local(model) => std::fs::remove_file(model)
                 .with_context(|| format!("cannot delete {}", model.display())),
-        }
+        }?;
+        logs::info(format!("engine removed: {}", self.name()));
+        Ok(())
     }
 
     /// The online ones, then every model of the models folder. A model kept elsewhere is there

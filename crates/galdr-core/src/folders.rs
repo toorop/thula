@@ -1,5 +1,6 @@
 //! Where files are kept on each system. Nothing else in the code names a folder.
 
+use std::fs::File;
 use std::path::{Path, PathBuf};
 
 /// The environment variable that gives a folder, and its usual place in the home.
@@ -10,6 +11,7 @@ mod places {
     pub const CONFIG: super::Place = ("APPDATA", "AppData/Roaming");
     pub const DATA: super::Place = ("LOCALAPPDATA", "AppData/Local");
     pub const STATE: super::Place = DATA;
+    pub const LOGS: super::Place = DATA;
 }
 
 /// macOS has no variable for this. Those of Linux still work for who sets them.
@@ -18,6 +20,8 @@ mod places {
     pub const CONFIG: super::Place = ("XDG_CONFIG_HOME", "Library/Application Support");
     pub const DATA: super::Place = ("XDG_DATA_HOME", "Library/Application Support");
     pub const STATE: super::Place = ("XDG_STATE_HOME", "Library/Application Support");
+    /// Where the Console application looks.
+    pub const LOGS: super::Place = ("XDG_STATE_HOME", "Library/Logs");
 }
 
 #[cfg(not(any(windows, target_os = "macos")))]
@@ -25,6 +29,7 @@ mod places {
     pub const CONFIG: super::Place = ("XDG_CONFIG_HOME", ".config");
     pub const DATA: super::Place = ("XDG_DATA_HOME", ".local/share");
     pub const STATE: super::Place = ("XDG_STATE_HOME", ".local/state");
+    pub const LOGS: super::Place = STATE;
 }
 
 /// Settings and vocabulary.
@@ -46,6 +51,23 @@ pub fn models() -> PathBuf {
 /// What the program writes for itself.
 pub fn state() -> PathBuf {
     folder(places::STATE)
+}
+
+pub fn logs() -> PathBuf {
+    folder(places::LOGS)
+}
+
+/// Opens a file to add to it. Only its user can read it: on Unix this must be asked for,
+/// on Windows the folder of the user already sees to it.
+pub(crate) fn append_private(path: &Path) -> std::io::Result<File> {
+    if let Some(folder) = path.parent() {
+        std::fs::create_dir_all(folder)?;
+    }
+    let mut options = File::options();
+    options.create(true).append(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    options.open(path)
 }
 
 /// A file of another application, given as `folder/file`: programs keep them in the same

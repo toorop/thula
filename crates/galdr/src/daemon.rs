@@ -9,9 +9,10 @@ use crate::desktop::{self, Phase};
 use crate::paths;
 use crate::recorder::Recorder;
 use crate::tray;
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, anyhow, bail};
 use galdr_core::{
-    Audio, Config, History, Vocabulary, audio::RATE, engine, engine::Engine, history::Entry, text,
+    Audio, Config, History, Vocabulary, audio::RATE, engine, engine::Engine, history::Entry, logs,
+    text,
 };
 use std::fs::File;
 use std::io::{BufRead, BufReader, ErrorKind, Write};
@@ -53,23 +54,21 @@ pub fn send(command: &str) -> Result<String> {
 pub fn history() -> Result<Vec<Entry>> {
     match send("history")?.as_str() {
         "" => Ok(vec![]),
-        list => Ok(serde_json::from_str(list)?),
+        // Without the reason, which can quote a text.
+        list => serde_json::from_str(list).map_err(|_| anyhow!("cannot read the last texts")),
     }
 }
 
 fn launch(socket: &Path) -> Result<UnixStream> {
-    let log = File::options()
-        .create(true)
-        .append(true)
-        .open(paths::runtime_dir()?.join("log"))?;
     Command::new(std::env::current_exe()?)
         .arg0(paths::name())
         .arg("daemon")
         .current_dir("/")
         .process_group(0)
         .stdin(Stdio::null())
-        .stdout(log.try_clone()?)
-        .stderr(log)
+        // It has its own file for what it has to say.
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
         .spawn()?;
     let start = Instant::now();
     loop {
@@ -92,13 +91,14 @@ pub fn run() -> Result<()> {
     let socket = dir.join("socket");
     let _ = std::fs::remove_file(&socket);
     let listener = UnixListener::bind(&socket)?;
+    logs::info(concat!("Galdr ", env!("CARGO_PKG_VERSION"), " starts"));
 
     let (jobs, queue) = channel();
     let status = Arc::new(Mutex::new(Status::default()));
     let history = Arc::new(Mutex::new(History::default()));
     tray::open();
     if let Err(e) = autostart::follow() {
-        eprintln!("autostart: {e:#}");
+        logs::error(format!("autostart: {e:#}"));
     }
     let worker = Worker {
         status: status.clone(),
@@ -122,12 +122,14 @@ pub fn run() -> Result<()> {
             continue;
         }
         let command = command.trim();
+        // The window asks for it every second.
+        if command != "history" {
+            logs::detail(format!("asked to {command}"));
+        }
         let answer = match keys.obey(command) {
             Ok(said) => format!("ok {said}"),
-            Err(e) => {
-                eprintln!("{command}: {e:#}");
-                format!("{e:#}").replace('\n', " ")
-            }
+            // Who asked says it, and writes it in the logs.
+            Err(e) => format!("{e:#}").replace('\n', " "),
         };
         let _ = writeln!(stream, "{answer}");
         if command == "quit" {
@@ -139,6 +141,7 @@ pub fn run() -> Result<()> {
     // cleans up at exit too, and the two at once crash.
     drop(keys);
     let _ = worker.join();
+    logs::info("Galdr stops");
     Ok(())
 }
 
@@ -160,7 +163,7 @@ impl Status {
             _ => Phase::Processing,
         };
         if let Err(e) = desktop::show(phase, window) {
-            eprintln!("{e:#}");
+            logs::error(format!("{e:#}"));
         }
     }
 }
@@ -216,11 +219,12 @@ impl Keys {
         if self.recorder.is_some()
             && let Err(e) = self.stop()
         {
-            eprintln!("{e:#}");
+            logs::error(format!("{e:#}"));
         }
         // A mistake in the settings is reported by the worker, with the sound kept.
         let minutes = Config::load().unwrap_or_default().max_minutes;
         self.recorder = Some(Recorder::start(minutes, move || {
+            logs::info(format!("microphone off after {minutes} min"));
             desktop::notify(
                 "Maximum length reached",
                 &format!(
@@ -280,13 +284,13 @@ impl Worker {
                 }
                 Job::Prepare => {
                     if let Err(e) = self.prepare() {
-                        eprintln!("{e:#}");
+                        logs::error(format!("{e:#}"));
                     }
                     continue;
                 }
             };
             if let Err(e) = self.handle(&audio, &window) {
-                eprintln!("{e:#}");
+                logs::error(format!("{e:#}"));
             }
             let mut status = self.status.lock().unwrap();
             status.waiting -= 1;
@@ -308,7 +312,7 @@ impl Worker {
         self.engine = None;
         let engine = engine::open(config.engine, &config)?;
         let seconds = start.elapsed().as_secs_f32();
-        eprintln!("ready in {seconds:.2} s: {}", engine.name());
+        logs::info(format!("ready in {seconds:.2} s: {}", engine.name()));
         self.engine = Some((config, engine));
         Ok(())
     }
@@ -321,18 +325,22 @@ impl Worker {
         let start = Instant::now();
         let (title, e) = match self.transcribe(audio) {
             Ok(text) => {
-                eprintln!(
-                    "{:.1} s of sound in {:.2} s",
-                    audio.seconds(),
-                    start.elapsed().as_secs_f32()
-                );
+                let seconds = start.elapsed().as_secs_f32();
+                logs::info(format!(
+                    "{:.1} s of sound in {seconds:.2} s",
+                    audio.seconds()
+                ));
+                logs::detail(format!("a text of {} characters", text.chars().count()));
                 let pasted = if text.is_empty() {
                     Ok(())
                 } else {
                     clipboard::paste(&text, window)
                 };
                 match pasted {
-                    Ok(()) => return Ok(std::fs::remove_file(&file)?),
+                    Ok(()) => {
+                        logs::detail("pasted");
+                        return Ok(std::fs::remove_file(&file)?);
+                    }
                     Err(e) => ("Could not paste the text", e),
                 }
             }

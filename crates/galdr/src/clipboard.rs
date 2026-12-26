@@ -9,6 +9,7 @@
 
 use crate::{desktop, paths};
 use anyhow::{Context, Result, bail};
+use galdr_core::logs;
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, PipeWriter, Read, Write};
 use std::os::fd::{AsFd, OwnedFd};
@@ -209,12 +210,12 @@ impl Clipboard {
         let result = match desktop::press_paste() {
             Ok(()) => match wait_until_read(&self.events, pressed) {
                 Wait::Read if moved => {
-                    eprintln!("clipboard: the focus has moved, the text stays there");
+                    logs::info("clipboard: the focus has moved, the text stays there");
                     return (Ok(()), Some(copied));
                 }
                 Wait::Read => Ok(()),
                 Wait::Unread => {
-                    eprintln!("clipboard: nothing read the text, it stays there");
+                    logs::info("clipboard: nothing read the text, it stays there");
                     return (Ok(()), Some(copied));
                 }
                 Wait::Replaced => return (Ok(()), None),
@@ -262,11 +263,11 @@ impl Clipboard {
             saved.push(one);
         }
         if saved.len() < formats.len() {
-            eprintln!(
+            logs::info(format!(
                 "clipboard: {} formats out of {} came in time",
                 saved.len(),
                 formats.len()
-            );
+            ));
         }
         saved.retain(|(_, bytes)| !bytes.is_empty());
         // The order is the preference of the application that copied.

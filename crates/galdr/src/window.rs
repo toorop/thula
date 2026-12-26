@@ -2,7 +2,7 @@
 
 use crate::{autostart, clipboard, daemon, desktop, paths};
 use anyhow::{Context, Result};
-use galdr_core::Entry;
+use galdr_core::{Entry, logs};
 use std::fs::File;
 use std::os::unix::process::CommandExt;
 use std::process::Command;
@@ -13,6 +13,7 @@ pub fn run() -> Result<()> {
     if lock.try_lock().is_err() {
         return desktop::focus(&paths::name());
     }
+    logs::detail("the window opens");
     desktop::no_title_bar(&paths::name());
     let program = galdr_window::Program {
         changed,
@@ -24,17 +25,17 @@ pub fn run() -> Result<()> {
 
 fn changed() {
     if let Err(e) = autostart::follow() {
-        eprintln!("autostart: {e:#}");
+        logs::error(format!("autostart: {e:#}"));
     }
     if let Err(e) = daemon::send("refresh") {
-        eprintln!("refresh: {e:#}");
+        logs::error(format!("refresh: {e:#}"));
     }
 }
 
 /// None if the program in memory is not running: they went with it.
 fn texts() -> Vec<Entry> {
     daemon::history().unwrap_or_else(|e| {
-        eprintln!("texts: {e:#}");
+        logs::error(format!("texts: {e:#}"));
         vec![]
     })
 }

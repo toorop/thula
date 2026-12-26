@@ -9,7 +9,7 @@ mod window;
 
 use anyhow::{Context, Result, bail};
 use galdr_core::{
-    Audio, Choice, Config, Vocabulary, config::EngineKind, engine, import, openrouter,
+    Audio, Choice, Config, Vocabulary, config::EngineKind, engine, import, logs, openrouter,
 };
 use recorder::Recorder;
 use std::io::Write;
@@ -50,6 +50,10 @@ fn main() {
 fn run() -> i32 {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    if let ["daemon"] | ["window"] | ["paste", _] = args[..] {
+        logs::to_stderr();
+    }
+    logs::catch_bugs();
     let done = match args[..] {
         [command @ ("start" | "stop" | "toggle" | "quit")] => daemon::send(command).map(drop),
         ["window"] => window::run(),
@@ -84,6 +88,7 @@ fn run() -> i32 {
         Ok(()) => 0,
         Err(e) => {
             eprintln!("galdr: {e:#}");
+            logs::error(format!("{e:#}"));
             1
         }
     }

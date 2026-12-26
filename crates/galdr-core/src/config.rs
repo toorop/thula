@@ -1,4 +1,5 @@
 use crate::folders::{self, expand_home};
+use crate::logs::{self, Logs};
 use crate::profile::Profile;
 use crate::settings::Change;
 use anyhow::{Context, Result};
@@ -25,6 +26,7 @@ pub struct Config {
     pub history: bool,
     /// Starts with the session, to be ready at the first key press.
     pub autostart: bool,
+    pub logs: Logs,
     pub gemini: Gemini,
     pub openrouter: OpenRouter,
     pub local: Local,
@@ -109,6 +111,7 @@ impl Default for Config {
             max_minutes: NonZeroU32::new(10).expect("not zero"),
             history: true,
             autostart: true,
+            logs: Logs::default(),
             gemini: Gemini::default(),
             openrouter: OpenRouter::default(),
             local: Local::default(),
@@ -162,12 +165,21 @@ impl Config {
         .save()
     }
 
+    pub fn save_logs(logs: Logs) -> Result<()> {
+        Change {
+            logs: Some(logs.word()),
+            ..Default::default()
+        }
+        .save()
+    }
+
     /// Whether the same engine, already open, can go on with these settings.
     pub fn same_engine(&self, other: &Config) -> bool {
         let part = |config: &Config| Config {
             final_space: true,
             history: true,
             autostart: true,
+            logs: Logs::default(),
             profiles: vec![],
             openrouter: OpenRouter {
                 favorites: vec![],
@@ -185,6 +197,7 @@ impl Config {
     pub fn load() -> Result<Config> {
         let mut config: Config = read_toml(&Config::path())?;
         config.tidy();
+        logs::set(config.logs);
         Ok(config)
     }
 

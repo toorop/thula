@@ -6,9 +6,9 @@ mod profiles;
 
 use crate::{Program, look};
 use galdr_core::openrouter::Model;
-use galdr_core::{Choice, Config, Keys, Profile};
+use galdr_core::{Choice, Config, Keys, Logs, Profile, logs};
 use iced::futures::channel::oneshot;
-use iced::widget::column;
+use iced::widget::{column, container, row};
 use iced::{Element, Task};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -44,6 +44,8 @@ struct Settings {
     config: Config,
     /// Those that can be used.
     engines: Vec<Choice>,
+    /// The size of the logs.
+    logs: u64,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -92,6 +94,9 @@ pub enum Message {
     List(List),
     Autostart(bool),
     History(bool),
+    Logs(Logs),
+    OpenLogs,
+    ClearLogs,
     // The engines.
     Favorite(String, bool),
     Ask(Option<Asked>),
@@ -140,7 +145,11 @@ impl Page {
         let read = || {
             let config = Config::load()?;
             let engines = Choice::ready(&config, &self.keys)?;
-            Ok(Settings { config, engines })
+            Ok(Settings {
+                config,
+                engines,
+                logs: logs::size(),
+            })
         };
         self.settings = read().map_err(look::reason);
         // What the page is about may have gone.
@@ -182,6 +191,16 @@ impl Page {
             }
             Message::Autostart(on) => Config::save_autostart(on),
             Message::History(on) => Config::save_history(on),
+            Message::Logs(logs) => Config::save_logs(logs),
+            Message::OpenLogs | Message::ClearLogs => {
+                let done = match message {
+                    Message::OpenLogs => logs::open(),
+                    _ => logs::clear(),
+                };
+                self.refused = done.err().map(look::reason);
+                self.read();
+                return Task::none();
+            }
             Message::Favorite(model, on) => galdr_core::openrouter::save_favorite(&model, on),
             Message::Ask(asked) => {
                 self.asked = asked;
@@ -334,7 +353,7 @@ impl Page {
             Place::GeminiKey => page.push(self.gemini_key()),
             Place::Profiles => page.extend(settings.profiles()),
             Place::Profile { new, .. } => page.extend(self.profile(settings, new)),
-            Place::App => page.push(settings.app()),
+            Place::App => page.push(settings.app()).push(settings.logs()),
         });
         column![page].push(self.actions(settings)).into()
     }
@@ -388,6 +407,35 @@ impl Settings {
             Message::History(!config.history),
         );
         look::panel("App", [start, history])
+    }
+
+    fn logs(&self) -> Element<'_, Message> {
+        let levels = [
+            (Logs::Off, "Off", "Nothing is written"),
+            (Logs::Normal, "Normal", "The errors and the main steps"),
+            (
+                Logs::Detailed,
+                "Detailed",
+                "Every step, to look for a problem",
+            ),
+        ];
+        let levels = levels.map(|(level, name, note)| {
+            let used = self.config.logs == level;
+            look::choice(used, name.into(), Some(note.into()), Message::Logs(level))
+        });
+        let about = "They never hold what you dictate, nor your keys.";
+        let about = match self.logs {
+            0 => about.into(),
+            size => format!("{about} Size: {} kB.", size.div_ceil(1000)),
+        };
+        let there = self.logs > 0;
+        let buttons = row![
+            look::quiet_button("Open the file", there.then_some(Message::OpenLogs)),
+            look::quiet_button("Clear", there.then_some(Message::ClearLogs)),
+        ];
+        let below = column![look::say(about), buttons.spacing(10)].spacing(10);
+        let below = container(below).padding(iced::Padding::ZERO.top(8));
+        look::panel("Logs", levels.into_iter().chain([below.into()]))
     }
 }
 

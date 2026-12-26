@@ -7,6 +7,7 @@
 
 use crate::{desktop, paths, window};
 use anyhow::{Context, Result};
+use galdr_core::logs;
 use ksni::blocking::TrayMethods;
 use ksni::menu::{MenuItem, StandardItem};
 
@@ -23,7 +24,7 @@ const ICON: (&str, &str) = (
 pub fn open() {
     std::thread::spawn(|| {
         if let Err(e) = show() {
-            eprintln!("icon: {e:#}");
+            logs::error(format!("icon: {e:#}"));
         }
     });
 }
@@ -83,7 +84,7 @@ impl ksni::Tray for Icon {
 
 fn open_window() {
     if let Err(e) = window::launch() {
-        eprintln!("window: {e:#}");
+        logs::error(format!("window: {e:#}"));
         desktop::notify("The window did not open", &format!("{e:#}"));
     }
 }

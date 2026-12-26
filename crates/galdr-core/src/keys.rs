@@ -1,6 +1,7 @@
 //! The keys of the online services. Galdr keeps them in the keyring of the system: the
 //! Keychain of macOS, the Credential Manager of Windows, the Secret Service of Linux.
 
+use crate::logs;
 use anyhow::{Context, Result};
 use keyring::{Entry, Error};
 
@@ -18,10 +19,14 @@ pub fn find(name: &str) -> Result<(String, Place)> {
     if let Ok(key) = std::env::var(name)
         && !key.is_empty()
     {
+        logs::hide(&key);
         return Ok((key, Place::Environment));
     }
     match entry(name).and_then(|entry| entry.get_password()) {
-        Ok(key) => Ok((key, Place::Keyring)),
+        Ok(key) => {
+            logs::hide(&key);
+            Ok((key, Place::Keyring))
+        }
         Err(Error::NoEntry) => {
             anyhow::bail!("no {name} in the system keyring: add it in Settings, Engines")
         }
@@ -34,6 +39,7 @@ pub fn get(name: &str) -> Result<String> {
 }
 
 pub fn store(name: &str, key: &str) -> Result<()> {
+    logs::hide(key);
     entry(name)
         .and_then(|entry| entry.set_password(key))
         .context("the system keyring did not take the key")
