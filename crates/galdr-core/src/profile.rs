@@ -3,11 +3,11 @@
 //! A profile only writes its values in the settings. Nothing remembers which one was
 //! chosen: the one in use is the first that the settings match, whoever changed them.
 
+use crate::Choice;
 use crate::config::{AUTO, Config, EngineKind, Style};
 use crate::folders::expand_home;
 use crate::settings::{self, Change};
-use crate::{Choice, Keys};
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 use toml_edit::{DocumentMut, Table};
@@ -73,13 +73,64 @@ impl Profile {
         })
     }
 
-    /// Only one is, even if others are the same.
+    /// Only one is: the one that says the most, then the first.
     pub fn in_use(&self, config: &Config) -> bool {
-        let used = config
-            .profiles
-            .iter()
-            .find(|profile| profile.matches(config));
-        used == Some(self)
+        let says = |profile: &&Profile| {
+            let Profile {
+                engine,
+                model,
+                style,
+                language,
+                ..
+            } = profile;
+            let said = [
+                engine.is_some(),
+                model.is_some(),
+                style.is_some(),
+                language.is_some(),
+            ];
+            said.into_iter().filter(|said| *said).count()
+        };
+        // The last of the best: the first, from the end.
+        let matching = config.profiles.iter().rev().filter(|p| p.matches(config));
+        matching.max_by_key(says) == Some(self)
+    }
+
+    /// Why it cannot be written, in place of `old` if there is one: two profiles with one
+    /// name, or that do the same, could not be told apart. What `old` already had in common
+    /// with another is left alone.
+    pub fn clash(&self, old: Option<&Profile>, config: &Config) -> Option<String> {
+        let at = old.and_then(|old| config.profiles.iter().position(|p| p == old));
+        let others = config.profiles.iter().enumerate();
+        let mut others = others.filter(|(i, _)| Some(*i) != at).map(|(_, p)| p);
+        let name = |profile: &Profile| profile.name.trim().to_lowercase();
+        if old.is_none_or(|old| name(old) != name(self))
+            && let Some(other) = others.clone().find(|other| name(other) == name(self))
+        {
+            return Some(format!("There is already a profile named {}.", other.name));
+        }
+        let does = self.does(config);
+        if old.is_some_and(|old| old.does(config) == does) {
+            return None;
+        }
+        let same = others.find(|other| other.does(config) == does)?;
+        Some(format!("The profile {} already does the same.", same.name))
+    }
+
+    /// Its engine, its language and its style. What it does not name is as in the settings,
+    /// and a style that changes nothing does not count.
+    fn does(&self, config: &Config) -> (Choice, Option<String>, String, Option<Style>) {
+        let choice = self.choice(config);
+        let choice = choice.unwrap_or_else(|| Choice::current(config));
+        let model = (choice == Choice::OpenRouter).then(|| {
+            let model = self.model.as_ref().filter(|_| self.engine.is_some());
+            model.unwrap_or(&config.openrouter.model).clone()
+        });
+        let language = self.language.as_ref().or(config.language.as_ref());
+        let language = language.map_or(AUTO, String::as_str).to_string();
+        let style = self.style.unwrap_or(config.style);
+        let style = choice.has_style().then_some(style);
+        (choice, model, language, style)
     }
 
     fn matches(&self, config: &Config) -> bool {
@@ -102,6 +153,9 @@ impl Profile {
 
     /// Adds it to the settings.
     pub fn add(&self) -> Result<()> {
+        if let Some(why) = self.clash(None, &Config::load()?) {
+            bail!(why);
+        }
         settings::edit(|file| {
             let mut table = Table::new();
             self.write(&mut table)?;
@@ -115,6 +169,9 @@ impl Profile {
         let config = Config::load()?;
         let at = config.profiles.iter().position(|profile| profile == old);
         let at = at.context("this profile has just been changed elsewhere")?;
+        if let Some(why) = self.clash(Some(old), &config) {
+            bail!(why);
+        }
         settings::edit(|file| {
             let table = settings::profiles(file)?.get_mut(at);
             self.write(table.context("this profile is gone")?)?;
@@ -127,20 +184,18 @@ impl Profile {
         })
     }
 
-    /// If it was in use, the first of the others that can work is.
+    /// The one in use is refused, like its engine.
     pub fn delete(&self) -> Result<()> {
         let config = Config::load()?;
-        let next = if self.in_use(&config) {
-            let ready = Choice::ready(&config, &Keys::look())?;
-            let works = |p: &&Profile| p.choice(&config).is_some_and(|c| ready.contains(&c));
-            let mut others = config.profiles.iter().filter(|profile| *profile != self);
-            others.find(works)
-        } else {
-            None
-        };
+        if self.in_use(&config) {
+            bail!("it is in use: select another profile first");
+        }
+        // Only one of them: another may be exactly the same.
+        let at = config.profiles.iter().position(|profile| profile == self);
+        let at = at.context("this profile has just been changed elsewhere")?;
         settings::edit(|file| {
-            Profile::forget(file, &config, |profile| profile == self)?;
-            next.map_or(Ok(false), |next| next.change().apply(file))
+            settings::profiles(file)?.remove(at);
+            Ok(false)
         })
     }
 
@@ -303,6 +358,51 @@ style = "clean"
         Profile::forget(&mut file, &config, local).unwrap();
         let left = Config::parse(&file.to_string()).unwrap().profiles;
         assert_eq!(left, config.profiles[1..]);
+    }
+
+    #[test]
+    fn no_two_profiles_have_one_name_or_do_the_same() {
+        let mut config = Config::parse(SETTINGS).unwrap();
+        let tidy = config.profiles[2].clone();
+        let named = |name: &str, profile: &Profile| Profile {
+            name: name.into(),
+            ..profile.clone()
+        };
+        let clash = |p: &Profile, old, config: &Config| p.clash(old, config).unwrap_or_default();
+        assert!(clash(&named(" fast ", &tidy), None, &config).contains("named Fast"));
+        // It says its language, and the other does not: they still do the same for now.
+        let mut new = Profile::of(&config, "New");
+        assert!(clash(&new, None, &config).contains("Tidy already"));
+        new.language = Some("de".into());
+        assert_eq!(new.clash(None, &config), None);
+        // To change only the name, or nothing, is never refused for the rest.
+        assert_eq!(tidy.clash(Some(&tidy), &config), None);
+        config.profiles.push(tidy.clone());
+        assert_eq!(named("Other", &tidy).clash(Some(&tidy), &config), None);
+        assert!(clash(&named("Fast", &tidy), Some(&tidy), &config).contains("named Fast"));
+        // A style that changes nothing makes no difference.
+        let online = Profile {
+            engine: Some(EngineKind::OpenRouter),
+            model: Some("a/one".into()),
+            ..named("Online", &tidy)
+        };
+        config.profiles.push(online.clone());
+        let same = Profile {
+            style: Some(Style::Verbatim),
+            ..named("Again", &online)
+        };
+        assert!(clash(&same, None, &config).contains("Online already"));
+    }
+
+    #[test]
+    fn the_one_that_says_the_most_is_in_use() {
+        let mut config = Config::parse(SETTINGS).unwrap();
+        let mut german = Profile::of(&config, "German");
+        german.language = Some("de".into());
+        config.profiles.push(german);
+        assert_eq!(in_use(&config), ["Tidy"]);
+        config.language = Some("de".into());
+        assert_eq!(in_use(&config), ["German"]);
     }
 
     #[test]

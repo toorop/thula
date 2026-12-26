@@ -244,7 +244,15 @@ impl Page {
                 Some(saved) => saved,
                 None => return Task::none(),
             },
-            Message::Delete(profile) => profile.delete(),
+            Message::Delete(profile) => {
+                self.asked = None;
+                let done = profile.delete();
+                // Not left to `read`: another one may be exactly the same.
+                if done.is_ok() {
+                    self.place = Place::Profiles;
+                }
+                done
+            }
         };
         self.refused = saved.err().map(look::reason);
         self.read();

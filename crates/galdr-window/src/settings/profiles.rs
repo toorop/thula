@@ -33,9 +33,20 @@ impl Page {
         (!new.name.is_empty() && old.as_ref() != Some(&new)).then_some(new)
     }
 
+    /// Why this one cannot be saved.
+    fn clash(&self, new: &Profile) -> Option<String> {
+        match (&self.place, &self.settings) {
+            (Place::Profile { old, .. }, Ok(settings)) => new.clash(old.as_ref(), &settings.config),
+            _ => None,
+        }
+    }
+
     /// None if there is nothing to save. Once it is, the page has done its work.
     pub(super) fn save_profile(&mut self) -> Option<Result<(), Error>> {
         let new = self.to_save()?;
+        if self.clash(&new).is_some() {
+            return None;
+        }
         let saved = match &self.place {
             Place::Profile { old: Some(old), .. } => new.replace(old),
             _ => new.add(),
@@ -51,7 +62,9 @@ impl Page {
         let Place::Profile { old, .. } = &self.place else {
             return None;
         };
-        let save = self.to_save().map(|_| Message::Save);
+        let new = self.to_save();
+        let clash = new.as_ref().and_then(|new| self.clash(new));
+        let save = new.filter(|_| clash.is_none()).map(|_| Message::Save);
         let save = look::button("Save this profile", save);
         let buttons = match old {
             None => {
@@ -67,12 +80,24 @@ impl Page {
         };
         let asked = old.as_ref().filter(|_| self.asked == Some(Asked::Profile));
         let question = asked.map(|old| {
-            let words = format!("Delete the profile {}? Its engine stays.", old.name);
-            let yes = look::small_button("Delete it", Message::Delete(old.clone()), true);
-            let no = look::small_button("Keep it", Message::Ask(None), false);
-            look::card(column![look::say(words), row![yes, no].spacing(10)].spacing(10))
+            let button = look::small_button;
+            let (words, answers) = if old.in_use(&settings.config) {
+                let words = "You are using it now. Select another profile first.";
+                let go = button("Open Profiles", Message::Go(Place::Profiles), true);
+                let close = button("Close", Message::Ask(None), false);
+                (words.into(), row![go, close])
+            } else {
+                let words = format!("Delete the profile {}? Its engine stays.", old.name);
+                let yes = button("Delete it", Message::Delete(old.clone()), true);
+                let no = button("Keep it", Message::Ask(None), false);
+                (words, row![yes, no])
+            };
+            look::card(column![look::say(words), answers.spacing(10)].spacing(10))
         });
-        let bar = column![].push(question).push(buttons.spacing(10));
+        // Next to them: above, it would push the page away.
+        let clash = clash.map(|why| container(look::say(why)).width(Fill));
+        let buttons = buttons.push(clash).spacing(10).align_y(iced::Center);
+        let bar = column![].push(question).push(buttons);
         let bar = container(bar.spacing(12)).width(Fill);
         Some(bar.padding([14.0, look::MARGIN]).into())
     }
