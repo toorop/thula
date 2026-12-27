@@ -121,7 +121,7 @@ impl Window {
                 return task.map(Message::Vocabulary);
             }
             (Message::Read, Page::Home(page)) => page.read(),
-            (Message::Read, Page::Settings(page)) => page.read(),
+            (Message::Read, Page::Settings(page)) => return page.tick().map(Message::Settings),
             (Message::Read, Page::Vocabulary(page)) => page.read(),
             (Message::Home(message), Page::Home(page)) => {
                 return page.update(message).map(Message::Home);

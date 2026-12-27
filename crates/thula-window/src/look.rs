@@ -193,14 +193,41 @@ pub fn item<'a, Message: 'a>(
     note: Option<String>,
     actions: impl Into<Element<'a, Message>>,
 ) -> Element<'a, Message> {
-    let words = container(words(name, note)).width(Fill);
-    let line = row![words, actions.into()].spacing(10);
+    line_with(selected, words(name, note), actions)
+}
+
+/// The same, with something else than words.
+pub fn line_with<'a, Message: 'a>(
+    selected: bool,
+    content: impl Into<Element<'a, Message>>,
+    actions: impl Into<Element<'a, Message>>,
+) -> Element<'a, Message> {
+    let content = container(content).width(Fill);
+    let line = row![content, actions.into()].spacing(10);
     let line = container(line.align_y(iced::Center)).padding([7, 12]);
     line.style(move |_| container::Style {
         background: selected.then_some(FIELD.into()),
         ..Default::default()
     })
     .into()
+}
+
+/// How much of something is done, in full dots, and in words for who wants to know better.
+pub fn progress<'a, Message: 'a>(name: String, done: u64, size: u64) -> Element<'a, Message> {
+    const DOTS: u64 = 20;
+    let percent = (done * 100).checked_div(size).unwrap_or(0).min(100);
+    let dots = (0..DOTS).map(|i| {
+        let full = i * 100 < percent * DOTS;
+        let ink = if full { INK } else { INK.scale_alpha(0.16) };
+        let dot = container(widget::space()).width(8).height(8);
+        dot.style(move |_| container::Style::default().background(ink))
+            .into()
+    });
+    let dots = row(dots).spacing(3);
+    let dots = row![dots, say(format!("{percent}%"))].spacing(8);
+    column![text(name).size(15).font(BOLD), dots.align_y(iced::Center)]
+        .spacing(1)
+        .into()
 }
 
 /// A full heart, or only its outline.
@@ -491,7 +518,12 @@ pub fn question<'a, Message: 'a>(
 
 /// In place of the button that selects.
 pub fn selected<'a, Message: 'a>() -> Element<'a, Message> {
-    text("Selected").size(13).font(BOLD).into()
+    done("Selected")
+}
+
+/// In place of a button that has nothing left to do.
+pub fn done<'a, Message: 'a>(what: &'a str) -> Element<'a, Message> {
+    text(what).size(13).font(BOLD).into()
 }
 
 /// A few words in a panel.

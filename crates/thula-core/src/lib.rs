@@ -2,8 +2,10 @@
 //! Microphone, keys and pasting belong to the program using this crate.
 
 pub mod audio;
+pub mod catalog;
 pub mod choice;
 pub mod config;
+pub mod download;
 pub mod engine;
 pub mod folders;
 pub mod history;

@@ -9,13 +9,13 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use thula_core::engine::Gemini;
 use thula_core::keys::{self, Place as KeyPlace};
 use thula_core::openrouter::{self, Model};
-use thula_core::{Choice, Config, typed};
+use thula_core::{Choice, Config, catalog, download, languages, typed};
 
 pub fn title(engine: &Choice, config: &Config) -> String {
     match engine {
         Choice::Gemini => model_name(&config.gemini.model),
         Choice::OpenRouter => "OpenRouter".into(),
-        local => local.name(),
+        Choice::Local(file) => catalog::name(file).unwrap_or_else(|| engine.name()),
     }
 }
 
@@ -33,6 +33,14 @@ pub fn note(engine: &Choice) -> &'static str {
         Choice::Gemini => "Online: your voice is sent to Google",
         Choice::OpenRouter => "Online: many models with one account",
         Choice::Local(_) => "On this computer: your voice stays here",
+    }
+}
+
+/// As the systems count: 1 GB is 1000 MB.
+fn size(bytes: u64) -> String {
+    match (bytes + 500_000) / 1_000_000 {
+        mb @ 0..1000 => format!("{mb} MB"),
+        mb => format!("{:.1} GB", mb as f64 / 1000.0),
     }
 }
 
@@ -122,11 +130,10 @@ impl Page {
         if rows.is_empty() {
             rows.push(look::say("None yet. Add one to start dictating."));
         }
-        let mut page = vec![look::panel("Engines", rows)];
-        if self.keys.gemini.is_none() || self.keys.openrouter.is_none() {
-            page.push(look::button("Add an engine", Some(Message::Go(Place::Add))));
-        }
-        page
+        vec![
+            look::panel("Engines", rows),
+            look::button("Add an engine", Some(Message::Go(Place::Add))),
+        ]
     }
 
     /// Before an engine is removed: what goes with it.
@@ -202,7 +209,18 @@ impl Page {
             let ask = Message::Ask(Some(Asked::Engine(engine.clone())));
             buttons = buttons.push(look::quiet_button(name, Some(ask)));
         }
-        let about = column![look::say(note(engine)), look::say(place), look::say(users)];
+        let speaks = engine.model().map(|model| {
+            let codes = languages::sorted(&model.languages);
+            let names: Vec<&str> = codes.into_iter().map(languages::name).collect();
+            look::say(match names.as_slice() {
+                [one] => format!("Speaks {one}."),
+                all => format!("Speaks {} languages: {}.", all.len(), all.join(", ")),
+            })
+        });
+        let about = column![look::say(note(engine))]
+            .push(speaks)
+            .push(look::say(place))
+            .push(look::say(users));
         let about = about.spacing(6);
         let about = column![about, buttons].push(self.question(settings, engine));
         page.push(look::panel(
@@ -264,11 +282,18 @@ impl Page {
         page
     }
 
-    /// What is online and not there yet.
-    pub(super) fn add(&self) -> Element<'_, Message> {
+    pub(super) fn add(&self) -> Vec<Element<'_, Message>> {
         if self.connecting.is_some() {
-            return waiting();
+            return vec![waiting()];
         }
+        [Some(local()), self.online()]
+            .into_iter()
+            .flatten()
+            .collect()
+    }
+
+    /// Those that are not there yet.
+    fn online(&self) -> Option<Element<'_, Message>> {
         let openrouter = self.keys.openrouter.is_none().then(|| {
             let note = "Many models with one account. Opens your browser: no key to copy";
             look::entry(
@@ -283,8 +308,10 @@ impl Page {
             let go = Message::Go(Place::GeminiKey);
             look::entry(false, "Gemini".into(), Some(note.into()), go)
         });
-        let rows = openrouter.into_iter().chain(gemini);
-        look::panel("Online: your voice is sent to the service", rows)
+        let mut rows = openrouter.into_iter().chain(gemini).peekable();
+        rows.peek()?;
+        let title = "Online: your voice is sent to the service";
+        Some(look::panel(title, rows))
     }
 
     pub(super) fn gemini_key(&self) -> Element<'_, Message> {
@@ -325,6 +352,44 @@ impl Page {
         .push(said);
         look::panel("Gemini", [content.spacing(10).into()])
     }
+}
+
+/// The models to download. Those that are there already are shown too: the page would be
+/// empty for who has everything.
+fn local<'a>() -> Element<'a, Message> {
+    let mut running = false;
+    let rows = catalog::suggested().map(|(model, why)| {
+        let whole = model.file().size;
+        let get = |verb: &str| look::small_button(verb, Message::Download(model), false);
+        let name = model.name.clone();
+        let line = |note, action| look::item(false, name.clone(), Some(note), action);
+        match download::state(model) {
+            Some(download::State::Running(done)) => {
+                running = true;
+                let progress = look::progress(name, done, whole);
+                let cancel = Message::StopDownload(model);
+                look::line_with(false, progress, look::small_button("Cancel", cancel, false))
+            }
+            Some(download::State::Cancelled) => line(why.into(), look::done("Stopping…")),
+            _ if model.path().is_file() => line(why.into(), look::done("Added")),
+            Some(download::State::Failed(reason)) => line(reason, get("Try again")),
+            None => match download::left(model) {
+                0 => line(why.into(), get(&format!("Get {}", size(whole)))),
+                left => {
+                    let percent = (left * 100 / whole).min(100);
+                    line(format!("Stopped at {percent}%"), get("Resume"))
+                }
+            },
+        }
+    });
+    let mut rows: Vec<_> = rows.collect();
+    if running {
+        let about =
+            "It goes on while this window is open. Closed, it stops, and you can resume it later.";
+        let about = iced::widget::container(look::say(about));
+        rows.push(about.padding([8, 12]).into());
+    }
+    look::panel("On this computer: your voice stays here", rows)
 }
 
 fn waiting<'a>() -> Element<'a, Message> {

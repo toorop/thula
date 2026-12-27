@@ -99,6 +99,8 @@ pub struct OpenRouter {
 pub struct Local {
     /// A GGUF file that transcribe.cpp can read.
     pub model: PathBuf,
+    /// Where the models are downloaded from: Hugging Face, or a copy of it.
+    pub url: String,
 }
 
 impl Default for Config {
@@ -143,6 +145,7 @@ impl Default for Local {
     fn default() -> Self {
         Local {
             model: folders::models().join("cohere-transcribe-2.0-Q8_0.gguf"),
+            url: "https://huggingface.co".into(),
         }
     }
 }

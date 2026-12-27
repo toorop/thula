@@ -162,7 +162,13 @@ impl Page {
         }
 
         let used = profile.language.as_deref();
-        let rows = std::iter::once(AUTO).chain(languages::codes()).map(|code| {
+        let model = engine.as_ref().and_then(Choice::model);
+        let codes = match model {
+            Some(model) => languages::sorted(&model.languages),
+            None => languages::codes().collect(),
+        };
+        let auto = model.is_none_or(|model| model.detects()).then_some(AUTO);
+        let rows = auto.into_iter().chain(codes).map(|code| {
             let new = Profile {
                 language: Some(code.into()),
                 ..profile.clone()

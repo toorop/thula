@@ -1,6 +1,7 @@
 //! The engines one can choose from.
 //! The command line, the icon and the window all go through here.
 
+use crate::catalog::{self, Model};
 use crate::config::{Config, EngineKind};
 use crate::keys::{self, Place};
 use crate::settings::{self, Change};
@@ -55,6 +56,20 @@ impl Choice {
             Choice::OpenRouter => keys.openrouter == Some(Place::Keyring),
             Choice::Local(model) => model.starts_with(folders::models()),
         }
+    }
+
+    /// To do once it is there. The very first one is there to be used, and its language is
+    /// set in a profile.
+    pub fn added(&self) -> Result<()> {
+        if Choice::ready(&Config::load()?, &Keys::look())? != [self.clone()] {
+            return Ok(());
+        }
+        self.save()?;
+        let config = Config::load()?;
+        if config.profiles.is_empty() {
+            Profile::of(&config, "Default").add()?;
+        }
+        Ok(())
     }
 
     /// Deletes the file or forgets the key, with the profiles that need it. The one in use
@@ -122,6 +137,14 @@ impl Choice {
                 .unwrap_or_default()
                 .to_string_lossy()
                 .into(),
+        }
+    }
+
+    /// What the catalog knows of it, for a local one.
+    pub fn model(&self) -> Option<&'static Model> {
+        match self {
+            Choice::Local(file) => catalog::of(file),
+            _ => None,
         }
     }
 

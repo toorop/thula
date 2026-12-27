@@ -41,7 +41,7 @@ impl Profile {
         .with(&Choice::current(config), config)
     }
 
-    /// The same with another engine.
+    /// The same with another engine. Its language changes if that one does not know it.
     pub fn with(self, choice: &Choice, config: &Config) -> Profile {
         let (engine, model) = match choice {
             Choice::Gemini => (EngineKind::Gemini, None),
@@ -54,9 +54,17 @@ impl Profile {
                 (EngineKind::Local, Some(model))
             }
         };
+        let known = choice.model();
+        let language = self.language.as_ref().or(config.language.as_ref());
+        let language = language.map_or(AUTO, String::as_str);
+        let language = match known {
+            Some(model) if !model.takes(language) => Some(model.usual_language().into()),
+            _ => self.language,
+        };
         Profile {
             engine: Some(engine),
             model,
+            language,
             ..self
         }
     }
@@ -410,6 +418,24 @@ style = "clean"
         assert_eq!(in_use(&config), ["Tidy"]);
         config.language = Some("de".into());
         assert_eq!(in_use(&config), ["German"]);
+    }
+
+    #[test]
+    fn a_language_the_engine_does_not_know_is_not_kept() {
+        let mut config = Config::parse(SETTINGS).unwrap();
+        config.language = Some("ja".into());
+        let mine = Profile::of(&config, "Mine");
+        let with = |file: &str| mine.clone().with(&Choice::Local(file.into()), &config);
+        let language = |file: &str| with(file).language.unwrap();
+        assert_eq!(language("/a/mine.gguf"), "ja");
+        assert_eq!(language("/a/cohere-transcribe-2.0-Q8_0.gguf"), "ja");
+        assert_eq!(language("/a/parakeet-ultra-Q8_0.gguf"), AUTO);
+        assert_eq!(language("/a/whisper-tiny.en-Q8_0.gguf"), "en");
+        // This one does not find the language by itself.
+        config.language = None;
+        let auto = Profile::of(&config, "Mine");
+        let one = Choice::Local("/a/cohere-transcribe-03-2026-Q8_0.gguf".into());
+        assert_eq!(auto.with(&one, &config).language.unwrap(), "en");
     }
 
     #[test]

@@ -11,7 +11,7 @@ use iced::{Element, Task};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use thula_core::openrouter::Model;
-use thula_core::{Choice, Config, Keys, Logs, Profile, logs, typed};
+use thula_core::{Choice, Config, Keys, Logs, Profile, catalog, download, logs, typed};
 
 pub struct Page {
     place: Place,
@@ -53,7 +53,6 @@ pub enum Place {
     Summary,
     Engines,
     Engine(Choice),
-    /// What is online and has no key yet.
     Add,
     GeminiKey,
     Profiles,
@@ -131,6 +130,8 @@ pub enum Message {
     Tested(String, Result<(), String>),
     GeminiKey,
     Models(Result<Vec<Model>, String>),
+    Download(&'static catalog::Model),
+    StopDownload(&'static catalog::Model),
     // The profiles.
     Select(Profile),
     Edit(Profile),
@@ -154,7 +155,21 @@ impl Page {
             program,
         };
         page.look_for_keys();
+        // It arrived while another page was shown: too late to open its profile.
+        download::arrived();
         page
+    }
+
+    /// Done every second.
+    pub fn tick(&mut self) -> Task<Message> {
+        self.read();
+        match download::arrived() {
+            // Whoever is still here waits for it. The others are left where they are.
+            Some(engine) if self.place == Place::Add && self.connecting.is_none() => {
+                self.profile_with(engine)
+            }
+            _ => Task::none(),
+        }
     }
 
     /// To do after what may change a key.
@@ -279,6 +294,14 @@ impl Page {
                 }
                 return Task::none();
             }
+            Message::Download(model) => {
+                download::start(model, self.program.changed);
+                return Task::none();
+            }
+            Message::StopDownload(model) => {
+                download::cancel(model);
+                return Task::none();
+            }
             Message::Edit(profile) => {
                 self.asked = None;
                 if let Place::Profile { new, .. } = &mut self.place {
@@ -313,29 +336,19 @@ impl Page {
     /// A new engine can be used: what is next is a profile with it, to save or to leave.
     fn added(&mut self, engine: Choice) -> Task<Message> {
         self.look_for_keys();
-        let mut refused = None;
-        // The very first one is there to be used, and its language is set in a profile.
-        if self
-            .settings
-            .as_ref()
-            .is_ok_and(|s| s.engines == [engine.clone()])
-        {
-            let saved = engine.save().and_then(|()| {
-                let config = Config::load()?;
-                if config.profiles.is_empty() {
-                    Profile::of(&config, "Default").add()?;
-                }
-                Ok(())
-            });
-            self.read();
-            refused = saved.err().map(look::reason);
-        }
+        let refused = engine.added().err().map(look::reason);
+        self.read();
         // Even with the same settings: this key may replace one that is still in memory.
         (self.program.changed)();
         if refused.is_some() {
             self.refused = refused;
             return Task::none();
         }
+        self.profile_with(engine)
+    }
+
+    /// A profile that is ready to save, unless the engine already has one.
+    fn profile_with(&mut self, engine: Choice) -> Task<Message> {
         self.go(match &self.settings {
             Ok(settings) if settings.used_by(&engine).is_empty() => {
                 let config = &settings.config;
@@ -374,7 +387,7 @@ impl Page {
             Place::Summary => page.push(settings.summary()),
             Place::Engines => page.extend(self.engines(settings)),
             Place::Engine(engine) => page.extend(self.engine(settings, engine)),
-            Place::Add => page.push(self.add()),
+            Place::Add => page.extend(self.add()),
             Place::GeminiKey => page.push(self.gemini_key()),
             Place::Profiles => page.extend(settings.profiles()),
             Place::Profile { new, name, .. } => page.extend(self.profile(settings, new, name)),
