@@ -1,0 +1,14 @@
+[package]
+name = "thula"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+thula-core = { path = "../thula-core" }
+thula-window = { path = "../thula-window" }
+ksni = { version = "0.3.9", default-features = false, features = ["async-io", "blocking"] }
+libc = "0.2"
+serde_json = "1"
+wayland-client = "0.31"
+wayland-protocols = { version = "0.32", features = ["client", "staging"] }

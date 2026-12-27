@@ -1,0 +1,162 @@
+//! What depends on Omarchy: the bar, the focused window, pasting, notifications.
+
+use crate::paths;
+use anyhow::{Context, Result, bail};
+use serde_json::Value;
+use std::process::{Command, Stdio};
+
+#[derive(Clone, Copy)]
+pub enum Phase {
+    Idle,
+    Recording,
+    Processing,
+}
+
+/// Tells the bar plugin, through one line: PHASE SCREEN X Y WIDTH HEIGHT. The last
+/// five are the window dictated into; without `window`, the previous one is kept.
+pub fn show(phase: Phase, window: Option<&str>) -> Result<()> {
+    let path = paths::state_dir()?.join("state");
+    let word = match phase {
+        Phase::Idle => "idle",
+        Phase::Recording => "recording",
+        Phase::Processing => "processing",
+    };
+    let old = std::fs::read_to_string(&path).unwrap_or_default();
+    let window = window
+        .or_else(|| old.trim().split_once(' ').map(|(_, window)| window))
+        .unwrap_or_default();
+    let new = path.with_extension(std::process::id().to_string());
+    std::fs::write(&new, format!("{word} {window}\n"))?;
+    std::fs::rename(&new, &path).context("cannot write the state file")
+}
+
+/// The focused window: its identifier, empty if there is none, and its place for
+/// `show`.
+pub fn focused_window() -> Option<(String, String)> {
+    let out = Command::new("hyprctl")
+        .args(["-j", "--batch", "activewindow ; monitors"])
+        .output()
+        .ok()?;
+    let mut answers = serde_json::Deserializer::from_slice(&out.stdout).into_iter::<Value>();
+    let window = answers.next()?.ok()?;
+    let screens = answers.next()?.ok()?;
+    Some((address(&window), place(&window, screens.as_array()?)?))
+}
+
+/// The identifier of the focused window, empty if there is none.
+pub fn focused_address() -> String {
+    Command::new("hyprctl")
+        .args(["-j", "activewindow"])
+        .output()
+        .ok()
+        .and_then(|out| serde_json::from_slice(&out.stdout).ok())
+        .map(|window| address(&window))
+        .unwrap_or_default()
+}
+
+fn address(window: &Value) -> String {
+    window["address"].as_str().unwrap_or_default().into()
+}
+
+/// The window relative to its screen, or the whole screen if there is none:
+/// "SCREEN X Y WIDTH HEIGHT".
+fn place(window: &Value, screens: &[Value]) -> Option<String> {
+    let int = |v: &Value| v.as_i64();
+    if let Some(at) = window["at"].as_array()
+        && let Some(screen) = screens.iter().find(|s| s["id"] == window["monitor"])
+    {
+        let x = int(at.first()?)? - int(&screen["x"])?;
+        let y = int(at.get(1)?)? - int(&screen["y"])?;
+        let (width, height) = (int(&window["size"][0])?, int(&window["size"][1])?);
+        return Some(format!(
+            "{} {x} {y} {width} {height}",
+            screen["name"].as_str()?
+        ));
+    }
+    let screen = screens.iter().find(|s| s["focused"] == true)?;
+    let scale = screen["scale"].as_f64()?;
+    let side = |name: &str| Some((screen[name].as_f64()? / scale).floor() as i64);
+    Some(format!(
+        "{} 0 0 {} {}",
+        screen["name"].as_str()?,
+        side("width")?,
+        side("height")?
+    ))
+}
+
+/// Omarchy puts a title bar on every floating window, even one that asks for none.
+/// To call before the window opens. Without Omarchy, there is nothing to take away.
+pub fn no_title_bar(id: &str) {
+    let rule = format!(
+        "if hl.plugin.hyprbars then hl.window_rule({{ name = \"{id}-no-bar\", \
+         match = {{ class = \"^{id}$\" }}, [\"hyprbars:no_bar\"] = \"csd\" }}) end"
+    );
+    let _ = Command::new("hyprctl")
+        .args(["eval", &rule])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status();
+}
+
+/// Brings a window of Thula to the front.
+pub fn focus(id: &str) -> Result<()> {
+    let window = format!("hl.dsp.focus({{ window = \"class:^{id}$\" }})");
+    Command::new("hyprctl")
+        .args(["dispatch", &window])
+        .stdout(Stdio::null())
+        .status()
+        .context("cannot run hyprctl")?;
+    Ok(())
+}
+
+/// Presses the paste keys in the focused window: Omarchy knows that terminals do not
+/// use the same ones.
+pub fn press_paste() -> Result<()> {
+    let done = Command::new("hyprctl")
+        .args(["dispatch", "o.universal_paste"])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .status()
+        .context("cannot run hyprctl")?;
+    if !done.success() {
+        bail!("hyprctl could not press the paste keys");
+    }
+    Ok(())
+}
+
+pub fn notify(title: &str, text: &str) {
+    let _ = Command::new("omarchy-notification-send")
+        .args([title, text])
+        .stdout(Stdio::null())
+        .status();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn screens() -> Vec<Value> {
+        vec![
+            json!({"id": 0, "name": "DP-3", "x": 0, "y": 0, "width": 3840, "height": 2160,
+                "scale": 1.5, "focused": true}),
+            json!({"id": 1, "name": "HDMI-A-1", "x": 2560, "y": 100, "width": 1920,
+                "height": 1080, "scale": 1.0, "focused": false}),
+        ]
+    }
+
+    #[test]
+    fn window_relative_to_its_screen() {
+        let window = json!({"monitor": 1, "at": [2570, 140], "size": [800, 600]});
+        assert_eq!(
+            place(&window, &screens()).unwrap(),
+            "HDMI-A-1 10 40 800 600"
+        );
+    }
+
+    #[test]
+    fn whole_screen_without_a_window() {
+        assert_eq!(place(&json!({}), &screens()).unwrap(), "DP-3 0 0 2560 1440");
+    }
+}

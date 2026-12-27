@@ -1,0 +1,11 @@
+#!/bin/bash
+
+# omarchy:summary=Record dictation using Thula
+# omarchy:args=<start|stop|toggle>
+# Runs the program named at the end of its own name: a copy called
+# omarchy-dictation-thula-dev dictates with thula-dev.
+
+case "${1:-}" in
+  start | stop | toggle) exec "${0##*/omarchy-dictation-}" "$1" ;;
+  *) echo "Usage: omarchy dictation thula <start|stop|toggle>" >&2; exit 1 ;;
+esac

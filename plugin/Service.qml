@@ -9,14 +9,14 @@ import qs.Commons
 // Wave.qml draws it.
 //
 // The wave is proof of recording, not decoration: it follows the microphone
-// linked to Galdr's own recorder. A flat line = it records but hears nothing.
+// linked to Thula's own recorder. A flat line = it records but hears nothing.
 // A cross = nothing is being recorded.
 Item {
   id: root
 
   readonly property string stateHome: Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")
 
-  // PHASE SCREEN X Y WIDTH HEIGHT, written by bin/galdr.
+  // PHASE SCREEN X Y WIDTH HEIGHT, written by bin/thula.
   readonly property var fields: String(stateFile.text || "").trim().split(" ")
   readonly property string phase: fields[0]
   readonly property bool recording: phase === "recording"
@@ -27,8 +27,8 @@ Item {
     return null
   }
 
-  WatchedFile { id: stateFile; path: root.stateHome + "/galdr/state" }
-  Component.onCompleted: Quickshell.execDetached(["galdr", "_settle"])
+  WatchedFile { id: stateFile; path: root.stateHome + "/thula/state" }
+  Component.onCompleted: Quickshell.execDetached(["thula", "_settle"])
 
   // ---------------------------------------------------------------- microphone
 
@@ -38,7 +38,7 @@ Item {
     for (var i = 0; i < groups.length; i++) {
       var source = groups[i].source
       var stream = groups[i].target
-      if (source && source.audio && stream && stream.name === "galdr-recorder") return source
+      if (source && source.audio && stream && stream.name === "thula-recorder") return source
     }
     return null
   }
@@ -103,7 +103,7 @@ Item {
     implicitHeight: Math.ceil(wave.implicitHeight)
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.namespace: "galdr-wave"
+    WlrLayershell.namespace: "thula-wave"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     mask: Region {}   // clicks go through to the window below
 

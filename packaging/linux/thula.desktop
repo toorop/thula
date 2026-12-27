@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Thula
+GenericName=Dictation
+Comment=Speak, and the text is written where you type
+Exec=thula window
+Icon=thula
+Terminal=false
+Categories=Utility;Accessibility;
+Keywords=voice;speech;transcription;microphone;
+StartupWMClass=thula

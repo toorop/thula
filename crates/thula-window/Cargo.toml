@@ -1,0 +1,14 @@
+[package]
+name = "thula-window"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+thula-core = { path = "../thula-core", default-features = false }
+
+# Drawn by the processor: a page of settings does not need the graphics card, which
+# the local model uses.
+[dependencies.iced]
+version = "0.14"
+default-features = false
+features = ["tiny-skia", "crisp", "web-colors", "smol", "advanced", "x11", "wayland"]

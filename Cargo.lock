@@ -1185,49 +1185,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "galdr"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "galdr-core",
- "galdr-window",
- "ksni",
- "libc",
- "serde_json",
- "wayland-client",
- "wayland-protocols",
-]
-
-[[package]]
-name = "galdr-core"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "base64",
- "form_urlencoded",
- "getrandom 0.4.4",
- "jiff",
- "keyring",
- "open",
- "regex",
- "serde",
- "serde_json",
- "sha2",
- "toml",
- "toml_edit",
- "transcribe-cpp",
- "ureq",
-]
-
-[[package]]
-name = "galdr-window"
-version = "0.1.0"
-dependencies = [
- "galdr-core",
- "iced",
-]
-
-[[package]]
 name = "gethostname"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3381,6 +3338,49 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.10",
+]
+
+[[package]]
+name = "thula"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "ksni",
+ "libc",
+ "serde_json",
+ "thula-core",
+ "thula-window",
+ "wayland-client",
+ "wayland-protocols",
+]
+
+[[package]]
+name = "thula-core"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "base64",
+ "form_urlencoded",
+ "getrandom 0.4.4",
+ "jiff",
+ "keyring",
+ "open",
+ "regex",
+ "serde",
+ "serde_json",
+ "sha2",
+ "toml",
+ "toml_edit",
+ "transcribe-cpp",
+ "ureq",
+]
+
+[[package]]
+name = "thula-window"
+version = "0.1.0"
+dependencies = [
+ "iced",
+ "thula-core",
 ]
 
 [[package]]
