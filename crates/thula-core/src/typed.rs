@@ -53,7 +53,7 @@ pub fn same(one: &str, other: &str) -> bool {
     plain(one) == plain(other)
 }
 
-/// A key has no space: those come with the paste.
+/// A key has no space, nor has an address or the name of a model: those come with the paste.
 pub fn key(text: &str) -> String {
     let key = line(text, usize::MAX).replace(' ', "");
     key.chars().take(LONG).collect()

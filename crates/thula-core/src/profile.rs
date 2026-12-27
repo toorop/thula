@@ -18,8 +18,10 @@ use toml_edit::{DocumentMut, Table};
 pub struct Profile {
     pub name: String,
     pub engine: Option<EngineKind>,
-    /// The name of the model for OpenRouter, the file for a local one.
+    /// The name of the model for OpenRouter or a service, the file for a local one.
     pub model: Option<String>,
+    /// Its name, for the engine "service".
+    pub service: Option<String>,
     pub style: Option<Style>,
     /// ISO code, or "auto".
     pub language: Option<String>,
@@ -37,17 +39,25 @@ impl Profile {
             style: Some(config.style),
             engine: None,
             model: None,
+            service: None,
         }
         .with(&Choice::current(config), config)
     }
 
     /// The same with another engine. Its language changes if that one does not know it.
     pub fn with(self, choice: &Choice, config: &Config) -> Profile {
+        let mut service = None;
         let (engine, model) = match choice {
             Choice::Gemini => (EngineKind::Gemini, None),
             Choice::OpenRouter => {
                 let model = config.openrouter.model.clone();
                 (EngineKind::OpenRouter, Some(model))
+            }
+            Choice::Service(name) => {
+                service = Some(name.clone());
+                let service = config.service_named(name).ok();
+                let model = service.map(|service| service.model.clone());
+                (EngineKind::Service, model)
             }
             Choice::Local(model) => {
                 let model = model.to_string_lossy().into();
@@ -64,6 +74,7 @@ impl Profile {
         Profile {
             engine: Some(engine),
             model,
+            service,
             language,
             ..self
         }
@@ -74,6 +85,10 @@ impl Profile {
         Some(match self.engine? {
             EngineKind::Gemini => Choice::Gemini,
             EngineKind::OpenRouter => Choice::OpenRouter,
+            EngineKind::Service => {
+                let name = self.service.as_ref().unwrap_or(&config.service);
+                Choice::Service(name.clone())
+            }
             EngineKind::Local => {
                 let model = self.model.as_ref().map(PathBuf::from);
                 Choice::Local(model.unwrap_or_else(|| config.local.model.clone()))
@@ -87,6 +102,7 @@ impl Profile {
             let Profile {
                 engine,
                 model,
+                service,
                 style,
                 language,
                 ..
@@ -94,6 +110,7 @@ impl Profile {
             let said = [
                 engine.is_some(),
                 model.is_some(),
+                service.is_some(),
                 style.is_some(),
                 language.is_some(),
             ];
@@ -137,20 +154,26 @@ impl Profile {
     fn does(&self, config: &Config) -> (Choice, Option<String>, String, Option<Style>) {
         let choice = self.choice(config);
         let choice = choice.unwrap_or_else(|| Choice::current(config));
-        let model = (choice == Choice::OpenRouter).then(|| {
+        let model = match &choice {
+            Choice::OpenRouter => Some(&config.openrouter.model),
+            Choice::Service(name) => config.service_named(name).ok().map(|one| &one.model),
+            _ => None,
+        };
+        let model = model.map(|usual| {
             let model = self.model.as_ref().filter(|_| self.engine.is_some());
-            model.unwrap_or(&config.openrouter.model).clone()
+            model.unwrap_or(usual).clone()
         });
         let language = self.language.as_ref().or(config.language.as_ref());
         let language = language.map_or(AUTO, String::as_str).to_string();
         let style = self.style.unwrap_or(config.style);
-        let style = choice.has_style().then_some(style);
+        let style = choice.has_style(config).then_some(style);
         (choice, model, language, style)
     }
 
     fn matches(&self, config: &Config) -> bool {
         let same_model = self.model.as_ref().is_none_or(|model| match config.engine {
             EngineKind::Gemini => true,
+            EngineKind::Service => config.service().is_ok_and(|one| one.model == *model),
             EngineKind::OpenRouter => *model == config.openrouter.model,
             EngineKind::Local => Path::new(model) == config.local.model,
         });
@@ -158,6 +181,7 @@ impl Profile {
         self.engine.is_none_or(|engine| engine == config.engine)
             && self.style.is_none_or(|style| style == config.style)
             && self.language.as_ref().is_none_or(|l| l == language)
+            && self.service.as_ref().is_none_or(|s| *s == config.service)
             && same_model
     }
 
@@ -259,7 +283,9 @@ impl Profile {
 
     fn write(&self, table: &mut Table) -> Result<()> {
         let model = match (&self.model, self.engine) {
-            (Some(model), Some(EngineKind::OpenRouter)) => Some(model.clone()),
+            (Some(model), Some(EngineKind::OpenRouter | EngineKind::Service)) => {
+                Some(model.clone())
+            }
             (Some(model), _) => Some(settings::short(Path::new(model))?),
             (None, _) => None,
         };
@@ -267,6 +293,7 @@ impl Profile {
             ("name", Some(self.name.as_str())),
             ("engine", self.engine.map(EngineKind::word)),
             ("model", model.as_deref()),
+            ("service", self.service.as_deref()),
             ("language", self.language.as_deref()),
             ("style", self.style.map(Style::word)),
         ];
@@ -281,14 +308,18 @@ impl Profile {
 
     pub(crate) fn change(&self) -> Change {
         let model = self.model.clone();
-        let (openrouter_model, model) = match self.engine {
-            Some(EngineKind::OpenRouter) => (model, None),
-            _ => (None, model.map(PathBuf::from)),
-        };
+        let (mut openrouter_model, mut service_model, mut file) = (None, None, None);
+        match self.engine {
+            Some(EngineKind::OpenRouter) => openrouter_model = model,
+            Some(EngineKind::Service) => service_model = model,
+            _ => file = model.map(PathBuf::from),
+        }
         Change {
             engine: self.engine.map(EngineKind::word),
-            model,
+            model: file,
             openrouter_model,
+            service_model,
+            service: self.service.clone(),
             style: self.style.map(Style::word),
             language: self.language.clone(),
             ..Default::default()
@@ -296,8 +327,10 @@ impl Profile {
     }
 
     pub(crate) fn expand_home(&mut self) {
-        if self.engine != Some(EngineKind::OpenRouter)
-            && let Some(model) = &mut self.model
+        if !matches!(
+            self.engine,
+            Some(EngineKind::OpenRouter | EngineKind::Service)
+        ) && let Some(model) = &mut self.model
         {
             *model = expand_home(Path::new(model)).to_string_lossy().into();
         }
@@ -482,6 +515,38 @@ style = "clean"
         let auto = Profile::of(&config, "Mine");
         let one = Choice::Local("/a/cohere-transcribe-03-2026-Q8_0.gguf".into());
         assert_eq!(auto.with(&one, &config).language.unwrap(), "en");
+    }
+
+    #[test]
+    fn a_service_of_its_own() {
+        let one = |name: &str| {
+            format!("[[services]]\nname = \"{name}\"\nurl = \"http://a\"\nmodel = \"b\"\n")
+        };
+        let settings = SETTINGS.to_string() + &one("Groq") + &one("Home");
+        let config = Config::parse(&settings).unwrap();
+        let mine = Profile::of(&config, "Mine").with(&Choice::Service("Groq".into()), &config);
+        assert_eq!(
+            (mine.model.as_deref(), mine.service.as_deref()),
+            (Some("b"), Some("Groq"))
+        );
+        let used = Config::parse(&mine.change().write(&settings).unwrap()).unwrap();
+        assert_eq!(used.service().unwrap().name, "Groq");
+        assert!(mine.matches(&used));
+        // Another of its models: only this service changes.
+        let turbo = Profile {
+            model: Some("turbo".into()),
+            ..mine.clone()
+        };
+        assert!(!turbo.matches(&used) && turbo.does(&used) != mine.does(&used));
+        let changed = Config::parse(&turbo.change().write(&settings).unwrap()).unwrap();
+        assert!(turbo.matches(&changed));
+        let models: Vec<&str> = changed.services.iter().map(|s| s.model.as_str()).collect();
+        assert_eq!(models, ["turbo", "b"]);
+        let other = mine.clone().with(&Choice::Service("Home".into()), &used);
+        assert!(!other.matches(&used));
+        // Back to a local model: nothing of the service stays.
+        let local = mine.with(&Choice::Local("/a/b.gguf".into()), &used);
+        assert_eq!(local.service, None);
     }
 
     #[test]

@@ -16,6 +16,10 @@ pub(crate) struct Change {
     /// The file of the local model.
     pub model: Option<PathBuf>,
     pub openrouter_model: Option<String>,
+    /// The name of the service.
+    pub service: Option<String>,
+    /// The one of its models to use.
+    pub service_model: Option<String>,
     pub style: Option<&'static str>,
     pub language: Option<String>,
     pub autostart: Option<bool>,
@@ -31,7 +35,7 @@ impl Change {
     }
 
     fn asks_engine(&self) -> bool {
-        self.engine.is_some() || self.model.is_some()
+        self.engine.is_some() || self.model.is_some() || self.service.is_some()
     }
 
     #[cfg(test)]
@@ -45,6 +49,17 @@ impl Change {
     pub fn apply(&self, settings: &mut DocumentMut) -> Result<bool> {
         if let Some(engine) = self.engine {
             set(settings.as_table_mut(), "engine", engine);
+        }
+        if let Some(service) = &self.service {
+            set(settings.as_table_mut(), "service", service);
+            if let Some(model) = &self.service_model {
+                let named =
+                    |table: &&mut Table| table.get("name").and_then(Item::as_str) == Some(service);
+                // One that is gone is told by `edit`.
+                if let Some(table) = tables(settings, "services")?.iter_mut().find(named) {
+                    set(table, "model", model);
+                }
+            }
         }
         if let Some(style) = self.style {
             set(settings.as_table_mut(), "style", style);
@@ -87,6 +102,7 @@ pub(crate) fn edit(change: impl FnOnce(&mut DocumentMut) -> Result<bool>) -> Res
         _ if !asks_engine => {}
         EngineKind::Gemini => drop(keys::get(keys::GEMINI)?),
         EngineKind::OpenRouter => drop(keys::get(keys::OPENROUTER)?),
+        EngineKind::Service => drop(config.service()?.find_key()?),
         EngineKind::Local if config.local.model.is_file() => {}
         EngineKind::Local => bail!("no local model at {}", config.local.model.display()),
     }
@@ -103,10 +119,14 @@ pub(crate) fn short(path: &Path) -> Result<String> {
 
 /// The `[[profiles]]`, in the order of the file.
 pub(crate) fn profiles(file: &mut DocumentMut) -> Result<&mut ArrayOfTables> {
-    file.entry("profiles")
+    tables(file, "profiles")
+}
+
+pub(crate) fn tables<'a>(file: &'a mut DocumentMut, name: &str) -> Result<&'a mut ArrayOfTables> {
+    file.entry(name)
         .or_insert_with(|| Item::ArrayOfTables(ArrayOfTables::new()))
         .as_array_of_tables_mut()
-        .context("the profiles are not written as [[profiles]]")
+        .with_context(|| format!("the {name} are not written as [[{name}]]"))
 }
 
 pub(crate) fn table<'a>(file: &'a mut DocumentMut, name: &str) -> Result<&'a mut dyn TableLike> {

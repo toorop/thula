@@ -1,0 +1,76 @@
+---
+title: Dictating
+description: The key, the wave, long dictations, and what happens to your voice when something fails.
+---
+
+## The key
+
+On Omarchy, dictation has its keys already, and Thula answers to them:
+
+| Key | How |
+|---|---|
+| **Right Alt** | Hold it, talk, let go |
+| **Alt + Space** | Once to start, once to stop |
+
+If your keyboard uses right Alt to write characters such as `@` or `€`, it starts to record only when it is held alone for a moment.
+
+To use another key, or a button of your mouse, bind it to these commands in the settings of Hyprland:
+
+```bash
+omarchy-dictation start    # when the key goes down
+omarchy-dictation stop     # when it goes up
+omarchy-dictation toggle   # or one key for both
+```
+
+Thula records at once, even if its model is still loading. A tap shorter than 0.3 seconds is ignored.
+
+## The wave
+
+At the bottom of the window you dictate into, a small picture tells where things are:
+
+| You see | It means |
+|---|---|
+| **Bars that move** | Thula hears you. They follow your voice, not a drawing |
+| **Flat bars** | It records, but the microphone hears nothing |
+| **A cross** | Nothing is being recorded |
+| **Three marks** | The text is on its way |
+
+## The microphone
+
+Thula uses the **default microphone** of your system. To change it, choose another one in the sound settings of your computer.
+
+It is only open while you dictate.
+
+## Talk normally
+
+No need to speak up, nor to separate the words. A few habits help:
+
+- **Say whole sentences.** The engine uses the context: a rare word is better understood in the middle of a sentence.
+- **Pause where you want.** Silence does not end a dictation.
+- **Add your names and terms** to the [vocabulary](/docs/vocabulary/).
+
+Punctuation comes by itself. Saying it, "comma" or "full stop", works with [Gemini](/docs/engines/gemini/). Most local models write the words instead.
+
+After a sentence that ends with `.`, `!`, `?` or `…`, Thula adds a space, so that the next dictation follows.
+
+## Several in a row
+
+You can start the next dictation while the last text is still on its way. They are written in the order you said them.
+
+## Long dictations
+
+A dictation lasts **10 minutes** at most, in case a key was forgotten. The microphone then closes and a notification says so. **Nothing is lost**: the text comes when you end the dictation.
+
+The limit is `max_minutes` in the [settings file](/docs/settings-file/).
+
+## If something fails
+
+No connection, no credit left, a key that has expired, a server that is down: a notification says what happened, and **the recording is kept**. Its place is in the notification.
+
+Once the problem is solved, get its text with:
+
+```bash
+thula file ~/.local/state/thula/failed/1798381603003.wav
+```
+
+Add the name of an engine to use another one: `thula file recording.wav Groq`. The recordings that failed stay there until you delete them.

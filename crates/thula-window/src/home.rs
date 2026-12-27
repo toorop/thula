@@ -116,7 +116,8 @@ fn profiles(config: &Config) -> Option<Element<'_, Message>> {
         let (used, name) = (profile.in_use(config), profile.name.clone());
         let click = Message::Profile(profile.clone());
         let engine = profile.choice(config);
-        match engine.unwrap_or_else(|| Choice::current(config)).service() {
+        let engine = engine.unwrap_or_else(|| Choice::current(config));
+        match engine.service(config) {
             Some(service) => look::online_choice(used, name, service, click),
             None => look::choice(used, name, None, click),
         }

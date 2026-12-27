@@ -1,5 +1,5 @@
 use super::Engine;
-use crate::{Audio, Config, keys};
+use crate::{Audio, Config, Service, keys, logs};
 use anyhow::{Result, bail};
 use std::time::Duration;
 
@@ -7,9 +7,10 @@ use std::time::Duration;
 pub struct OpenAi {
     agent: ureq::Agent,
     /// For the messages.
-    service: &'static str,
+    service: String,
     url: String,
     model: String,
+    /// Empty for a server that asks for none.
     key: String,
     language: Option<String>,
     /// How many words of the vocabulary it takes. A model that takes none refuses all.
@@ -27,13 +28,28 @@ impl OpenAi {
         let max = &about["output_modalities"][0]["supported_parameters"]["keyterms"]["max_items"];
         Ok(OpenAi {
             agent: super::agent(),
-            service: "OpenRouter",
+            service: "OpenRouter".into(),
             url: url.clone(),
             model: model.clone(),
             key,
             language: config.language.clone(),
             max_words: max.as_u64().unwrap_or(0) as usize,
         })
+    }
+
+    /// Nothing says whether it takes words, or under which name: they are left out, and
+    /// still corrected afterwards.
+    pub fn of_service(service: &Service, key: String, config: &Config) -> OpenAi {
+        logs::hide(&key);
+        OpenAi {
+            agent: super::agent(),
+            service: service.name.clone(),
+            url: service.url.clone(),
+            model: service.model.clone(),
+            key,
+            language: config.language.clone(),
+            max_words: 0,
+        }
     }
 }
 
@@ -52,19 +68,21 @@ impl Engine for OpenAi {
         );
         let edge = "thula-7d1f0c52b9e84a36";
         let body = form(edge, &fields, &audio.to_ogg()?);
-        let reply = self
+        let request = self
             .agent
             .post(format!("{}/audio/transcriptions", self.url))
             .config()
             .timeout_global(Some(Duration::from_secs_f32(25.0 + audio.seconds() / 10.0)))
             .build()
-            .header("Authorization", format!("Bearer {}", self.key))
             .header(
                 "Content-Type",
                 format!("multipart/form-data; boundary={edge}"),
-            )
-            .send(&body[..]);
-        let reply = super::read(self.service, reply)?;
+            );
+        let request = match self.key.as_str() {
+            "" => request,
+            key => request.header("Authorization", format!("Bearer {key}")),
+        };
+        let reply = super::read(&self.service, request.send(&body[..]))?;
         match reply["text"].as_str() {
             Some(text) => Ok(text.trim().into()),
             None => bail!("{}: an answer without text", self.service),

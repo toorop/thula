@@ -30,8 +30,8 @@ const USAGE: &str = "Usage:
                                     in use
   thula profile NAME                use another one, by its name or its number
   thula connect                     get a key from OpenRouter, in the browser
-  thula file AUDIO [gemini|openrouter|local]
-                                    print the transcript of a file
+  thula file AUDIO [ENGINE]         print the transcript of a file, through the engine
+                                    in use or another one: its name, or local
   thula compare [AUDIO]             same recording through every engine; without AUDIO, records until Enter
   thula vocab                       the words Thula knows
   thula vocab add WORD [HEARD...]   add a word, and what is heard instead of it
@@ -69,9 +69,7 @@ fn run() -> i32 {
         ["paste", window] => clipboard::run(Some(window)),
         ["copy"] => clipboard::run(None),
         ["file", audio] => file(audio, None),
-        ["file", audio, "gemini"] => file(audio, Some(EngineKind::Gemini)),
-        ["file", audio, "openrouter"] => file(audio, Some(EngineKind::OpenRouter)),
-        ["file", audio, "local"] => file(audio, Some(EngineKind::Local)),
+        ["file", audio, name] => file(audio, Some(name)),
         ["compare"] => compare(None),
         ["compare", audio] => compare(Some(audio)),
         ["vocab"] => vocabulary(),
@@ -136,13 +134,18 @@ fn engines() -> Result<()> {
 }
 
 fn choose(name: &str) -> Result<()> {
-    let choices = Choice::all(&Config::load()?)?;
-    let choice = pick(&choices, name, Choice::name)
-        .with_context(|| format!("no engine {name}, see the list with: thula engine"))?;
+    let choice = named(name, &Config::load()?)?;
     choice.save()?;
     daemon::send("refresh")?;
     println!("{}", choice.name());
     Ok(())
+}
+
+fn named(name: &str, config: &Config) -> Result<Choice> {
+    let choices = Choice::all(config)?;
+    let choice = pick(&choices, name, Choice::name);
+    let choice = choice.cloned();
+    choice.with_context(|| format!("no engine {name}, see the list with: thula engine"))
 }
 
 fn connect() -> Result<()> {
@@ -182,11 +185,17 @@ fn pick<'a, T>(list: &'a [T], wanted: &str, name: impl Fn(&T) -> String) -> Opti
         .or_else(|| list.get(wanted.parse::<usize>().ok()?.checked_sub(1)?))
 }
 
-fn file(audio: &str, kind: Option<EngineKind>) -> Result<()> {
-    let config = Config::load()?;
+fn file(audio: &str, name: Option<&str>) -> Result<()> {
+    let mut config = Config::load()?;
+    match name {
+        None => {}
+        // The model of the settings, whichever it is.
+        Some("local") => config.engine = EngineKind::Local,
+        Some(name) => named(name, &config)?.apply(&mut config),
+    }
     let vocabulary = Vocabulary::load()?;
     let audio = Audio::from_file(Path::new(audio))?;
-    let mut engine = engine::open(kind.unwrap_or(config.engine), &config)?;
+    let mut engine = engine::open(config.engine, &config)?;
     let text = engine.transcribe(&audio, &vocabulary.words)?;
     println!("{}", vocabulary.corrector().apply(&text));
     Ok(())

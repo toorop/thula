@@ -4,11 +4,13 @@
 mod engines;
 mod local;
 mod profiles;
+mod service;
 
 use crate::{Program, look};
 use iced::futures::channel::oneshot;
 use iced::widget::{column, container, operation, row};
 use iced::{Element, Task};
+use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use thula_core::openrouter::Model;
@@ -22,8 +24,8 @@ pub struct Page {
     keys: Keys,
     /// The browser is open. Set it to true to stop waiting.
     connecting: Option<Arc<AtomicBool>>,
-    /// Those of OpenRouter, once they have been asked for.
-    models: Vec<Model>,
+    /// Those of the online engines, by the name of the engine, once they have been asked for.
+    models: HashMap<String, Vec<Model>>,
     /// The language that the local models must know. None for any.
     speaks: Option<&'static str>,
     /// Only those that run well here.
@@ -62,6 +64,8 @@ pub enum Place {
     /// All the local ones.
     Models,
     GeminiKey,
+    /// Any other service, as far as it is typed.
+    Service(service::Draft),
     Profiles,
     /// What is chosen is written when it is saved, not before.
     Profile {
@@ -135,7 +139,14 @@ pub enum Message {
     /// The key it was about, and why it failed.
     Tested(String, Result<(), String>),
     GeminiKey,
-    Models(Result<Vec<Model>, String>),
+    /// Something of it has been typed or chosen.
+    Service(service::Draft),
+    TestService,
+    /// What it was about, and the same with the model that was found, or why it failed.
+    ServiceTested(service::Draft, Result<service::Draft, String>),
+    AddService,
+    /// Whose they are.
+    Models(Choice, Result<Vec<Model>, String>),
     Download(&'static catalog::Model),
     StopDownload(&'static catalog::Model),
     Speaks(Option<&'static str>),
@@ -157,7 +168,7 @@ impl Page {
             refused: None,
             keys: Keys::default(),
             connecting: None,
-            models: vec![],
+            models: HashMap::new(),
             speaks: None,
             fitting: true,
             typed: String::new(),
@@ -223,6 +234,7 @@ impl Page {
         self.test = Test::NotYet;
         self.place = place;
         self.refused = None;
+        self.models.retain(|_, models| !models.is_empty());
         self.asked = None;
         self.open = None;
         if let (Place::Models, Ok(settings)) = (&self.place, &self.settings) {
@@ -314,9 +326,43 @@ impl Page {
                 }
                 return Task::none();
             }
-            Message::Models(models) => {
+            Message::Service(draft) => {
+                if let Place::Service(old) = &mut self.place
+                    && *old != draft
+                {
+                    *old = draft;
+                    self.test = Test::NotYet;
+                }
+                return Task::none();
+            }
+            Message::TestService => return self.test_service(),
+            Message::ServiceTested(tested, done) => {
+                let same = matches!(&self.place, Place::Service(draft) if *draft == tested);
+                if same && matches!(self.test, Test::Running) {
+                    self.test = Test::Done(done.map(|ready| self.place = Place::Service(ready)));
+                }
+                return Task::none();
+            }
+            Message::AddService => {
+                let Place::Service(draft) = &self.place else {
+                    return Task::none();
+                };
+                if !matches!(self.test, Test::Done(Ok(()))) {
+                    return Task::none();
+                }
+                match draft.add() {
+                    Ok(name) => return self.added(Choice::Service(name)),
+                    Err(why) => self.refused = Some(look::reason(why)),
+                }
+                return look::to_the_start();
+            }
+            Message::Models(engine, models) => {
                 match models {
-                    Ok(models) => self.models = models,
+                    Ok(models) => drop(self.models.insert(engine.name(), models)),
+                    // Its model is known all the same. Not asked again on this page.
+                    Err(_) if matches!(engine, Choice::Service(_)) => {
+                        self.models.insert(engine.name(), vec![]);
+                    }
                     Err(why) => self.refused = Some(why),
                 }
                 return Task::none();
@@ -371,6 +417,8 @@ impl Page {
 
     /// A new engine can be used: what is next is a profile with it, to save or to leave.
     fn added(&mut self, engine: Choice) -> Task<Message> {
+        // Another one may have had this name.
+        self.models.remove(&engine.name());
         self.look_for_keys();
         let refused = engine.added().err().map(look::reason);
         self.read();
@@ -415,7 +463,9 @@ impl Page {
             Place::GeminiKey if self.keys.gemini.is_some() => {
                 Some(("Back to Gemini", Place::Engine(Choice::Gemini)))
             }
-            Place::GeminiKey | Place::Models => Some(("Back to Add an engine", Place::Add)),
+            Place::GeminiKey | Place::Service(_) | Place::Models => {
+                Some(("Back to Add an engine", Place::Add))
+            }
             Place::Profile { .. } => Some(("Back to Profiles", Place::Profiles)),
             Place::Engines | Place::Profiles | Place::App => {
                 Some(("Back to Settings", Place::Summary))
@@ -438,11 +488,16 @@ impl Page {
             Place::Add => page.extend(self.add()),
             Place::Models => page.push(self.all_models()),
             Place::GeminiKey => page.push(self.gemini_key()),
+            Place::Service(draft) => page.extend(self.service(draft)),
             Place::Profiles => page.extend(self.profiles(settings)),
             Place::Profile { new, name, .. } => page.extend(self.profile(settings, new, name)),
             Place::App => page.push(settings.app()).push(settings.logs()),
         });
-        column![page].push(self.actions(settings)).into()
+        let actions = match &self.place {
+            Place::Service(draft) => Some(self.service_actions(draft, &settings.config)),
+            _ => self.actions(settings),
+        };
+        column![page].push(actions).into()
     }
 }
 

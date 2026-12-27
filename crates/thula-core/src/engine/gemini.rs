@@ -1,6 +1,6 @@
 use super::Engine;
-use crate::{Audio, Config, audio::RATE, config::Style, keys, logs};
-use anyhow::{Result, bail};
+use crate::{Audio, Config, Service, config::Style, keys, logs};
+use anyhow::{Context, Result, bail};
 use base64::{Engine as _, prelude::BASE64_STANDARD};
 use serde_json::{Value, json};
 use std::time::Duration;
@@ -9,6 +9,8 @@ const MAX_WORDS: usize = 1000;
 
 pub struct Gemini {
     agent: ureq::Agent,
+    /// For the messages.
+    service: String,
     url: String,
     model: String,
     mode: &'static str,
@@ -22,17 +24,26 @@ impl Gemini {
 
     /// Whether one can dictate with this key: a second of silence is sent.
     pub fn test(config: &Config, key: &str) -> Result<()> {
-        logs::hide(key);
-        let silence = Audio { pcm: vec![0; RATE] };
-        let mut gemini = Gemini::with_key(config, key.into());
-        gemini.transcribe(&silence, &[]).map(drop)
+        super::test(Box::new(Gemini::with_key(config, key.into())))
     }
 
     fn with_key(config: &Config, key: String) -> Gemini {
+        let (url, model) = (&config.gemini.url, &config.gemini.model);
+        Gemini::at("Gemini", url, model, key, config)
+    }
+
+    /// Another one that is made like Google's.
+    pub fn of_service(service: &Service, key: String, config: &Config) -> Gemini {
+        Gemini::at(&service.name, &service.url, &service.model, key, config)
+    }
+
+    fn at(service: &str, url: &str, model: &str, key: String, config: &Config) -> Gemini {
+        logs::hide(&key);
         Gemini {
             agent: super::agent(),
-            url: format!("{}/interactions", config.gemini.url),
-            model: config.gemini.model.clone(),
+            service: service.into(),
+            url: format!("{url}/interactions"),
+            model: model.into(),
             mode: match config.style {
                 Style::Clean => "smart",
                 Style::Verbatim => "verbatim",
@@ -63,23 +74,26 @@ impl Engine for Gemini {
             }],
             "generation_config": { "transcription_config": settings },
         });
-        let reply = self
+        let request = self
             .agent
             .post(&self.url)
             .config()
             // Ten minutes of voice take about ten seconds.
             .timeout_global(Some(Duration::from_secs_f32(25.0 + audio.seconds() / 10.0)))
-            .build()
-            .header("x-goog-api-key", &self.key)
-            .send_json(&body);
-        read_reply(&super::read("Gemini", reply)?)
+            .build();
+        let request = match self.key.as_str() {
+            "" => request,
+            key => request.header("x-goog-api-key", key),
+        };
+        let reply = super::read(&self.service, request.send_json(&body))?;
+        read_reply(&reply).with_context(|| self.service.clone())
     }
 }
 
 /// `status` must be "completed": an empty text then really means nothing was said.
 fn read_reply(json: &Value) -> Result<String> {
     if json["status"] != "completed" {
-        bail!("Gemini: unfinished answer (status {})", json["status"]);
+        bail!("unfinished answer (status {})", json["status"]);
     }
     let list = |v: &Value| v.as_array().cloned().unwrap_or_default();
     let texts: Vec<String> = list(&json["steps"])

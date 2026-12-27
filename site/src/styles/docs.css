@@ -1,0 +1,74 @@
+/* The look of the application: black lines, square corners, one green in three tones.
+   What is chosen is never shown by its colour alone. */
+:root,
+:root[data-theme='light'] {
+	--t-ink: #1e1e1e;
+	--t-paper: #f9fdfa;
+	--t-field: #a9e6bd;
+	--t-mid: #d1f2db;
+	--sl-font: 'Archivo Variable', 'Archivo', system-ui, sans-serif;
+	--sl-color-white: var(--t-ink);
+	--sl-color-gray-1: #262a27;
+	--sl-color-gray-2: #333a35;
+	--sl-color-gray-3: #4b554e;
+	--sl-color-gray-4: #66736a;
+	--sl-color-gray-5: #b9c9be;
+	--sl-color-gray-6: #e6f6eb;
+	--sl-color-gray-7: #f0faf3;
+	--sl-color-black: var(--t-paper);
+	--sl-color-accent-low: var(--t-mid);
+	--sl-color-accent: var(--t-ink);
+	--sl-color-accent-high: var(--t-ink);
+	--sl-color-text-accent: var(--t-ink);
+	--sl-color-text-invert: var(--t-paper);
+	--sl-color-bg: var(--t-paper);
+	--sl-color-bg-nav: var(--t-field);
+	--sl-color-bg-sidebar: var(--t-paper);
+	--sl-color-bg-inline-code: var(--sl-color-gray-6);
+	--sl-color-hairline: var(--sl-color-gray-5);
+	--sl-color-hairline-light: var(--sl-color-gray-5);
+	--sl-color-hairline-shade: var(--t-ink);
+}
+
+:focus-visible { outline: 2px solid var(--t-ink); outline-offset: 2px; }
+
+.site-title { font-size: 1.4rem; font-stretch: 112%; font-weight: 700; }
+h1#_top, .sl-markdown-content :is(h2, h3) { font-stretch: 112%; font-weight: 700; letter-spacing: -0.01em; }
+
+.sl-markdown-content a:not(:where(.not-content *)) { text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.sl-markdown-content a:not(:where(.not-content *)):hover { background: var(--t-mid); }
+
+.sidebar-content a[aria-current='page'],
+.sidebar-content a[aria-current='page']:hover { background: var(--t-field); color: var(--t-ink); font-weight: 700; box-shadow: inset 4px 0 0 var(--t-ink); }
+.sidebar-content a, .pagination-links a, .starlight-aside, .card, site-search button, dialog, .sl-markdown-content code, .expressive-code .frame pre { border-radius: 0 !important; }
+.pagination-links a { border: 2px solid var(--t-ink); box-shadow: none; }
+.pagination-links a:hover { background: var(--t-mid); }
+
+.starlight-aside { border: 2px solid var(--t-ink); background: var(--t-mid); color: var(--t-ink); }
+.starlight-aside__title { color: var(--t-ink); }
+
+.sl-markdown-content table { display: table; width: 100%; }
+.sl-markdown-content :is(th, td) { vertical-align: top; }
+.sl-markdown-content th { border-bottom: 2px solid var(--t-ink); }
+@media (max-width: 40rem) { .sl-markdown-content table { display: block; overflow-x: auto; } }
+
+/* Tighter than Starlight: no space that says nothing. A title is close to its text, and
+   further from what comes before. */
+:root {
+	--sl-line-height: 1.5;
+	--sl-content-gap-y: 0.6rem;
+	--sl-text-h1: 1.9rem;
+	--sl-text-h2: 1.4rem;
+	--sl-text-h3: 1.15rem;
+	--sl-text-h4: 1rem;
+}
+.content-panel { padding-block: 1rem; }
+.sl-container > * + * { margin-top: 1rem; }
+.sl-markdown-content :not(.sl-heading-wrapper) + .sl-heading-wrapper { margin-top: 1.4rem; }
+.sl-markdown-content .sl-heading-wrapper + * { margin-top: 0.35rem; }
+.sl-markdown-content li + li { margin-top: 0.15rem; }
+.sl-markdown-content :is(ol, ul) > li > :last-child:not(a, strong, em, code) { margin-bottom: 0.4rem; }
+.sl-markdown-content :is(th, td) { padding-block: 0.3rem; }
+.starlight-aside { padding: 0.6rem 0.8rem; }
+.sidebar-content a { padding-block: 0.15em; }
+.sidebar-content .top-level > li + li { margin-top: 0.3rem; }

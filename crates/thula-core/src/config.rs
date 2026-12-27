@@ -1,8 +1,9 @@
 use crate::folders::{self, expand_home};
 use crate::logs::{self, Logs};
 use crate::profile::Profile;
+use crate::service::Service;
 use crate::settings::Change;
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 use serde::Deserialize;
 use std::num::NonZeroU32;
 use std::path::{Path, PathBuf};
@@ -18,6 +19,8 @@ pub struct Config {
     pub style: Style,
     /// ISO code, such as "fr". Without it, or with "auto", the engine guesses.
     pub language: Option<String>,
+    /// The name of the one to use, among `services`, when `engine` is "service".
+    pub service: String,
     /// Adds a space after a final full stop, ready for the next sentence.
     pub final_space: bool,
     /// A dictation ends by itself after this, if it was forgotten.
@@ -30,6 +33,8 @@ pub struct Config {
     pub gemini: Gemini,
     pub openrouter: OpenRouter,
     pub local: Local,
+    /// Those that the user has added.
+    pub services: Vec<Service>,
     pub profiles: Vec<Profile>,
 }
 
@@ -38,6 +43,7 @@ pub struct Config {
 pub enum EngineKind {
     Gemini,
     OpenRouter,
+    Service,
     Local,
 }
 
@@ -47,6 +53,7 @@ impl EngineKind {
         match self {
             EngineKind::Gemini => "gemini",
             EngineKind::OpenRouter => "openrouter",
+            EngineKind::Service => "service",
             EngineKind::Local => "local",
         }
     }
@@ -109,6 +116,7 @@ impl Default for Config {
             engine: EngineKind::Gemini,
             style: Style::Clean,
             language: None,
+            service: String::new(),
             final_space: true,
             max_minutes: NonZeroU32::new(10).expect("not zero"),
             history: true,
@@ -117,6 +125,7 @@ impl Default for Config {
             gemini: Gemini::default(),
             openrouter: OpenRouter::default(),
             local: Local::default(),
+            services: vec![],
             profiles: vec![],
         }
     }
@@ -184,6 +193,8 @@ impl Config {
             autostart: true,
             logs: Logs::default(),
             profiles: vec![],
+            // Another one that is added changes nothing for this one.
+            services: config.service().into_iter().cloned().collect(),
             openrouter: OpenRouter {
                 favorites: vec![],
                 ..config.openrouter.clone()
@@ -191,6 +202,20 @@ impl Config {
             ..config.clone()
         };
         part(self) == part(other)
+    }
+
+    /// The service in use. An error if the engine is not one.
+    pub fn service(&self) -> Result<&Service> {
+        if self.engine != EngineKind::Service {
+            bail!("the engine in use is not one of the services");
+        }
+        self.service_named(&self.service)
+    }
+
+    pub fn service_named(&self, name: &str) -> Result<&Service> {
+        let mut services = self.services.iter();
+        let found = services.find(|service| service.name == name);
+        found.with_context(|| format!("no service named \"{name}\" in the settings"))
     }
 
     pub fn path() -> PathBuf {
@@ -244,6 +269,10 @@ mod tests {
         assert!(old.same_engine(&read("language = \"auto\"\n[[profiles]]\nname = \"a\"")));
         assert!(!old.same_engine(&read("language = \"fr\"")));
         assert!(!old.same_engine(&read("[openrouter]\nmodel = \"a/b\"")));
+        let service = "[[services]]\nname = \"a\"\nurl = \"http://a\"\nmodel = \"b\"\n";
+        assert!(old.same_engine(&read(service)));
+        let used = format!("engine = \"service\"\nservice = \"a\"\n{service}");
+        assert!(!read(&used).same_engine(&read(&used.replace("http", "https"))));
     }
 
     #[test]

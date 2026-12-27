@@ -9,12 +9,13 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use thula_core::engine::Gemini;
 use thula_core::keys::{self, Place as KeyPlace};
 use thula_core::openrouter::{self, Model};
-use thula_core::{Choice, Config, catalog, languages, typed};
+use thula_core::{Choice, Config, Service, catalog, languages, typed};
 
 pub fn title(engine: &Choice, config: &Config) -> String {
     match engine {
         Choice::Gemini => model_name(&config.gemini.model),
         Choice::OpenRouter => "OpenRouter".into(),
+        Choice::Service(name) => name.clone(),
         Choice::Local(file) => catalog::name(file).unwrap_or_else(|| engine.name()),
     }
 }
@@ -28,11 +29,15 @@ fn model_name(id: &str) -> String {
     words.collect::<Vec<_>>().join(" ")
 }
 
-pub fn note(engine: &Choice) -> &'static str {
+pub fn note(engine: &Choice, config: &Config) -> String {
     match engine {
-        Choice::Gemini => "Online: your voice is sent to Google",
-        Choice::OpenRouter => "Online: many models with one account",
-        Choice::Local(_) => "On this computer: your voice stays here",
+        Choice::Gemini => "Online: your voice is sent to Google".into(),
+        Choice::OpenRouter => "Online: many models with one account".into(),
+        Choice::Service(_) => match engine.service(config) {
+            Some(name) => format!("Online: your voice is sent to {name}"),
+            None => "A server on this computer".into(),
+        },
+        Choice::Local(_) => "On this computer: your voice stays here".into(),
     }
 }
 
@@ -50,16 +55,33 @@ impl Page {
         let Ok(settings) = &self.settings else {
             return Task::none();
         };
-        let shown = match &self.place {
-            Place::Engine(engine) => *engine == Choice::OpenRouter,
-            Place::Profile { new, .. } => new.choice(&settings.config) == Some(Choice::OpenRouter),
-            _ => false,
+        let engine = match &self.place {
+            Place::Engine(engine) => Some(engine.clone()),
+            Place::Profile { new, .. } => new.choice(&settings.config),
+            _ => None,
         };
-        if !shown || !self.models.is_empty() {
+        let Some(engine) = engine.filter(|engine| !self.models.contains_key(&engine.name())) else {
             return Task::none();
-        }
-        let url = settings.config.openrouter.url.clone();
-        background(move || openrouter::models(&url).map_err(look::reason)).map(Message::Models)
+        };
+        let (Choice::OpenRouter | Choice::Service(_)) = &engine else {
+            return Task::none();
+        };
+        let config = settings.config.clone();
+        background(move || {
+            let models = match &engine {
+                Choice::Service(name) => {
+                    let service = config.service_named(name);
+                    service.and_then(|service| service.models())
+                }
+                _ => openrouter::models(&config.openrouter.url),
+            };
+            Message::Models(engine, models.map_err(look::reason))
+        })
+    }
+
+    /// Empty as long as they are not there.
+    pub(super) fn models_of(&self, engine: &Choice) -> &[Model] {
+        self.models.get(&engine.name()).map_or(&[], Vec::as_slice)
     }
 
     pub(super) fn connect(&mut self) -> Task<Message> {
@@ -105,7 +127,7 @@ impl Page {
             let entry = look::entry(
                 false,
                 title(engine, &settings.config),
-                Some(note(engine).into()),
+                Some(note(engine, &settings.config)),
                 go,
             );
             let delete = matches!(engine, Choice::Local(_)) && engine.is_ours(&self.keys);
@@ -156,6 +178,7 @@ impl Page {
         };
         let verb = match engine {
             Choice::Local(_) => "Delete",
+            Choice::Service(_) => "Remove",
             _ => "Disconnect",
         };
         let yes = Message::Remove(engine.clone());
@@ -174,6 +197,30 @@ impl Page {
         }
         let place = match engine {
             Choice::Local(model) => model.display().to_string(),
+            Choice::Service(name) => match settings.config.service_named(name) {
+                Ok(Service {
+                    url, model, key, ..
+                }) => {
+                    let key = match key {
+                        true => "The key is in the keyring of this computer.",
+                        false => "It asks for no key.",
+                    };
+                    // A service that says nothing of them can have very many.
+                    const SHOWN: usize = 10;
+                    let models = self.models_of(engine);
+                    let names: Vec<&str> =
+                        models.iter().take(SHOWN).map(|m| m.id.as_str()).collect();
+                    let models = match models.len() {
+                        0 => format!("Model: {model}"),
+                        n if n > SHOWN => {
+                            format!("Models: {} and {} more", names.join(", "), n - SHOWN)
+                        }
+                        _ => format!("Models: {}", names.join(", ")),
+                    };
+                    format!("{models}\nAddress: {url}\n{key}")
+                }
+                Err(why) => why.to_string(),
+            },
             online => {
                 let key = match online {
                     Choice::Gemini => (&self.keys.gemini, keys::GEMINI),
@@ -196,6 +243,7 @@ impl Page {
         if engine.is_ours(&self.keys) {
             let name = match engine {
                 Choice::Local(_) => "Delete the file",
+                Choice::Service(_) => "Remove",
                 _ => "Disconnect",
             };
             let ask = Message::Ask(Some(Asked::Engine(engine.clone())));
@@ -209,7 +257,7 @@ impl Page {
                 all => format!("Speaks {} languages: {}.", all.len(), all.join(", ")),
             })
         });
-        let about = column![look::say(note(engine))]
+        let about = column![look::say(note(engine, &settings.config))]
             .push(speaks)
             .push(look::say(place))
             .push(look::say(users));
@@ -233,13 +281,13 @@ impl Page {
                 look::heart(favorite, heart),
             )
         };
-        let (favorites, others) = sorted(&self.models, config);
+        let (favorites, others) = sorted(self.models_of(&Choice::OpenRouter), config);
         let mut page = vec![];
         if !favorites.is_empty() {
             let rows = favorites.iter().map(|model| line(model, true));
             page.push(look::panel("Favorites", rows));
         }
-        if self.models.is_empty() {
+        if self.models_of(&Choice::OpenRouter).is_empty() {
             page.push(look::panel("Models", [look::say("Asking OpenRouter…")]));
             return page;
         }
@@ -303,7 +351,13 @@ impl Page {
             Message::Go(Place::GeminiKey),
         );
         let title = "Online: your voice is sent to the service";
-        look::panel(title, [openrouter, gemini])
+        let other = look::entry(
+            false,
+            "Another service".into(),
+            Some("Groq, a server of your own… You give its address".into()),
+            Message::Go(Place::Service(Default::default())),
+        );
+        look::panel(title, [openrouter, gemini, other])
     }
 
     pub(super) fn gemini_key(&self) -> Element<'_, Message> {

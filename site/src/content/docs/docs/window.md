@@ -1,0 +1,46 @@
+---
+title: The window
+description: A tour of the three pages of Thula, and how to open, move and close its window.
+---
+
+## Open it
+
+- Click the icon of Thula in the bar.
+- Or run `thula window`.
+
+There is only one window: opening it again brings it back to the front. You can close it at any time, dictation goes on without it.
+
+It has no title bar. **Drag the top** to move it, and click the **cross** to close it.
+
+## Home
+
+What you need every day:
+
+- **Last texts**: a click copies one of them and closes the window. See [Last texts](/docs/last-texts/).
+- **Profiles**: a click selects one. A small **cloud** marks the profiles that send your voice online; leave the mouse on one to see where. This part only appears once there is a choice to make.
+
+## Settings
+
+What you set once. Each line says how things are set now, and a click opens its page:
+
+| Line | What is inside |
+|---|---|
+| **Engines** | What you have: [add, see or remove engines](/docs/engines/) |
+| **Profiles** | What you use: [an engine, a language and a style](/docs/profiles/) under one name |
+| **App** | [Start with the computer, last texts, logs](/docs/app-settings/) |
+
+## Vocabulary
+
+The words that Thula must write correctly. See [Vocabulary](/docs/vocabulary/).
+
+## With the keyboard
+
+| Key | What it does |
+|---|---|
+| **Tab**, **Shift + Tab** | Next field, previous field |
+| **Enter** | Does what the page is for: add, save or test |
+| **Escape** | In **Vocabulary**, clears the fields |
+
+## Changes made elsewhere
+
+The window reads its files again every second. What you change with a [command](/docs/command-line/) or in an editor appears by itself.

@@ -1,0 +1,93 @@
+---
+title: Troubleshooting
+description: Nothing is written, the wrong words, a slow text, a refused key. What to look at, case by case.
+---
+
+## Nothing happens when I press the key
+
+1. Try `thula toggle` in a terminal, talk, then `thula toggle` again. If the text comes, Thula works and the key does not reach it.
+2. With Omarchy, `~/.config/omarchy/defaults/dictation` must hold the word `thula`.
+
+## The wave is flat, or there is a cross
+
+- **Flat**: the microphone hears nothing. It is muted, or it is not the right one. Thula uses the default microphone of your system.
+- **A cross**: nothing is being recorded. Check that a microphone is connected.
+
+## The text is not where I want it
+
+- **No field was active**: it is in the clipboard. Paste it.
+- **You have changed window** while you were talking: it was pasted where you were, and it is in the clipboard too.
+- In every case, it is in **Home**, under **Last texts**.
+
+## A "v" is written instead of my text
+
+You are in the window of a virtual machine or of a remote desktop. Press Ctrl + V: the text is in the clipboard.
+
+## A word is always wrong
+
+Add it to the [vocabulary](/docs/vocabulary/), with what is written instead of it.
+
+## A word that is right gets replaced
+
+It is in the vocabulary as a misheard form of another word. Type it in **Vocabulary** to find which, then take it away.
+
+## It writes in the wrong language
+
+Name your language in the [profile](/docs/language-and-style/#language) instead of **Found by itself**.
+
+## Sentences are missing
+
+With Gemini and the style **Clean**, what seems useless is left out, sometimes too much. Choose [**Verbatim**](/docs/engines/gemini/#clean-can-go-too-far).
+
+## The text takes time
+
+- **Only the first time**: the model is loading, or your graphics card prepares for it. Keep **Start with the computer** on.
+- **Every time, with a local model**: it is too heavy for this computer. Take a [smaller one](/docs/engines/local/).
+- **Every time, online**: try another model. `thula compare` shows how long each engine takes.
+
+## "Could not transcribe"
+
+The notification says why, and the recording is kept.
+
+| You read | What to do |
+|---|---|
+| *no … in the system keyring* | The key is gone. Add the engine again |
+| *cannot be reached* | Check your connection, or that your server is started |
+| *HTTP 401* or *403* | The key is refused: it was revoked, or it has expired |
+| *no local model at …* | The file is gone. Download it again |
+| *no service named …* | The settings ask for a service that is not there. Select another profile |
+| *in …config.toml* | There is a mistake in the [settings file](/docs/settings-file/) |
+
+Then get the text of the recording with [`thula file`](/docs/dictating/#if-something-fails).
+
+## "No credit left"
+
+The online service says that your credit is used up. Add some on its site, or select another [profile](/docs/profiles/): with a local model, you can go on at once.
+
+## "Limit reached"
+
+You still have access to the service, but it takes no more from you for now: too much in a minute, in an hour or in a day. This happens mostly with free accounts. It comes back by itself, and Thula says when, if the service tells it.
+
+In both cases **what you said is kept**. Get its text later, or with another engine, with [`thula file`](/docs/dictating/#if-something-fails).
+
+Thula only knows it when a dictation is refused: it cannot see how much is left.
+
+## "The settings cannot be read"
+
+There is a mistake in `config.toml`. The message gives the line. Correct it, and the window comes back by itself.
+
+## I cannot delete an engine or a profile
+
+It is in use, or it is the only one. Select another profile, or add another engine first.
+
+## The icon is not in the bar
+
+Thula is not running, or the bar hides it. With Omarchy, click the arrow of the bar to see the hidden icons, and pin the one of Thula.
+
+## I have updated Thula, but the window is the old one
+
+Close it and open it again: a window that stays open keeps the version it was started with.
+
+## Send me your logs
+
+**Settings**, **App**, **Logs**: choose **Detailed**, click **Clear**, make the problem happen again, then **Open the file**. It never holds what you dictate, nor your keys.

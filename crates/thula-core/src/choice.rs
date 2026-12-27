@@ -4,6 +4,7 @@
 use crate::catalog::{self, Model};
 use crate::config::{Config, EngineKind};
 use crate::keys::{self, Place};
+use crate::service::{Format, Service};
 use crate::settings::{self, Change};
 use crate::{Profile, folders, logs};
 use anyhow::{Context, Result, bail};
@@ -15,6 +16,8 @@ use std::path::PathBuf;
 pub enum Choice {
     Gemini,
     OpenRouter,
+    /// One that the user has added, by its name.
+    Service(String),
     /// The file of the model.
     Local(PathBuf),
 }
@@ -44,6 +47,8 @@ impl Choice {
         all.retain(|choice| match choice {
             Choice::Gemini => keys.gemini.is_some(),
             Choice::OpenRouter => keys.openrouter.is_some(),
+            // Its key was tested, then kept with it.
+            Choice::Service(_) => true,
             Choice::Local(model) => model.is_file(),
         });
         Ok(all)
@@ -54,6 +59,7 @@ impl Choice {
         match self {
             Choice::Gemini => keys.gemini == Some(Place::Keyring),
             Choice::OpenRouter => keys.openrouter == Some(Place::Keyring),
+            Choice::Service(_) => true,
             Choice::Local(model) => model.starts_with(folders::models()),
         }
     }
@@ -90,11 +96,18 @@ impl Choice {
         settings::edit(|file| {
             let needs = |profile: &Profile| profile.choice(&config).as_ref() == Some(self);
             Profile::forget(file, &config, needs)?;
+            if let Choice::Service(name) = self {
+                let mut services = config.services.iter();
+                if let Some(at) = services.position(|service| service.name == *name) {
+                    settings::tables(file, "services")?.remove(at);
+                }
+            }
             Ok(false)
         })?;
         match self {
             Choice::Gemini => keys::forget(keys::GEMINI),
             Choice::OpenRouter => keys::forget(keys::OPENROUTER),
+            Choice::Service(name) => config.service_named(name)?.forget_key(),
             Choice::Local(model) => std::fs::remove_file(model)
                 .with_context(|| format!("cannot delete {}", model.display())),
         }?;
@@ -116,14 +129,17 @@ impl Choice {
         }
         models.sort();
         let locals = models.into_iter().map(Choice::Local);
-        let online = [Choice::Gemini, Choice::OpenRouter];
-        Ok(online.into_iter().chain(locals).collect())
+        let services = config.services.iter();
+        let services = services.map(|service| Choice::Service(service.name.clone()));
+        let online = [Choice::Gemini, Choice::OpenRouter].into_iter();
+        Ok(online.chain(services).chain(locals).collect())
     }
 
     pub fn current(config: &Config) -> Choice {
         match config.engine {
             EngineKind::Gemini => Choice::Gemini,
             EngineKind::OpenRouter => Choice::OpenRouter,
+            EngineKind::Service => Choice::Service(config.service.clone()),
             EngineKind::Local => Choice::Local(config.local.model.clone()),
         }
     }
@@ -132,6 +148,7 @@ impl Choice {
         match self {
             Choice::Gemini => "gemini".into(),
             Choice::OpenRouter => "openrouter".into(),
+            Choice::Service(name) => name.clone(),
             Choice::Local(model) => model
                 .file_stem()
                 .unwrap_or_default()
@@ -141,10 +158,14 @@ impl Choice {
     }
 
     /// Who receives the voice. None if it stays on this computer.
-    pub fn service(&self) -> Option<&'static str> {
+    pub fn service(&self, config: &Config) -> Option<&str> {
         match self {
             Choice::Gemini => Some("Google"),
             Choice::OpenRouter => Some("OpenRouter"),
+            Choice::Service(name) => {
+                let service = config.service_named(name);
+                (!service.is_ok_and(Service::is_here)).then_some(name)
+            }
             Choice::Local(_) => None,
         }
     }
@@ -158,10 +179,13 @@ impl Choice {
     }
 
     /// Whether `style` changes something. A local model says so at the start of its file.
-    pub fn has_style(&self) -> bool {
+    pub fn has_style(&self, config: &Config) -> bool {
         match self {
             Choice::Gemini => true,
             Choice::OpenRouter => false,
+            Choice::Service(name) => config
+                .service_named(name)
+                .is_ok_and(|service| service.format == Format::Gemini),
             Choice::Local(model) => {
                 let mut start = vec![];
                 let read =
@@ -176,6 +200,10 @@ impl Choice {
         match self {
             Choice::Gemini => config.engine = EngineKind::Gemini,
             Choice::OpenRouter => config.engine = EngineKind::OpenRouter,
+            Choice::Service(name) => {
+                config.engine = EngineKind::Service;
+                config.service = name.clone();
+            }
             Choice::Local(model) => {
                 config.engine = EngineKind::Local;
                 config.local.model = model.clone();
@@ -196,6 +224,11 @@ impl Choice {
             },
             Choice::OpenRouter => Change {
                 engine: Some(EngineKind::OpenRouter.word()),
+                ..Default::default()
+            },
+            Choice::Service(name) => Change {
+                engine: Some(EngineKind::Service.word()),
+                service: Some(name.clone()),
                 ..Default::default()
             },
             Choice::Local(model) => Change {
@@ -226,6 +259,23 @@ mod tests {
             Choice::Gemini.change().write(&new).unwrap(),
             expected.replace("\"local\"", "\"gemini\"")
         );
+    }
+
+    #[test]
+    fn a_service_says_where_the_voice_goes() {
+        let one = |name: &str, url: &str, format: &str| {
+            format!("[[services]]\nname='{name}'\nurl='{url}'\nmodel='m'\nformat='{format}'\n")
+        };
+        let settings = one("Far", "https://a.b/v1", "gemini")
+            + &one("Here", "http://localhost:8000/v1", "openai");
+        let config = Config::parse(&settings).unwrap();
+        let named = |name: &str| Choice::Service(name.into());
+        let (far, here, gone) = (named("Far"), named("Here"), named("Gone"));
+        assert_eq!(far.service(&config), Some("Far"));
+        assert_eq!(here.service(&config), None);
+        // Said to be online when in doubt.
+        assert_eq!(gone.service(&config), Some("Gone"));
+        assert!(far.has_style(&config) && !here.has_style(&config) && !gone.has_style(&config));
     }
 
     #[test]

@@ -1,0 +1,35 @@
+---
+title: App settings
+description: Start with the computer, remember the last texts, and logs that you can read, send or turn off.
+---
+
+**Settings**, **App**.
+
+## Start with the computer
+
+On from the start. Thula is then ready at the first key press, with its icon in the bar.
+
+If you turn it off, Thula starts at your first dictation. It records at once, but the text takes a little longer that time.
+
+## Remember the last texts
+
+On from the start, in memory only. See [Last texts](/docs/last-texts/).
+
+## Logs
+
+A file where Thula writes about its work, to understand later what went wrong.
+
+| Level | What is written |
+|---|---|
+| **Off** | Nothing |
+| **Normal** | The errors and the main steps |
+| **Detailed** | Every step, to look for a problem |
+
+**The logs never hold what you dictate, nor your keys.** The name of your home folder is hidden too. You can send the file to somebody who helps you.
+
+- **Open the file** shows it in your editor.
+- **Clear** erases it.
+
+It never takes more than about 2 MB. [Where it is](/docs/files/).
+
+To look for a problem: choose **Detailed**, click **Clear**, make the problem happen again, then open the file.

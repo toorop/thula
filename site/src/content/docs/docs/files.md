@@ -1,0 +1,56 @@
+---
+title: Where things are
+description: The settings, the words, the models, the logs and the keys, on Linux, Windows and macOS.
+---
+
+:::note
+Only the Linux version is in use today. The folders of Windows and macOS are those that are planned.
+:::
+
+| What | Linux |
+|---|---|
+| Settings | `~/.config/thula/config.toml` |
+| Vocabulary | `~/.config/thula/vocabulary.toml` |
+| Local models | `~/.local/share/thula/models/` |
+| Logs | `~/.local/state/thula/thula.log` |
+| Recordings that failed | `~/.local/state/thula/failed/` |
+| Last good version of the vocabulary | `~/.local/state/thula/vocabulary.good.toml` |
+| Start with the computer | `~/.config/autostart/thula.desktop` |
+
+The variables `XDG_CONFIG_HOME`, `XDG_DATA_HOME` and `XDG_STATE_HOME` are respected.
+
+| What | Windows | macOS |
+|---|---|---|
+| Settings and vocabulary | `%APPDATA%\thula\` | `~/Library/Application Support/thula/` |
+| Local models | `%LOCALAPPDATA%\thula\models\` | `~/Library/Application Support/thula/models/` |
+| Logs | `%LOCALAPPDATA%\thula\` | `~/Library/Logs/thula/` |
+
+## Models
+
+They are `.gguf` files. One that is still being downloaded ends with `.part`.
+
+Every `.gguf` file of this folder is shown in **Engines**. You can put your own there, if [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) can read it.
+
+## Keys
+
+The keys of the online services are in the **keyring of your system**, never in a file of Thula:
+
+| System | Where |
+|---|---|
+| Linux | The Secret Service, such as GNOME Keyring |
+| Windows | The Credential Manager |
+| macOS | The Keychain |
+
+They are under the name `thula`.
+
+A keyring is only as closed as your system makes it. On Omarchy, the default one has no password: its file can be read by your user, and it is protected by the encryption of your disk.
+
+For Gemini and OpenRouter, an environment variable wins over the keyring: `GEMINI_API_KEY` and `OPENROUTER_API_KEY`. Thula uses such a key, but never changes it.
+
+## Recordings
+
+While a dictation is being transcribed, its sound is in a folder in memory (`$XDG_RUNTIME_DIR/thula/`). It is deleted once the text is pasted. If something fails, it goes to the folder of the recordings that failed, and stays there until you delete it.
+
+## Save or move your settings
+
+Copy `config.toml` and `vocabulary.toml`. On the other computer, add the keys and download the models again: they are not in these files.

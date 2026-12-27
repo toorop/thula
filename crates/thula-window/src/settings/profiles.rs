@@ -156,7 +156,7 @@ impl Page {
             } else {
                 profile.clone().with(one, config)
             };
-            let note = engines::note(one).into();
+            let note = engines::note(one, config);
             look::choice(
                 used,
                 engines::title(one, config),
@@ -166,11 +166,23 @@ impl Page {
         });
         page.push(look::panel("Engine", rows));
 
-        if engine == Some(Choice::OpenRouter) {
-            let used = profile.model.as_ref().unwrap_or(&config.openrouter.model);
-            let shown = self.models.iter().find(|model| model.id == *used);
+        let usual = match &engine {
+            Some(Choice::OpenRouter) => Some(&config.openrouter.model),
+            Some(Choice::Service(name)) => config.service_named(name).ok().map(|one| &one.model),
+            _ => None,
+        };
+        if let (Some(engine), Some(usual)) = (&engine, usual) {
+            let used = profile.model.as_ref().unwrap_or(usual);
+            let models = self.models_of(engine);
+            let shown = models.iter().find(|model| model.id == *used);
+            // It was typed, and the service does not list it.
+            let unlisted = shown.is_none() && matches!(engine, Choice::Service(_));
+            let unlisted = unlisted.then(|| {
+                let click = Message::Edit(profile.clone());
+                look::choice(true, used.clone(), None, click)
+            });
             let shown = shown.map_or(used, |model| &model.name);
-            let (favorites, others) = engines::sorted(&self.models, config);
+            let (favorites, others) = engines::sorted(models, config);
             let rows = favorites.into_iter().chain(others).map(|model| {
                 let new = Profile {
                     model: Some(model.id.clone()),
@@ -183,6 +195,7 @@ impl Page {
                     Message::Edit(new),
                 )
             });
+            let rows = unlisted.into_iter().chain(rows);
             page.push(self.list("Model", shown, List::Models, rows));
         }
 
@@ -204,7 +217,7 @@ impl Page {
         page.push(self.list("Language", language(used), List::Languages, rows));
 
         // Few models have one: it is not shown for nothing.
-        if engine.is_some_and(|engine| engine.has_style()) {
+        if engine.is_some_and(|engine| engine.has_style(config)) {
             let styles = [
                 (Style::Clean, "Clean", "Without the ums and false starts"),
                 (Style::Verbatim, "Verbatim", "Keeps everything"),
@@ -248,6 +261,10 @@ impl Page {
         rows.extend(config.profiles.iter().flat_map(|profile| {
             let engine = match profile.choice(config) {
                 Some(Choice::OpenRouter) => profile.model.clone(),
+                Some(Choice::Service(name)) => Some(match &profile.model {
+                    Some(model) => format!("{name}: {model}"),
+                    None => name,
+                }),
                 engine => engine.map(|engine| engines::title(&engine, config)),
             };
             let words = [

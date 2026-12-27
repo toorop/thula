@@ -1,0 +1,46 @@
+---
+title: Your first dictation
+description: Add an engine, hold the key, talk, let go. The four steps to a first text.
+---
+
+## 1. Open the window
+
+Click the icon of Thula in the bar: a rune, **ᚨ**. If the icon is not there yet, run `thula window` in a terminal.
+
+## 2. Add an engine
+
+Thula has none at first, so it cannot write anything yet.
+
+1. Open **Settings**, then **Engines**.
+2. Click **Add an engine**.
+3. Choose one:
+   - **Cohere Transcribe 2 Nano**, under **On this computer**, if you want your voice to stay here. It is a small download (528 MB).
+   - **OpenRouter**, under **Online**, if your computer is not very powerful. Your browser opens, you accept, and it is done. There is no key to copy, but you need an account with some credit.
+
+Not sure? [Choose an engine](/docs/engines/) compares them.
+
+The first engine that you add is used at once, and Thula creates a profile named **Default** with it.
+
+## 3. Dictate
+
+1. Click where you want to write.
+2. **Hold the dictation key** and talk normally. A small wave at the bottom of the window shows that Thula hears you.
+3. **Let go.** The text is written at your cursor.
+
+With Omarchy, the key is **right Alt**, held while you talk. **Alt + Space** works too: once to start, once to stop. See [Dictating](/docs/dictating/) for the details.
+
+## 4. Choose your language
+
+Most engines find the language by themselves. If yours hesitates, or if you always speak the same one, say so:
+
+1. Open **Settings**, then **Profiles**.
+2. Click **Edit** next to your profile.
+3. Choose the **Language**, then click **Save this profile**.
+
+## Nothing is written?
+
+- **The wave stays flat**: Thula is recording, but the microphone hears nothing.
+- **A cross instead of the wave**: nothing is being recorded.
+- **A notification appears**: it says what went wrong.
+
+[Troubleshooting](/docs/troubleshooting/) goes through each case.

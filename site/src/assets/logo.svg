@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- The rune ansuz. The square is the one of the window: pale green, black line. -->
+  <rect x="4" y="4" width="120" height="120" fill="#a9e6bd" stroke="#000" stroke-width="8"/>
+  <path transform="translate(18 17.8) scale(3.8)" d="M7.5 23V4.2l10 6.2M7.5 10.6l10 6.2" fill="none" stroke="#000" stroke-width="3.2"/>
+</svg>

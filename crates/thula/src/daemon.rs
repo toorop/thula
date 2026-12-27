@@ -345,15 +345,21 @@ impl Worker {
                         logs::detail("pasted");
                         return Ok(std::fs::remove_file(&file)?);
                     }
-                    Err(e) => ("Could not paste the text", e),
+                    Err(e) => ("Could not paste the text".into(), e),
                 }
             }
-            Err(e) => ("Could not transcribe", e),
+            Err(e) => {
+                let refused = e.downcast_ref().map(engine::Refused::title);
+                (refused.unwrap_or("Could not transcribe".into()), e)
+            }
         };
         let kept = paths::failed_dir()?.join(format!("{time}.wav"));
         std::fs::copy(&file, &kept)?;
         std::fs::remove_file(&file)?;
-        desktop::notify(title, &format!("{e:#}\nRecording kept: {}", kept.display()));
+        desktop::notify(
+            &title,
+            &format!("{e:#}\nRecording kept: {}", kept.display()),
+        );
         Err(e)
     }
 
