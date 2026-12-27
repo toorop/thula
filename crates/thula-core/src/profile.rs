@@ -4,9 +4,9 @@
 //! chosen: the one in use is the first that the settings match, whoever changed them.
 
 use crate::config::{AUTO, Config, EngineKind, Style};
-use crate::folders::expand_home;
+use crate::folders::{self, expand_home};
 use crate::settings::{self, Change};
-use crate::{Choice, typed};
+use crate::{Choice, logs, typed};
 use anyhow::{Context, Result, bail};
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
@@ -58,7 +58,7 @@ impl Profile {
         let language = self.language.as_ref().or(config.language.as_ref());
         let language = language.map_or(AUTO, String::as_str);
         let language = match known {
-            Some(model) if !model.takes(language) => Some(model.usual_language().into()),
+            Some(model) if !model.takes(language) => Some(model.language(language).into()),
             _ => self.language,
         };
         Profile {
@@ -199,7 +199,22 @@ impl Profile {
         })
     }
 
-    /// The one in use is refused, like its engine.
+    /// The model that goes with this profile: Thula has downloaded it, and nothing else uses
+    /// it. A profile that is exactly the same counts as another one.
+    pub fn last_user_of(&self, config: &Config) -> Option<PathBuf> {
+        let choice = self.choice(config)?;
+        let users = config
+            .profiles
+            .iter()
+            .filter(|p| p.choice(config).as_ref() == Some(&choice));
+        let kept = users.count() > 1 || Choice::current(config) == choice;
+        match choice {
+            Choice::Local(model) if !kept && model.starts_with(folders::models()) => Some(model),
+            _ => None,
+        }
+    }
+
+    /// With its model, if nothing else uses it. The one in use is refused, like its engine.
     pub fn delete(&self) -> Result<()> {
         let config = Config::load()?;
         if self.in_use(&config) {
@@ -211,7 +226,17 @@ impl Profile {
         settings::edit(|file| {
             settings::profiles(file)?.remove(at);
             Ok(false)
-        })
+        })?;
+        let Some(model) = self.last_user_of(&config).filter(|model| model.is_file()) else {
+            return Ok(());
+        };
+        std::fs::remove_file(&model)
+            .with_context(|| format!("cannot delete {}", model.display()))?;
+        logs::info(format!(
+            "model deleted with its profile: {}",
+            model.display()
+        ));
+        Ok(())
     }
 
     /// Takes out of the file the profiles that are `gone`.
@@ -308,6 +333,27 @@ style = "clean"
     fn in_use(config: &Config) -> Vec<&str> {
         let used = config.profiles.iter().filter(|p| p.in_use(config));
         used.map(|p| p.name.as_str()).collect()
+    }
+
+    #[test]
+    fn a_model_goes_with_its_last_profile() {
+        let ours = |name: &str| folders::models().join(name).display().to_string();
+        let one = |name: &str, model: &str| {
+            format!("[[profiles]]\nname = \"{name}\"\nengine = \"local\"\nmodel = '{model}'\n")
+        };
+        let read = |text: String| Config::parse(&text).unwrap();
+        let gone = |config: &Config| config.profiles[0].last_user_of(config);
+        let (a, b) = (ours("a.gguf"), ours("b.gguf"));
+        let alone = read(one("A", &a) + &one("B", &b));
+        assert_eq!(gone(&alone), Some(PathBuf::from(&a)));
+        // Another profile needs it, even one that is the same.
+        assert_eq!(gone(&read(one("A", &a) + &one("B", &a))), None);
+        assert_eq!(gone(&read(one("A", &a) + &one("A", &a))), None);
+        // The next dictation needs it.
+        let used = format!("engine = \"local\"\n[local]\nmodel = '{a}'\n");
+        assert_eq!(gone(&read(used + &one("A", &a))), None);
+        // Thula did not put it there.
+        assert_eq!(gone(&read(one("A", "/elsewhere/a.gguf"))), None);
     }
 
     #[test]

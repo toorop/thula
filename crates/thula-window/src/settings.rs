@@ -2,6 +2,7 @@
 //! that changes it.
 
 mod engines;
+mod local;
 mod profiles;
 
 use crate::{Program, look};
@@ -11,7 +12,7 @@ use iced::{Element, Task};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use thula_core::openrouter::Model;
-use thula_core::{Choice, Config, Keys, Logs, Profile, catalog, download, logs, typed};
+use thula_core::{Choice, Config, Keys, Logs, Profile, catalog, download, logs, machine, typed};
 
 pub struct Page {
     place: Place,
@@ -23,6 +24,10 @@ pub struct Page {
     connecting: Option<Arc<AtomicBool>>,
     /// Those of OpenRouter, once they have been asked for.
     models: Vec<Model>,
+    /// The language that the local models must know. None for any.
+    speaks: Option<&'static str>,
+    /// Only those that run well here.
+    fitting: bool,
     /// The name of a model, or a key: what is typed on this page.
     typed: String,
     /// Of the key that is typed.
@@ -54,6 +59,8 @@ pub enum Place {
     Engines,
     Engine(Choice),
     Add,
+    /// All the local ones.
+    Models,
     GeminiKey,
     Profiles,
     /// What is chosen is written when it is saved, not before.
@@ -94,11 +101,10 @@ impl Place {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Asked {
     Engine(Choice),
-    /// The one of the page.
-    Profile,
+    Profile(Profile),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -132,6 +138,10 @@ pub enum Message {
     Models(Result<Vec<Model>, String>),
     Download(&'static catalog::Model),
     StopDownload(&'static catalog::Model),
+    Speaks(Option<&'static str>),
+    Fitting(bool),
+    /// The computer is known.
+    Looked,
     // The profiles.
     Select(Profile),
     Edit(Profile),
@@ -148,6 +158,8 @@ impl Page {
             keys: Keys::default(),
             connecting: None,
             models: vec![],
+            speaks: None,
+            fitting: true,
             typed: String::new(),
             test: Test::NotYet,
             asked: None,
@@ -165,7 +177,10 @@ impl Page {
         self.read();
         match download::arrived() {
             // Whoever is still here waits for it. The others are left where they are.
-            Some(engine) if self.place == Place::Add && self.connecting.is_none() => {
+            Some(engine)
+                if matches!(self.place, Place::Add | Place::Models)
+                    && self.connecting.is_none() =>
+            {
                 self.profile_with(engine)
             }
             _ => Task::none(),
@@ -210,9 +225,21 @@ impl Page {
         self.refused = None;
         self.asked = None;
         self.open = None;
+        if let (Place::Models, Ok(settings)) = (&self.place, &self.settings) {
+            // The one of the next dictation, to begin with.
+            let language = settings.config.language.as_deref();
+            self.speaks = language.and_then(catalog::language);
+        }
         let named = matches!(self.place, Place::Profile { old: None, .. });
-        let name = named.then(|| operation::focus(profiles::NAME));
-        let tasks = [look::to_the_start(), self.ask_models()];
+        let name = named.then(|| {
+            let all = operation::select_all(profiles::NAME);
+            operation::focus(profiles::NAME).chain(all)
+        });
+        let looked = match self.place {
+            Place::Add | Place::Models => background(machine::look).map(|()| Message::Looked),
+            _ => Task::none(),
+        };
+        let tasks = [look::to_the_start(), self.ask_models(), looked];
         Task::batch(tasks.into_iter().chain(name))
     }
 
@@ -302,6 +329,15 @@ impl Page {
                 download::cancel(model);
                 return Task::none();
             }
+            Message::Speaks(language) => {
+                self.speaks = language;
+                return Task::none();
+            }
+            Message::Fitting(only) => {
+                self.fitting = only;
+                return Task::none();
+            }
+            Message::Looked => return Task::none(),
             Message::Edit(profile) => {
                 self.asked = None;
                 if let Place::Profile { new, .. } = &mut self.place {
@@ -352,8 +388,20 @@ impl Page {
         self.go(match &self.settings {
             Ok(settings) if settings.used_by(&engine).is_empty() => {
                 let config = &settings.config;
-                let new = Profile::of(config, &engines::title(&engine, config));
-                Place::new_profile(new.with(&engine, config))
+                let mut new = Profile::of(config, &engines::title(&engine, config));
+                // Looked for by its language: a model that cannot find it is told this one.
+                if engine.model().is_some_and(|model| !model.detects())
+                    && let (Place::Models, Some(language)) = (&self.place, self.speaks)
+                {
+                    new.language = Some(language.into());
+                }
+                let new = new.with(&engine, config);
+                // Most often its best name: written, and replaced by what is typed.
+                Place::Profile {
+                    old: None,
+                    name: new.name.clone(),
+                    new,
+                }
             }
             _ => Place::Profiles,
         })
@@ -367,7 +415,7 @@ impl Page {
             Place::GeminiKey if self.keys.gemini.is_some() => {
                 Some(("Back to Gemini", Place::Engine(Choice::Gemini)))
             }
-            Place::GeminiKey => Some(("Back to Add an engine", Place::Add)),
+            Place::GeminiKey | Place::Models => Some(("Back to Add an engine", Place::Add)),
             Place::Profile { .. } => Some(("Back to Profiles", Place::Profiles)),
             Place::Engines | Place::Profiles | Place::App => {
                 Some(("Back to Settings", Place::Summary))
@@ -388,8 +436,9 @@ impl Page {
             Place::Engines => page.extend(self.engines(settings)),
             Place::Engine(engine) => page.extend(self.engine(settings, engine)),
             Place::Add => page.extend(self.add()),
+            Place::Models => page.push(self.all_models()),
             Place::GeminiKey => page.push(self.gemini_key()),
-            Place::Profiles => page.extend(settings.profiles()),
+            Place::Profiles => page.extend(self.profiles(settings)),
             Place::Profile { new, name, .. } => page.extend(self.profile(settings, new, name)),
             Place::App => page.push(settings.app()).push(settings.logs()),
         });

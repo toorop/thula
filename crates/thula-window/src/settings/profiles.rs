@@ -1,6 +1,6 @@
 //! The profiles: an engine, a language and a style under one name.
 
-use super::{Asked, List, Message, Page, Place, Settings, engines};
+use super::{Asked, List, Message, Page, Place, Settings, engines, local};
 use crate::look;
 use iced::widget::{column, container, row};
 use iced::{Element, Fill};
@@ -80,25 +80,14 @@ impl Page {
             // There is always one, to keep the language somewhere.
             Some(_) if settings.config.profiles.len() == 1 => row![save],
             Some(_) => {
-                let delete = Message::Ask(Some(Asked::Profile));
+                let delete = Message::Ask(old.clone().map(Asked::Profile));
                 row![save, look::quiet_button("Delete", Some(delete))]
             }
         };
-        let asked = old.as_ref().filter(|_| self.asked == Some(Asked::Profile));
-        let question = asked.map(|old| {
-            let button = look::small_button;
-            let (words, answers) = if old.in_use(&settings.config) {
-                let words = "You are using it now. Select another profile first.";
-                let go = button("Open Profiles", Message::Go(Place::Profiles), true);
-                let close = button("Close", Message::Ask(None), false);
-                (words.into(), row![go, close])
-            } else {
-                let words = format!("Delete the profile {}? Its engine stays.", old.name);
-                let yes = button("Delete it", Message::Delete(old.clone()), true);
-                let no = button("Keep it", Message::Ask(None), false);
-                (words, row![yes, no])
-            };
-            look::card(column![look::say(words), answers.spacing(10)].spacing(10))
+        let question = old.as_ref().and_then(|old| self.to_delete(settings, old));
+        let question = question.map(|(words, answers)| {
+            let answers = row(answers).spacing(10);
+            look::card(column![look::say(words), answers].spacing(10))
         });
         // Next to them: above, it would push the page away.
         let clash = clash.map(|why| container(look::say(why)).width(Fill));
@@ -106,6 +95,42 @@ impl Page {
         let bar = column![].push(question).push(buttons);
         let bar = container(bar.spacing(12)).width(Fill);
         Some(bar.padding([14.0, look::MARGIN]).into())
+    }
+
+    /// Before a profile is deleted: the question, and its answers.
+    fn to_delete<'a>(
+        &self,
+        settings: &Settings,
+        old: &Profile,
+    ) -> Option<(String, [Element<'a, Message>; 2])> {
+        if self.asked != Some(Asked::Profile(old.clone())) {
+            return None;
+        }
+        let button = look::small_button;
+        Some(if old.in_use(&settings.config) {
+            let go = button("Open Profiles", Message::Go(Place::Profiles), true);
+            let close = button("Close", Message::Ask(None), false);
+            let why = "You are using it now. Select another profile first.";
+            (why.into(), [go, close])
+        } else {
+            let yes = button("Delete it", Message::Delete(old.clone()), true);
+            let no = button("Keep it", Message::Ask(None), false);
+            let config = &settings.config;
+            let choice = old.choice(config);
+            let model = old.last_user_of(config);
+            let file = model.and_then(|model| std::fs::metadata(model).ok());
+            let then = match (&choice, file) {
+                (Some(choice), Some(file)) => {
+                    let name = engines::title(choice, config);
+                    let size = local::size(file.len());
+                    format!("No other one uses {name}: it is deleted too, {size}.")
+                }
+                (Some(Choice::Local(_)), None) => "Its model stays: it has another use.".into(),
+                _ => "Its engine stays.".into(),
+            };
+            let why = format!("Delete the profile {}? {then}", old.name);
+            (why, [yes, no])
+        })
     }
 
     pub(super) fn profile<'a>(
@@ -214,13 +239,13 @@ impl Page {
     }
 }
 
-impl Settings {
-    pub(super) fn profiles(&self) -> Vec<Element<'_, Message>> {
-        let config = &self.config;
+impl Page {
+    pub(super) fn profiles<'a>(&self, settings: &'a Settings) -> Vec<Element<'a, Message>> {
+        let config = &settings.config;
         let about = "An engine, a language and a style under one name.";
         let about = container(look::say(about)).padding(iced::Padding::ZERO.bottom(8));
         let mut rows = vec![about.into()];
-        rows.extend(config.profiles.iter().map(|profile| {
+        rows.extend(config.profiles.iter().flat_map(|profile| {
             let engine = match profile.choice(config) {
                 Some(Choice::OpenRouter) => profile.model.clone(),
                 engine => engine.map(|engine| engines::title(&engine, config)),
@@ -242,9 +267,17 @@ impl Settings {
             } else {
                 look::small_button("Select", Message::Select(profile.clone()), false)
             };
-            let actions = row![select, look::small_button("Edit", edit, false)].spacing(8);
-            let actions = actions.align_y(iced::Center);
-            look::item(used, profile.name.clone(), note, actions)
+            // The one in use cannot be deleted.
+            let delete = (!used).then(|| {
+                let ask = Message::Ask(Some(Asked::Profile(profile.clone())));
+                look::small_button("Delete", ask, false)
+            });
+            let actions = row![select, look::small_button("Edit", edit, false)].push(delete);
+            let actions = actions.spacing(8).align_y(iced::Center);
+            let line = look::item(used, profile.name.clone(), note, actions);
+            let question = self.to_delete(settings, profile);
+            let question = question.map(|(words, answers)| look::question(words, answers));
+            [Some(line), question].into_iter().flatten()
         }));
         let new = draft(Profile::of(config, "New profile"));
         vec![

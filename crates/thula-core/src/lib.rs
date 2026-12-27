@@ -13,6 +13,7 @@ pub mod import;
 pub mod keys;
 pub mod languages;
 pub mod logs;
+pub mod machine;
 pub mod openrouter;
 pub mod profile;
 mod settings;

@@ -1,7 +1,7 @@
 use super::Engine;
-use crate::{Audio, Config, audio::RATE, config::Style};
+use crate::{Audio, Config, audio::RATE, config::Style, logs};
 use anyhow::{Context, Result, bail};
-use transcribe_cpp::{Feature, Model, RunOptions, Session, TranscriptStyle};
+use transcribe_cpp::{Backend, Feature, Model, ModelOptions, RunOptions, Session, TranscriptStyle};
 
 /// A model running on this machine, on the graphics card if there is one.
 pub struct Local {
@@ -20,7 +20,16 @@ impl Local {
         }
         transcribe_cpp::disable_logging();
         transcribe_cpp::init_backends_default()?;
-        let model = Model::load(path).context("cannot load the local model")?;
+        // The engine does not try the processor by itself when the graphics card is too small.
+        let model = Model::load(path).or_else(|e| {
+            logs::error(format!("the model goes to the processor: {e}"));
+            let options = ModelOptions {
+                backend: Backend::Cpu,
+                ..Default::default()
+            };
+            Model::load_with(path, &options)
+        });
+        let model = model.context("cannot load the local model")?;
         let mut options = RunOptions {
             language: config.language.clone(),
             ..Default::default()

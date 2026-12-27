@@ -1,6 +1,6 @@
 //! The engines: to add, to remove, and to try one.
 
-use super::{Asked, Message, Page, Place, Settings, Test, background};
+use super::{Asked, Message, Page, Place, Settings, Test, background, local};
 use crate::look;
 use iced::widget::{column, row};
 use iced::{Element, Task};
@@ -9,7 +9,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use thula_core::engine::Gemini;
 use thula_core::keys::{self, Place as KeyPlace};
 use thula_core::openrouter::{self, Model};
-use thula_core::{Choice, Config, catalog, download, languages, typed};
+use thula_core::{Choice, Config, catalog, languages, typed};
 
 pub fn title(engine: &Choice, config: &Config) -> String {
     match engine {
@@ -33,14 +33,6 @@ pub fn note(engine: &Choice) -> &'static str {
         Choice::Gemini => "Online: your voice is sent to Google",
         Choice::OpenRouter => "Online: many models with one account",
         Choice::Local(_) => "On this computer: your voice stays here",
-    }
-}
-
-/// As the systems count: 1 GB is 1000 MB.
-fn size(bytes: u64) -> String {
-    match (bytes + 500_000) / 1_000_000 {
-        mb @ 0..1000 => format!("{mb} MB"),
-        mb => format!("{:.1} GB", mb as f64 / 1000.0),
     }
 }
 
@@ -286,32 +278,32 @@ impl Page {
         if self.connecting.is_some() {
             return vec![waiting()];
         }
-        [Some(local()), self.online()]
-            .into_iter()
-            .flatten()
-            .collect()
+        vec![local::suggested(), self.online()]
     }
 
-    /// Those that are not there yet.
-    fn online(&self) -> Option<Element<'_, Message>> {
-        let openrouter = self.keys.openrouter.is_none().then(|| {
-            let note = "Many models with one account. Opens your browser: no key to copy";
-            look::entry(
-                false,
-                "OpenRouter".into(),
-                Some(note.into()),
-                Message::Connect,
-            )
-        });
-        let gemini = self.keys.gemini.is_none().then(|| {
-            let note = "With your own key. Can leave out the ums";
-            let go = Message::Go(Place::GeminiKey);
-            look::entry(false, "Gemini".into(), Some(note.into()), go)
-        });
-        let mut rows = openrouter.into_iter().chain(gemini).peekable();
-        rows.peek()?;
+    /// Those that are there already are shown too, or one would think that they are missing.
+    fn online(&self) -> Element<'_, Message> {
+        let line = |there: bool, name: &str, note: &str, add| {
+            if there {
+                let note = Some(note.into());
+                return look::item(false, name.into(), note, look::done("Added"));
+            }
+            look::entry(false, name.into(), Some(note.into()), add)
+        };
+        let openrouter = line(
+            self.keys.openrouter.is_some(),
+            "OpenRouter",
+            "Many models with one account. Opens your browser: no key to copy",
+            Message::Connect,
+        );
+        let gemini = line(
+            self.keys.gemini.is_some(),
+            "Gemini",
+            "With your own key. Can leave out the ums",
+            Message::Go(Place::GeminiKey),
+        );
         let title = "Online: your voice is sent to the service";
-        Some(look::panel(title, rows))
+        look::panel(title, [openrouter, gemini])
     }
 
     pub(super) fn gemini_key(&self) -> Element<'_, Message> {
@@ -352,44 +344,6 @@ impl Page {
         .push(said);
         look::panel("Gemini", [content.spacing(10).into()])
     }
-}
-
-/// The models to download. Those that are there already are shown too: the page would be
-/// empty for who has everything.
-fn local<'a>() -> Element<'a, Message> {
-    let mut running = false;
-    let rows = catalog::suggested().map(|(model, why)| {
-        let whole = model.file().size;
-        let get = |verb: &str| look::small_button(verb, Message::Download(model), false);
-        let name = model.name.clone();
-        let line = |note, action| look::item(false, name.clone(), Some(note), action);
-        match download::state(model) {
-            Some(download::State::Running(done)) => {
-                running = true;
-                let progress = look::progress(name, done, whole);
-                let cancel = Message::StopDownload(model);
-                look::line_with(false, progress, look::small_button("Cancel", cancel, false))
-            }
-            Some(download::State::Cancelled) => line(why.into(), look::done("Stopping…")),
-            _ if model.path().is_file() => line(why.into(), look::done("Added")),
-            Some(download::State::Failed(reason)) => line(reason, get("Try again")),
-            None => match download::left(model) {
-                0 => line(why.into(), get(&format!("Get {}", size(whole)))),
-                left => {
-                    let percent = (left * 100 / whole).min(100);
-                    line(format!("Stopped at {percent}%"), get("Resume"))
-                }
-            },
-        }
-    });
-    let mut rows: Vec<_> = rows.collect();
-    if running {
-        let about =
-            "It goes on while this window is open. Closed, it stops, and you can resume it later.";
-        let about = iced::widget::container(look::say(about));
-        rows.push(about.padding([8, 12]).into());
-    }
-    look::panel("On this computer: your voice stays here", rows)
 }
 
 fn waiting<'a>() -> Element<'a, Message> {

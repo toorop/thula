@@ -404,7 +404,10 @@ pub fn tab<'a, Message: Clone + 'a>(
 }
 
 /// Shows more, or less, of what is next to it.
-pub fn link<'a, Message: Clone + 'a>(name: &'a str, click: Message) -> Element<'a, Message> {
+pub fn link<'a, Message: Clone + 'a>(
+    name: impl text::IntoFragment<'a>,
+    click: Message,
+) -> Element<'a, Message> {
     underlined(true, text(name).size(13), 3, click)
 }
 
