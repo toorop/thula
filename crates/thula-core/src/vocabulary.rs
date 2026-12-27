@@ -1,9 +1,9 @@
-use crate::{config::read_toml, folders, settings, typed};
-use anyhow::{Context, Result, bail};
-use regex::{Regex, RegexBuilder};
+use crate::{folders, logs, settings, typed};
+use anyhow::{Context, Result, anyhow, bail};
 use serde::Deserialize;
 use std::collections::{BTreeMap, HashMap};
-use std::path::PathBuf;
+use std::io::ErrorKind;
+use std::path::{Path, PathBuf};
 use toml_edit::{Array, DocumentMut, Item, RawString, TableLike, Value};
 
 /// `vocabulary.toml`, next to the settings.
@@ -25,13 +25,118 @@ pub struct Entry {
     pub heard: Vec<String>,
 }
 
+/// What is wrong in the file, for who wants to correct it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Mistake {
+    /// Where the reading stopped. What is wrong may be just before.
+    pub line: Option<usize>,
+    pub why: String,
+}
+
+impl std::fmt::Display for Mistake {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        match self.line {
+            Some(line) => write!(f, "near line {line}: {}", self.why),
+            None => f.write_str(&self.why),
+        }
+    }
+}
+
+fn parse(text: &str) -> Result<Vocabulary, Mistake> {
+    toml::from_str(text).map_err(|e| Mistake {
+        line: e
+            .span()
+            .map(|at| text[..at.start.min(text.len())].matches('\n').count() + 1),
+        why: e.message().into(),
+    })
+}
+
+/// None if there is no file: it is not a mistake.
+fn read(path: &Path) -> Result<Option<String>, Mistake> {
+    match std::fs::read_to_string(path) {
+        Ok(text) => Ok(Some(text)),
+        Err(e) if e.kind() == ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(Mistake {
+            line: None,
+            why: format!("cannot read {}: {e}", path.display()),
+        }),
+    }
+}
+
 impl Vocabulary {
     pub fn path() -> PathBuf {
         folders::config().join("vocabulary.toml")
     }
 
+    /// A copy of the file as it was when it could last be read.
+    fn last_good() -> PathBuf {
+        folders::state().join("vocabulary.good.toml")
+    }
+
+    /// The file may have been changed by hand.
+    pub fn check() -> Result<Vocabulary, Mistake> {
+        parse(&read(&Self::path())?.unwrap_or_default())
+    }
+
     pub fn load() -> Result<Vocabulary> {
-        read_toml(&Self::path())
+        Self::check().map_err(|mistake| anyhow!("in {}, {mistake}", Self::path().display()))
+    }
+
+    /// A mistake in the file must not stop a dictation: the last good version takes its
+    /// place, or nothing if there is none.
+    pub fn for_dictation() -> (Vocabulary, Option<Mistake>) {
+        match Self::check() {
+            Ok(vocabulary) => {
+                Self::keep();
+                (vocabulary, None)
+            }
+            Err(mistake) => {
+                let good = read(&Self::last_good()).ok().flatten();
+                let good = good.and_then(|text| parse(&text).ok());
+                (good.unwrap_or_default(), Some(mistake))
+            }
+        }
+    }
+
+    /// Whether `restore` has something to give back.
+    pub fn has_last_good() -> bool {
+        Self::last_good().is_file()
+    }
+
+    /// The file is good: a copy can be needed later. Without one, all the rest works.
+    fn keep() {
+        let copy = Self::last_good();
+        let Ok(text) = std::fs::read_to_string(Self::path()) else {
+            return;
+        };
+        // Read again: it may have been changed since it was checked.
+        if parse(&text).is_err() || std::fs::read_to_string(&copy).is_ok_and(|old| old == text) {
+            return;
+        }
+        if let Err(e) = settings::replace(&copy, &text) {
+            logs::error(format!("copy of the vocabulary: {e:#}"));
+        }
+    }
+
+    /// Goes back to the last good version. The other one is kept next to it, since it may
+    /// hold new words; its name is returned.
+    pub fn restore() -> Result<String> {
+        let path = Self::path();
+        let good = std::fs::read_to_string(Self::last_good()).context("no good version kept")?;
+        let names = (1..).map(|n| format!("vocabulary.mistake-{n}.toml"));
+        let mut names = names.filter(|name| !path.with_file_name(name).exists());
+        let name = names.next().expect("numbers have no end");
+        std::fs::copy(&path, path.with_file_name(&name)).context("cannot keep the other one")?;
+        settings::replace(&path, &good)?;
+        logs::info(format!(
+            "vocabulary: back to the last good version, the other is {name}"
+        ));
+        Ok(name)
+    }
+
+    /// With the program of the system for this kind of file.
+    pub fn open() -> Result<()> {
+        open::that_detached(Self::path()).context("cannot open the vocabulary")
     }
 
     /// Reads the file, changes it and writes it back at once: something else may have
@@ -52,7 +157,9 @@ impl Vocabulary {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
             text => text.with_context(|| format!("cannot read {}", path.display()))?,
         };
-        settings::replace(&path, &self.write(&old)?)
+        settings::replace(&path, &self.write(&old)?)?;
+        Self::keep();
+        Ok(())
     }
 
     /// The same text, with only what differs from this vocabulary changed.
@@ -214,7 +321,7 @@ impl Vocabulary {
         added
     }
 
-    pub fn corrector(&self) -> Result<Corrector> {
+    pub fn corrector(&self) -> Corrector {
         Corrector::new(self.rules())
     }
 
@@ -325,51 +432,92 @@ fn push(list: &mut Array, word: &str, lines: bool) {
 
 /// Rewrites misheard words in a transcript: whole words only, in any case.
 /// Everything is done in one pass, so a correction is never corrected again.
+///
+/// Each part of the text is looked up as it is: the size of the vocabulary changes nothing.
 pub struct Corrector {
-    pattern: Option<Regex>,
+    /// By the `key` of the form.
     rules: HashMap<String, String>,
+    /// In bytes. Nothing longer is looked up.
+    longest: usize,
 }
 
 impl Corrector {
-    fn new(rules: HashMap<String, String>) -> Result<Corrector> {
-        let mut forms: Vec<&String> = rules.keys().collect();
-        // Longest first: "nano banana 3" must win over "nano banana".
-        forms.sort_by_key(|f| (std::cmp::Reverse(f.len()), f.as_str()));
-        let pattern = if forms.is_empty() {
-            None
-        } else {
-            let list: Vec<String> = forms.into_iter().map(|f| whole_word(f)).collect();
-            Some(
-                RegexBuilder::new(&list.join("|"))
-                    .case_insensitive(true)
-                    .build()?,
-            )
-        };
-        Ok(Corrector { pattern, rules })
+    fn new(rules: HashMap<String, String>) -> Corrector {
+        let rules = rules.into_iter().map(|(form, word)| (key(&form), word));
+        let rules: HashMap<String, String> = rules.collect();
+        let longest = rules.keys().map(String::len).max().unwrap_or(0);
+        Corrector { rules, longest }
     }
 
     pub fn apply(&self, text: &str) -> String {
-        let Some(pattern) = &self.pattern else {
-            return text.to_string();
-        };
-        pattern
-            .replace_all(text, |found: &regex::Captures| {
-                let form = &found[0];
-                let before = &text[..found.get(0).map_or(0, |found| found.start())];
-                match self.rules.get(&normal(form)) {
-                    // The capital of a sentence is not a mistake.
-                    Some(word)
-                        if normal(word) == normal(form)
-                            && *word == word.to_lowercase()
-                            && starts_sentence(before) =>
-                    {
-                        form.to_string()
-                    }
-                    Some(word) => word.clone(),
-                    None => form.to_string(),
-                }
-            })
-            .into_owned()
+        let mut done = String::with_capacity(text.len());
+        let mut at = 0;
+        while let Some(c) = text[at..].chars().next() {
+            let found = (!cuts_a_word(text, at)).then(|| self.find(text, at));
+            let Some((end, word)) = found.flatten() else {
+                done.push(c);
+                at += c.len_utf8();
+                continue;
+            };
+            let form = &text[at..end];
+            // The capital of a sentence is not a mistake.
+            let kept = normal(word) == normal(form)
+                && *word == word.to_lowercase()
+                && starts_sentence(&text[..at]);
+            done.push_str(if kept { form } else { word });
+            at = end;
+        }
+        done
+    }
+
+    /// The longest form that is written here, and where it ends: "nano banana 3" must win
+    /// over "nano banana".
+    fn find(&self, text: &str, start: usize) -> Option<(usize, &str)> {
+        let mut found = None;
+        let mut read = String::new();
+        for (i, c) in text[start..].char_indices() {
+            add_to_key(&mut read, c);
+            if read.len() > self.longest {
+                break;
+            }
+            let end = start + i + c.len_utf8();
+            if !c.is_whitespace()
+                && !cuts_a_word(text, end)
+                && let Some(word) = self.rules.get(&read)
+            {
+                found = Some((end, word.as_str()));
+            }
+        }
+        found
+    }
+}
+
+/// Whether this place is between two letters of the same word.
+fn cuts_a_word(text: &str, at: usize) -> bool {
+    // An accent may be written after its letter, on its own.
+    let part = |c: char| c.is_alphanumeric() || c == '_' || ('\u{300}'..='\u{36F}').contains(&c);
+    let (before, after) = text.split_at(at);
+    before.chars().next_back().is_some_and(part) && after.chars().next().is_some_and(part)
+}
+
+/// What two ways to write the same thing have in common.
+fn key(form: &str) -> String {
+    let mut key = String::new();
+    form.chars().for_each(|c| add_to_key(&mut key, c));
+    key
+}
+
+fn add_to_key(key: &mut String, c: char) {
+    match c {
+        '’' => key.push('\''),
+        // This letter has two small forms, one for the end of words.
+        'ς' => key.push('σ'),
+        c if c.is_whitespace() => {
+            if !key.ends_with(' ') {
+                key.push(' ');
+            }
+        }
+        c => key.extend(c.to_lowercase()),
     }
 }
 
@@ -382,21 +530,6 @@ fn starts_sentence(before: &str) -> bool {
 fn normal(form: &str) -> String {
     let form = form.replace('’', "'").to_lowercase();
     form.split_whitespace().collect::<Vec<_>>().join(" ")
-}
-
-fn whole_word(form: &str) -> String {
-    let edge = |c: Option<char>| match c {
-        Some(c) if c.is_alphanumeric() => r"\b",
-        _ => "",
-    };
-    let body = regex::escape(form)
-        .replace('\'', "['’]")
-        .replace(' ', r"\s+");
-    format!(
-        "{}{body}{}",
-        edge(form.chars().next()),
-        edge(form.chars().last())
-    )
 }
 
 #[cfg(test)]
@@ -416,7 +549,7 @@ mod tests {
             "#,
         )
         .unwrap();
-        v.corrector().unwrap()
+        v.corrector()
     }
 
     #[test]
@@ -438,6 +571,53 @@ mod tests {
     }
 
     #[test]
+    fn a_mistake_says_where_it_is() {
+        let line = |text: &str| parse(text).unwrap_err().line;
+        assert_eq!(line("words = [\n  \"é\"\n  \"b\",\n]\n"), Some(3));
+        assert_eq!(line("word = [\"a\"]\n"), Some(1));
+        assert_eq!(line("[heard]\na = [\"x\"]\n\na = [\"y\"]\n"), Some(4));
+        assert_eq!(line("[heard]\nSkali = \"scali\"\n"), Some(2));
+        assert!(parse("words = [\"a\"").is_err());
+    }
+
+    #[test]
+    fn signs_accents_and_other_alphabets() {
+        let v: Vocabulary = toml::from_str(
+            r#"
+            words = ["--help", "C++", "日本", "Οδυσσεύς", "Nano Banana 3", "Nano Banana"]
+            heard = { "Loki" = ["l\u00e9 oki"], "V1" = ["v 1."] }
+            "#,
+        )
+        .unwrap();
+        let c = v.corrector();
+        assert_eq!(
+            c.apply("faire--HELP, c++ et c++x"),
+            "faire--help, C++ et C++x"
+        );
+        assert_eq!(c.apply("ΟΔΥΣΣΕΎΣ, 日本"), "Οδυσσεύς, 日本");
+        assert_eq!(
+            c.apply("nano banana 3, nano\nbanana"),
+            "Nano Banana 3, Nano Banana"
+        );
+        assert_eq!(c.apply("LÉ  OKI, v 1. fini"), "Loki, V1 fini");
+        // Cut in the middle of a word, it would be another word.
+        assert_eq!(c.apply("nano bananas"), "nano bananas");
+    }
+
+    #[test]
+    fn a_huge_vocabulary_still_works() {
+        let words: Vec<String> = (0..50_000).map(|i| format!("Mot{i}")).collect();
+        let v = Vocabulary {
+            words,
+            ..Default::default()
+        };
+        assert_eq!(
+            v.corrector().apply("mot49999, mot50000"),
+            "Mot49999, mot50000"
+        );
+    }
+
+    #[test]
     fn both_apostrophes() {
         let c = corrector();
         assert_eq!(c.apply("dans l'AB1 et l’ab1"), "dans la V1 et la V1");
@@ -445,7 +625,7 @@ mod tests {
 
     #[test]
     fn empty_vocabulary_changes_nothing() {
-        let c = Vocabulary::default().corrector().unwrap();
+        let c = Vocabulary::default().corrector();
         assert_eq!(c.apply("Scali"), "Scali");
     }
 
@@ -578,7 +758,7 @@ Skali = ["Scali"] # often
             words: words.into(),
             ..Default::default()
         };
-        let c = v.corrector().unwrap();
+        let c = v.corrector();
         assert_eq!(c.apply("Avec omarchy, un Esim."), "Avec Omarchy, un eSIM.");
         assert_eq!(c.apply("Esim et Thread"), "eSIM et thread");
         let sentence = "Thread fermé. Qu’est-ce que c'est ?\n- Thread 2";

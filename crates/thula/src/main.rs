@@ -188,14 +188,14 @@ fn file(audio: &str, kind: Option<EngineKind>) -> Result<()> {
     let audio = Audio::from_file(Path::new(audio))?;
     let mut engine = engine::open(kind.unwrap_or(config.engine), &config)?;
     let text = engine.transcribe(&audio, &vocabulary.words)?;
-    println!("{}", vocabulary.corrector()?.apply(&text));
+    println!("{}", vocabulary.corrector().apply(&text));
     Ok(())
 }
 
 fn compare(audio: Option<&str>) -> Result<()> {
     let config = Config::load()?;
     let vocabulary = Vocabulary::load()?;
-    let corrector = vocabulary.corrector()?;
+    let corrector = vocabulary.corrector();
     let audio = match audio {
         Some(path) => Audio::from_file(Path::new(path))?,
         None => record(&config)?,

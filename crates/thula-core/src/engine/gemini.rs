@@ -50,7 +50,7 @@ impl Engine for Gemini {
     fn transcribe(&mut self, audio: &Audio, words: &[String]) -> Result<String> {
         let mut settings = json!({ "mode": self.mode });
         if !words.is_empty() {
-            settings["custom_vocabulary"] = json!(words[..words.len().min(MAX_WORDS)]);
+            settings["custom_vocabulary"] = json!(super::newest(words, MAX_WORDS));
         }
         let body = json!({
             "model": self.model,

@@ -140,6 +140,15 @@ impl Choice {
         }
     }
 
+    /// Who receives the voice. None if it stays on this computer.
+    pub fn service(&self) -> Option<&'static str> {
+        match self {
+            Choice::Gemini => Some("Google"),
+            Choice::OpenRouter => Some("OpenRouter"),
+            Choice::Local(_) => None,
+        }
+    }
+
     /// What the catalog knows of it, for a local one.
     pub fn model(&self) -> Option<&'static Model> {
         match self {

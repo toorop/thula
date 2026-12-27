@@ -16,7 +16,7 @@ mod tests {
 
     #[test]
     fn a_space_only_after_a_sentence() {
-        let corrector = Vocabulary::default().corrector().unwrap();
+        let corrector = Vocabulary::default().corrector();
         let mut config = Config::default();
         assert_eq!(finish("Fini.", &corrector, &config), "Fini. ");
         assert_eq!(finish("Vraiment ?", &corrector, &config), "Vraiment ? ");

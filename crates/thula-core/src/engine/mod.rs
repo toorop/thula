@@ -45,6 +45,12 @@ pub(crate) fn get(url: &str) -> Result<Value> {
     read(url, request.call())
 }
 
+/// Those an engine receives when it does not take them all. New words are written at the
+/// end, and the others are still corrected afterwards.
+fn newest(words: &[String], max: usize) -> &[String] {
+    &words[words.len().saturating_sub(max)..]
+}
+
 type Reply = Result<ureq::http::Response<ureq::Body>, ureq::Error>;
 
 /// The JSON of an answer. `who` is for the messages.
@@ -63,4 +69,15 @@ pub(crate) fn read(who: &str, reply: Reply) -> Result<Value> {
         bail!("{who}: HTTP {status}: {why}");
     }
     Ok(json)
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn the_newest_words_are_sent() {
+        let words = ["a", "b", "c"].map(String::from);
+        assert_eq!(super::newest(&words, 2), ["b", "c"]);
+        assert_eq!(super::newest(&words, 9), words);
+        assert!(super::newest(&words, 0).is_empty());
+    }
 }

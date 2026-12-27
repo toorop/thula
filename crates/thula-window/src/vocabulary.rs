@@ -4,13 +4,13 @@ use crate::look;
 use iced::widget::{column, container, operation, row, space, text};
 use iced::{Element, Fill, Task};
 use thula_core::typed;
-use thula_core::vocabulary::Entry;
+use thula_core::vocabulary::{Entry, Mistake};
 use thula_core::{Vocabulary, import};
 
 const WORD: &str = "word";
 
 pub struct Page {
-    known: Result<Vec<Entry>, String>,
+    known: Result<Vec<Entry>, Mistake>,
     others: Vec<Other>,
     /// The two fields.
     word: String,
@@ -19,6 +19,8 @@ pub struct Page {
     editing: Option<String>,
     /// Why the last click changed nothing.
     refused: Option<String>,
+    /// Where the version with a mistake is, once the good one is back.
+    aside: Option<String>,
 }
 
 /// Another dictation application found on this computer.
@@ -37,6 +39,9 @@ pub enum Message {
     Remove,
     Cancel,
     Import(&'static str),
+    /// The file has a mistake.
+    Open,
+    Restore,
 }
 
 impl Page {
@@ -48,16 +53,17 @@ impl Page {
             heard: String::new(),
             editing: None,
             refused: None,
+            aside: None,
         };
         page.read();
         (page, operation::focus(WORD))
     }
 
     pub fn read(&mut self) {
-        let vocabulary = match Vocabulary::load() {
+        let vocabulary = match Vocabulary::check() {
             Ok(vocabulary) => vocabulary,
             Err(e) => {
-                self.known = Err(look::reason(e));
+                self.known = Err(e);
                 self.others.clear();
                 return;
             }
@@ -107,6 +113,15 @@ impl Page {
                     None => vocabulary.add(&self.word, &heard),
                 })
             }
+            Message::Open | Message::Restore => {
+                let done = match message {
+                    Message::Open => Vocabulary::open(),
+                    _ => Vocabulary::restore().map(|name| self.aside = Some(name)),
+                };
+                self.refused = done.err().map(look::reason);
+                self.read();
+                return Task::none();
+            }
             Message::Remove => Vocabulary::change(|vocabulary| {
                 if let Some(old) = &self.editing {
                     vocabulary.remove(old);
@@ -140,14 +155,20 @@ impl Page {
     pub fn view(&self) -> Element<'_, Message> {
         let known = match &self.known {
             Ok(known) => known,
-            Err(why) => {
-                let warning = look::warning("The vocabulary cannot be read", why);
-                return look::scroll(column![warning]);
+            Err(mistake) => {
+                let refused = self.refused.as_ref();
+                let refused = refused.map(|why| look::warning("Nothing changed", why));
+                let page = column![].push(refused).push(corrections(mistake));
+                return look::scroll(page.spacing(look::MARGIN));
             }
         };
         let mut list = column![].spacing(look::MARGIN);
         if let Some(why) = &self.refused {
             list = list.push(look::warning("Nothing changed", why));
+        }
+        if let Some(name) = &self.aside {
+            let why = format!("The other one is next to it, with your last changes: {name}");
+            list = list.push(look::warning("The last good version is back", &why));
         }
         if self.editing.is_none() {
             list = list.extend(self.others.iter().map(Other::view));
@@ -215,11 +236,32 @@ impl Page {
             .collect();
         let title = match (rows.len(), known.len()) {
             (_, 0) => "No words yet".into(),
+            (1, 1) => "1 word".into(),
             (shown, all) if shown == all => format!("{all} words"),
             (shown, all) => format!("{shown} of {all} words"),
         };
         look::panel(title, rows)
     }
+}
+
+/// The file has been changed by hand, and cannot be read any more.
+fn corrections<'a>(mistake: &Mistake) -> Element<'a, Message> {
+    let good = Vocabulary::has_last_good();
+    let meanwhile = if good {
+        "Dictations go on with its last good version. Correct the file, or go back to that version: the other one is kept next to it."
+    } else {
+        "Dictations go on without it until the file is corrected."
+    };
+    let back =
+        good.then(|| look::quiet_button("Use the last good version", Some(Message::Restore)));
+    let buttons = row![look::button("Open the file", Some(Message::Open))].push(back);
+    let content = column![
+        look::say(format!("In the file, {mistake}.")),
+        look::say(meanwhile),
+        buttons.spacing(10)
+    ];
+    let title = "There is a mistake in the vocabulary";
+    look::panel(title, [content.spacing(12).into()])
 }
 
 impl Other {

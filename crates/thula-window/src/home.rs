@@ -3,7 +3,7 @@
 use crate::{Program, look};
 use iced::widget::column;
 use iced::{Element, Task, window};
-use thula_core::{Config, Entry, Profile};
+use thula_core::{Choice, Config, Entry, Profile};
 
 /// What is shown of the texts at first: this many, cut at this length.
 const LAST: usize = 3;
@@ -113,12 +113,13 @@ fn profiles(config: &Config) -> Option<Element<'_, Message>> {
         return None;
     }
     let rows = config.profiles.iter().map(|profile| {
-        look::choice(
-            profile.in_use(config),
-            profile.name.clone(),
-            None,
-            Message::Profile(profile.clone()),
-        )
+        let (used, name) = (profile.in_use(config), profile.name.clone());
+        let click = Message::Profile(profile.clone());
+        let engine = profile.choice(config);
+        match engine.unwrap_or_else(|| Choice::current(config)).service() {
+            Some(service) => look::online_choice(used, name, service, click),
+            None => look::choice(used, name, None, click),
+        }
     });
     Some(look::panel("Profiles", rows))
 }

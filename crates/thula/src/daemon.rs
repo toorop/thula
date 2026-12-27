@@ -21,7 +21,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use thula_core::{
     Audio, Config, History, Vocabulary, audio::RATE, engine, engine::Engine, history::Entry, logs,
-    text,
+    text, vocabulary::Mistake,
 };
 
 /// Sends a command to the program in memory. `start` and `toggle` launch it first
@@ -104,6 +104,7 @@ pub fn run() -> Result<()> {
         status: status.clone(),
         history: history.clone(),
         engine: None,
+        mistake: None,
     };
     let worker = std::thread::spawn(move || worker.run(queue));
     let mut keys = Keys {
@@ -269,10 +270,13 @@ struct Worker {
     status: Arc<Mutex<Status>>,
     history: Arc<Mutex<History>>,
     engine: Option<(Config, Box<dyn Engine>)>,
+    /// The one of the vocabulary that the user knows about.
+    mistake: Option<Mistake>,
 }
 
 impl Worker {
     fn run(mut self, queue: Receiver<Job>) {
+        self.vocabulary();
         // The model is ready before the first key press ends.
         let jobs = std::iter::once(Job::Prepare).chain(queue);
         for job in jobs {
@@ -353,12 +357,33 @@ impl Worker {
         Err(e)
     }
 
+    /// Says once what is wrong in the file, and goes on.
+    fn vocabulary(&mut self) -> Vocabulary {
+        let (vocabulary, mistake) = Vocabulary::for_dictation();
+        if let Some(mistake) = &mistake
+            && self.mistake.as_ref() != Some(mistake)
+        {
+            logs::error(format!("vocabulary, {mistake}"));
+            let meanwhile = if Vocabulary::has_last_good() {
+                "Until it is corrected, its last good version is used."
+            } else {
+                "Until it is corrected, dictations go on without it."
+            };
+            desktop::notify(
+                "A mistake in the vocabulary",
+                &format!("In the file, {mistake}.\n{meanwhile} Open Thula, Vocabulary."),
+            );
+        }
+        self.mistake = mistake;
+        vocabulary
+    }
+
     fn transcribe(&mut self, audio: &Audio) -> Result<String> {
         self.prepare()?;
+        let vocabulary = self.vocabulary();
         let (config, engine) = self.engine.as_mut().expect("just prepared");
-        let vocabulary = Vocabulary::load()?;
         let raw = engine.transcribe(audio, &vocabulary.words)?;
-        let text = text::finish(&raw, &vocabulary.corrector()?, config);
+        let text = text::finish(&raw, &vocabulary.corrector(), config);
         // Before the paste, which can fail or land in the wrong place.
         let mut history = self.history.lock().unwrap();
         if !config.history {

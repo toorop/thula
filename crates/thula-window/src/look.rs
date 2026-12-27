@@ -138,9 +138,43 @@ pub fn choice<'a, Message: Clone + 'a>(
     note: Option<String>,
     click: Message,
 ) -> Element<'a, Message> {
+    choice_with(in_use, name, note, None, click)
+}
+
+/// The same, with something at the end of the line.
+fn choice_with<'a, Message: Clone + 'a>(
+    in_use: bool,
+    name: String,
+    note: Option<String>,
+    end: Option<Element<'a, Message>>,
+    click: Message,
+) -> Element<'a, Message> {
     let mark = if in_use { Mark::Full } else { Mark::Dots };
     let mark = container(mark).padding(iced::Padding::ZERO.top(2));
-    line_of(in_use, row![mark, words(name, note)].spacing(10), click)
+    let words = container(words(name, note)).width(Fill);
+    let line = row![mark, words].push(end.map(|end| container(end).center_y(19)));
+    line_of(in_use, line.spacing(10), click)
+}
+
+/// A choice that sends the voice to a service: a cloud says so, and more under the mouse.
+pub fn online_choice<'a, Message: Clone + 'a>(
+    in_use: bool,
+    name: String,
+    service: &str,
+    click: Message,
+) -> Element<'a, Message> {
+    let content = choice_with(in_use, name, None, Some(Mark::Cloud.into()), click);
+    let about = say(format!("Online: your voice is sent to {service}"));
+    let about = container(about)
+        .padding([5, 9])
+        .style(|_| container::Style {
+            background: Some(PAPER.into()),
+            border: line(INK),
+            ..Default::default()
+        });
+    widget::tooltip(content, about, widget::tooltip::Position::Bottom)
+        .delay(std::time::Duration::from_millis(500))
+        .into()
 }
 
 /// One line of a list, to click on.
@@ -243,7 +277,16 @@ pub fn heart<'a, Message: Clone + 'a>(full: bool, click: Message) -> Element<'a,
         .into()
 }
 
-/// A square made of dots, like the pictures of the site.
+const CLOUD: &[&[u8]] = &[
+    b"...###....",
+    b"..#...##..",
+    b".#......#.",
+    b"#........#",
+    b"#........#",
+    b".########.",
+];
+
+/// A picture made of dots, like the pictures of the site.
 #[derive(Clone, Copy)]
 enum Mark {
     Full,
@@ -253,17 +296,29 @@ enum Mark {
     Cross,
     Heart,
     Outline,
+    /// Only its outline too: full, it would be heavier than the names.
+    Cloud,
 }
 
 impl Mark {
-    const DOT: f32 = 3.0;
-    const DOTS: u8 = 5;
-    const SIDE: f32 = Mark::DOT * Mark::DOTS as f32;
+    /// How many dots in width and in height, and their size.
+    fn dots(self) -> (u8, u8, f32) {
+        match self {
+            Mark::Cloud => (10, 6, 2.0),
+            _ => (5, 5, 3.0),
+        }
+    }
+
+    fn area(self) -> Size {
+        let (columns, rows, dot) = self.dots();
+        Size::new(f32::from(columns) * dot, f32::from(rows) * dot)
+    }
 }
 
 impl<Message> Widget<Message, Theme, iced::Renderer> for Mark {
     fn size(&self) -> Size<Length> {
-        Size::new(Mark::SIDE.into(), Mark::SIDE.into())
+        let Size { width, height } = self.area();
+        Size::new(width.into(), height.into())
     }
 
     fn layout(
@@ -272,7 +327,7 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for Mark {
         _: &iced::Renderer,
         limits: &layout::Limits,
     ) -> layout::Node {
-        layout::atomic(limits, Mark::SIDE, Mark::SIDE)
+        layout::atomic(limits, self.area().width, self.area().height)
     }
 
     fn draw(
@@ -293,20 +348,22 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for Mark {
             };
             renderer.fill_quad(quad, colour);
         };
-        for i in 0..Mark::DOTS * Mark::DOTS {
-            let (x, y) = (i % Mark::DOTS, i / Mark::DOTS);
-            let drawn = |rows: [&[u8]; 5]| rows[usize::from(y)][usize::from(x)] == b'#';
+        let (columns, rows, dot) = self.dots();
+        for i in 0..columns * rows {
+            let (x, y) = (i % columns, i / columns);
+            let drawn = |rows: &[&[u8]]| rows[usize::from(y)][usize::from(x)] == b'#';
             let colour = match self {
                 // In one piece: no line between the dots, whatever the scale of the screen.
                 Mark::Full => return fill(bounds, INK),
                 Mark::Dots if i % 2 == 0 => INK.scale_alpha(0.6),
-                Mark::Cross if x == y || x + y == Mark::DOTS - 1 => INK,
-                Mark::Heart if drawn([b".#.#.", b"#####", b"#####", b".###.", b"..#.."]) => INK,
-                Mark::Outline if drawn([b".#.#.", b"#.#.#", b"#...#", b".#.#.", b"..#.."]) => INK,
+                Mark::Cross if x == y || x + y == columns - 1 => INK,
+                Mark::Heart if drawn(&[b".#.#.", b"#####", b"#####", b".###.", b"..#.."]) => INK,
+                Mark::Outline if drawn(&[b".#.#.", b"#.#.#", b"#...#", b".#.#.", b"..#.."]) => INK,
+                Mark::Cloud if drawn(CLOUD) => INK,
                 _ => continue,
             };
-            let corner = iced::Vector::new(f32::from(x), f32::from(y)) * Mark::DOT;
-            let dot = Rectangle::new(bounds.position() + corner, Size::new(Mark::DOT, Mark::DOT));
+            let corner = iced::Vector::new(f32::from(x), f32::from(y)) * dot;
+            let dot = Rectangle::new(bounds.position() + corner, Size::new(dot, dot));
             fill(dot, colour);
         }
     }

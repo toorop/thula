@@ -46,9 +46,8 @@ impl Engine for OpenAi {
         let mut fields = vec![("model", self.model.as_str())];
         fields.extend(self.language.as_deref().map(|code| ("language", code)));
         fields.extend(
-            words
+            super::newest(words, self.max_words)
                 .iter()
-                .take(self.max_words)
                 .map(|word| ("keyterms[]", word.as_str())),
         );
         let edge = "thula-7d1f0c52b9e84a36";
