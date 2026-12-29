@@ -1,5 +1,6 @@
 use crate::logs;
 use anyhow::{Context, Result, bail};
+use std::f64::consts::{FRAC_PI_2, PI};
 use std::io::{ErrorKind, Write};
 use std::path::Path;
 use std::process::{Command, Stdio};
@@ -35,6 +36,52 @@ impl Audio {
         Audio {
             pcm: samples.iter().map(|b| i16::from_le_bytes(*b)).collect(),
         }
+    }
+
+    /// From one channel at the pace of the microphone, most often 48 000 a second.
+    pub fn from_microphone(samples: &[f32], rate: u32) -> Audio {
+        let to_pcm = |sample: f32| (sample * 32768.0).round() as i16;
+        let (from, to) = (rate as usize, RATE);
+        if from == to || from == 0 {
+            let pcm = samples.iter().map(|&s| to_pcm(s)).collect();
+            return Audio { pcm };
+        }
+        // What is too high for the new pace is taken away first: it would come back as
+        // another sound. Each new sample is a mean of the old ones around it.
+        let cut = (to as f64 / from as f64).min(1.0) * 0.92;
+        let half = (16.0 / cut).ceil() as isize;
+        let weights = |shift: f64| -> Vec<f32> {
+            let weight = |k: isize| {
+                let x = k as f64 - shift;
+                let fade = (x / (half + 1) as f64 * FRAC_PI_2).cos().powi(2);
+                let turn = PI * x * cut;
+                fade * if turn == 0.0 { 1.0 } else { turn.sin() / turn }
+            };
+            let all: Vec<f64> = (-half..=half + 1).map(weight).collect();
+            let sum: f64 = all.iter().sum();
+            all.iter().map(|w| (w / sum) as f32).collect()
+        };
+        // The places between two old samples where a new one falls: they come back.
+        let turns = to / gcd(from, to);
+        let table: Vec<_> = (0..turns)
+            .map(|n| weights((n * from % to) as f64 / to as f64))
+            .collect();
+        let sample = |n: usize| {
+            let first = (n * from / to) as isize - half;
+            let near = table[n % turns].iter().enumerate().map(|(i, weight)| {
+                let at = usize::try_from(first + i as isize).ok();
+                at.and_then(|at| samples.get(at)).unwrap_or(&0.0) * weight
+            });
+            to_pcm(near.sum())
+        };
+        let pcm = (0..samples.len() * to / from).map(sample).collect();
+        Audio { pcm }
+    }
+
+    /// The loudest moment, from 0 to 1. Zero means that the microphone hears nothing.
+    pub fn loudest(&self) -> f32 {
+        let loudest = self.pcm.iter().map(|s| s.unsigned_abs()).max();
+        f32::from(loudest.unwrap_or(0)) / 32768.0
     }
 
     pub fn seconds(&self) -> f32 {
@@ -111,6 +158,10 @@ fn ffmpeg() -> Command {
     command
 }
 
+fn gcd(a: usize, b: usize) -> usize {
+    if b == 0 { a } else { gcd(b, a % b) }
+}
+
 /// The program that was to be run is not on this computer.
 fn is_missing(e: &anyhow::Error) -> bool {
     e.downcast_ref::<std::io::Error>()
@@ -126,6 +177,36 @@ mod tests {
         let run = |program: &str| Command::new(program).output().context("cannot run it");
         assert!(is_missing(&run("thula-no-such-program").unwrap_err()));
         assert!(!is_missing(&anyhow::anyhow!("ffmpeg: a bad sound")));
+    }
+
+    #[test]
+    fn a_microphone_is_brought_to_the_right_pace() {
+        // Half a second of a pure tone, and how strong it still is at the end.
+        let strength = |rate: u32, tone: f64| {
+            let wave = |i| (f64::from(i) * tone * 2.0 * PI / f64::from(rate)).sin() as f32 * 0.5;
+            let samples: Vec<f32> = (0..rate / 2).map(wave).collect();
+            let audio = Audio::from_microphone(&samples, rate);
+            assert_eq!(audio.pcm.len(), RATE / 2, "{rate}");
+            // Without the edges. The same tone is found where it should be.
+            let part = |turn: fn(f64) -> f64| -> f64 {
+                let of = |i: usize| turn(i as f64 * tone * 2.0 * PI / RATE as f64);
+                let all = (1000..7000).map(|i| f64::from(audio.pcm[i]) / 32768.0 * of(i));
+                all.sum::<f64>() / 3000.0
+            };
+            let same = part(f64::sin).hypot(part(f64::cos));
+            let loudest = audio.pcm[1000..7000].iter().map(|s| s.unsigned_abs()).max();
+            (same, f64::from(loudest.unwrap()) / 32768.0)
+        };
+        for rate in [48_000, 44_100, 16_000, 8_000] {
+            let (same, loudest) = strength(rate, 1000.0);
+            assert!((same - 0.5).abs() < 0.01, "{rate}: {same}");
+            assert!((loudest - 0.5).abs() < 0.02, "{rate}: {loudest}");
+        }
+        // A voice goes up to there.
+        assert!(strength(48_000, 6500.0).0 > 0.45);
+        // Too high: it must not come back lower.
+        assert!(strength(48_000, 10_000.0).1 < 0.005);
+        assert!(strength(44_100, 12_000.0).1 < 0.005);
     }
 
     #[test]

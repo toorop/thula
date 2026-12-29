@@ -12,3 +12,15 @@ thula-core = { path = "../thula-core", default-features = false }
 version = "0.14"
 default-features = false
 features = ["tiny-skia", "crisp", "web-colors", "smol", "advanced", "x11", "wayland"]
+
+# The trial of dictation on Windows, in the example.
+[target.'cfg(windows)'.dev-dependencies]
+anyhow.workspace = true
+cpal = "0"
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Threading",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_WindowsAndMessaging",
+] }
