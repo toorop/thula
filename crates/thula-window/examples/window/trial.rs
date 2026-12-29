@@ -98,6 +98,20 @@ pub fn start() {
     });
 }
 
+/// What was sent. Compressed once more, to know how long it takes on this computer.
+fn weight(audio: &Audio) -> String {
+    let start = Instant::now();
+    match audio.to_ogg() {
+        Ok(ogg) => format!(
+            "sound of {} kB instead of {}, compressed in {:.3} s",
+            ogg.len().div_ceil(1000),
+            audio.to_wav().len().div_ceil(1000),
+            start.elapsed().as_secs_f32()
+        ),
+        Err(e) => format!("{e:#}"),
+    }
+}
+
 fn transcribe(sounds: Receiver<(Audio, isize)>) {
     let paster = Paster::new();
     for (audio, window) in sounds {
@@ -105,7 +119,7 @@ fn transcribe(sounds: Receiver<(Audio, isize)>) {
         match text_of(&audio) {
             Ok(text) => {
                 let seconds = start.elapsed().as_secs_f32();
-                say(format!("Text in {seconds:.2} s"));
+                say(format!("Text in {seconds:.2} s; {}", weight(&audio)));
                 if text.is_empty() {
                     show("(nothing was said)");
                     continue;

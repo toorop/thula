@@ -109,7 +109,7 @@ With `http://`, your voice and your key travel without protection. This is fine 
 
 Thula sends a `multipart/form-data` request to `ADDRESS/audio/transcriptions`, with:
 
-- `file`: the sound, 16 kHz, mono, in **Ogg Opus** or in **WAV**: see [the format of the sound](#the-format-of-the-sound);
+- `file`: the sound, 16 kHz, mono, in **Ogg Opus**: see [the format of the sound](#the-format-of-the-sound);
 - `model`: the one of the profile;
 - `language`: its code, such as `fr`, if the profile names a language;
 - the key, in `Authorization: Bearer`, if there is one.
@@ -124,14 +124,14 @@ Thula sends what it sends to Google, to `ADDRESS/interactions`, with the key in 
 
 ### The format of the sound
 
-Thula prepares the sound with `ffmpeg`, and sends it in the first of these formats that it can make:
+Thula compresses the sound itself before it sends it, on every system. There is nothing to install.
 
-| Format | When | Ten minutes of voice |
-|---|---|---|
-| **Ogg Opus** | `ffmpeg` is on your computer | About 2.5 MB |
-| **WAV** | It is not, which is usual on Windows | About 19 MB |
+| | |
+|---|---|
+| **Format** | Opus in an Ogg file, `audio/ogg`, 32 kb/s, 16 kHz, mono |
+| **Ten minutes of voice** | About 2.5 MB, instead of 19 MB |
 
-The words are the same. A WAV is only heavier, so a long dictation takes longer to leave on a slow connection. The service must accept the format that is sent: Groq and OpenAI accept both. In the [logs](/docs/troubleshooting/#send-me-your-logs), when they are **Detailed**, a line says when a WAV is sent.
+It is made for the voice: the engine hears the same words, and a long dictation leaves much faster. The service must accept this format, as Groq and OpenAI do. A [local model](/docs/engines/local/) hears the sound as it was recorded.
 
 ## Your vocabulary
 

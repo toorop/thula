@@ -16,6 +16,7 @@ getrandom = "0.4"
 jiff = "0.2"
 keyring = "4.2"
 open = "5.4"
+opus-pure = "0.2.7"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.11"

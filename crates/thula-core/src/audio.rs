@@ -1,9 +1,8 @@
-use crate::logs;
 use anyhow::{Context, Result, bail};
+use opus_pure::{Application, OpusEncoder};
 use std::f64::consts::{FRAC_PI_2, PI};
-use std::io::{ErrorKind, Write};
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::Command;
 
 pub const RATE: usize = 16_000;
 
@@ -112,40 +111,15 @@ impl Audio {
         wav
     }
 
-    /// What an online service receives, and its format: the end of a file name, and of
-    /// "audio/". Without ffmpeg, which Windows does not have, it is a WAV.
-    pub fn to_send(&self) -> Result<(Vec<u8>, &'static str)> {
-        match self.to_ogg() {
-            Ok(ogg) => Ok((ogg, "ogg")),
-            Err(e) if is_missing(&e) => {
-                logs::detail("no ffmpeg: the sound is sent as WAV");
-                Ok((self.to_wav(), "wav"))
-            }
-            Err(e) => Err(e),
-        }
-    }
-
-    /// Opus at 32 kb/s: 8 times smaller than the raw sound, so quicker to send.
-    fn to_ogg(&self) -> Result<Vec<u8>> {
-        let mut child = ffmpeg()
-            .args(["-f", "s16le", "-ar", "16000", "-ac", "1", "-i", "-"])
-            .args(["-c:a", "libopus", "-b:a", "32k", "-f", "ogg", "-"])
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .context("cannot run ffmpeg")?;
-        let bytes: Vec<u8> = self.pcm.iter().flat_map(|s| s.to_le_bytes()).collect();
-        let mut stdin = child.stdin.take().expect("stdin is piped");
-        // Written from another thread: ffmpeg answers before it has read everything.
-        let writer = std::thread::spawn(move || stdin.write_all(&bytes));
-        let out = child.wait_with_output()?;
-        let written = writer.join().expect("the writer does not panic");
-        if !out.status.success() {
-            bail!("ffmpeg: {}", String::from_utf8_lossy(&out.stderr).trim());
-        }
-        written.context("sending the sound to ffmpeg")?;
-        Ok(out.stdout)
+    /// What an online service receives: Opus at 32 kb/s, 8 times smaller than the raw sound,
+    /// so quicker to send.
+    pub fn to_ogg(&self) -> Result<Vec<u8>> {
+        let compress = || {
+            let mut encoder = OpusEncoder::new(RATE as i32, 1, Application::Audio)?;
+            encoder.bitrate_bps = 32_000;
+            encoder.encode_ogg_s16(&self.pcm, Vec::new())
+        };
+        compress().context("cannot compress the sound")
     }
 }
 
@@ -162,22 +136,10 @@ fn gcd(a: usize, b: usize) -> usize {
     if b == 0 { a } else { gcd(b, a % b) }
 }
 
-/// The program that was to be run is not on this computer.
-fn is_missing(e: &anyhow::Error) -> bool {
-    e.downcast_ref::<std::io::Error>()
-        .is_some_and(|e| e.kind() == ErrorKind::NotFound)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn only_a_missing_program_changes_the_format() {
-        let run = |program: &str| Command::new(program).output().context("cannot run it");
-        assert!(is_missing(&run("thula-no-such-program").unwrap_err()));
-        assert!(!is_missing(&anyhow::anyhow!("ffmpeg: a bad sound")));
-    }
+    use opus_pure::{MAX_PACKET_SAMPLES, OggOpusReader, Trim};
 
     #[test]
     fn a_microphone_is_brought_to_the_right_pace() {
@@ -207,6 +169,43 @@ mod tests {
         // Too high: it must not come back lower.
         assert!(strength(48_000, 10_000.0).1 < 0.005);
         assert!(strength(44_100, 12_000.0).1 < 0.005);
+    }
+
+    #[test]
+    fn the_compressed_sound_is_the_same_one() {
+        // A tone that comes and goes, a little like a voice.
+        let wave = |i: usize| {
+            let t = i as f64 / RATE as f64;
+            (t * 440.0 * 2.0 * PI).sin() * (t * 3.0 * PI).sin() * 12_000.0
+        };
+        let pcm: Vec<i16> = (0..RATE * 3 + 123).map(|i| wave(i) as i16).collect();
+        let ogg = Audio { pcm: pcm.clone() }.to_ogg().unwrap();
+        assert!(ogg.starts_with(b"OggS"));
+        assert!(ogg.len() * 5 < pcm.len() * 2, "{} bytes", ogg.len());
+
+        let mut reader = OggOpusReader::new_strict(&ogg[..]).unwrap();
+        let mut decoder = reader.head().decoder(RATE as i32).unwrap();
+        let mut trim = Trim::new(reader.head(), RATE as i32, 1).unwrap();
+        let mut block = vec![0.0; MAX_PACKET_SAMPLES];
+        let mut back = Vec::new();
+        for packet in reader.packets() {
+            let packet = packet.unwrap();
+            let n = decoder.decode(&packet.data, MAX_PACKET_SAMPLES, &mut block);
+            back.extend_from_slice(trim.keep(&packet, &block[..n.unwrap()]));
+        }
+        // Not a sample is lost at the end, where the last word is.
+        assert_eq!(back.len(), pcm.len());
+        let apart = |(a, b): (&i16, &f32)| (f64::from(*a) / 32768.0 - f64::from(*b)).powi(2);
+        let apart: f64 = pcm.iter().zip(&back).map(apart).sum::<f64>() / pcm.len() as f64;
+        assert!(apart.sqrt() < 0.02, "{}", apart.sqrt());
+    }
+
+    #[test]
+    fn nothing_and_silence_are_compressed_too() {
+        for length in [0, 1, RATE] {
+            let pcm = vec![0; length];
+            assert!(Audio { pcm }.to_ogg().unwrap().starts_with(b"OggS"));
+        }
     }
 
     #[test]
