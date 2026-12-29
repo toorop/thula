@@ -1,16 +1,19 @@
 //! The icon near the clock. A click opens the window, in a program of its own, as on Linux:
 //! closed, it uses nothing, and dictation goes on without it.
 
+use crate::key;
 use anyhow::{Context, Result};
 use std::process::Command;
 use std::ptr::null_mut;
 use std::sync::Arc;
 use tray_icon::menu::{Menu, MenuEvent, MenuItem};
 use tray_icon::{Icon, MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
-use windows_sys::Win32::Foundation::{ERROR_ALREADY_EXISTS, GetLastError};
+use windows_sys::Win32::Foundation::{ERROR_ALREADY_EXISTS, GetLastError, HWND, LPARAM};
 use windows_sys::Win32::System::Threading::CreateMutexW;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    AllowSetForegroundWindow, DispatchMessageW, GetMessageW, MSG, PostQuitMessage, TranslateMessage,
+    AllowSetForegroundWindow, DispatchMessageW, EnumWindows, GetMessageW, GetWindowTextW, IsIconic,
+    IsWindowVisible, MSG, PostMessageW, PostQuitMessage, SW_RESTORE, SetForegroundWindow,
+    ShowWindow, TranslateMessage, WM_CLOSE,
 };
 
 /// What this program is started with, to be the window.
@@ -65,7 +68,13 @@ fn show(failed: fn(String)) -> Result<TrayIcon> {
     MenuEvent::set_event_handler(Some(Arc::new(move |event: MenuEvent| {
         match event.id().as_ref() {
             OPEN => open(failed),
-            QUIT => unsafe { PostQuitMessage(0) },
+            QUIT => {
+                if let Some(window) = opened() {
+                    // As a click on its cross.
+                    unsafe { PostMessageW(window, WM_CLOSE, 0, 0) };
+                }
+                unsafe { PostQuitMessage(0) }
+            }
             _ => {}
         }
     })));
@@ -81,10 +90,45 @@ fn show(failed: fn(String)) -> Result<TrayIcon> {
         .context("Windows refuses the icon")
 }
 
+/// A window already open comes to the front instead.
 pub fn open(failed: fn(String)) {
+    if let Some(window) = opened() {
+        unsafe {
+            if IsIconic(window) != 0 {
+                ShowWindow(window, SW_RESTORE);
+            }
+            SetForegroundWindow(window);
+        }
+        return;
+    }
     if let Err(e) = launch() {
         failed(format!("The window did not open: {e:#}"));
     }
+}
+
+/// The window of Thula, in its own program.
+fn opened() -> Option<HWND> {
+    let mut found: HWND = null_mut();
+    unsafe { EnumWindows(Some(is_it), &raw mut found as LPARAM) };
+    (!found.is_null()).then_some(found)
+}
+
+/// Called for each window, until it returns 0. The title is not enough: a page of a browser
+/// can have the same one.
+unsafe extern "system" fn is_it(window: HWND, found: LPARAM) -> i32 {
+    let mut title = [0u16; 16];
+    let length = unsafe { GetWindowTextW(window, title.as_mut_ptr(), title.len() as i32) };
+    let title = String::from_utf16_lossy(&title[..length.max(0) as usize]);
+    if title != "Thula" || unsafe { IsWindowVisible(window) } == 0 {
+        return 1;
+    }
+    let program = key::process(window);
+    let same = key::name_of(program) == key::name_of(std::process::id());
+    if program == std::process::id() || !same {
+        return 1;
+    }
+    unsafe { *(found as *mut HWND) = window };
+    0
 }
 
 fn launch() -> Result<()> {
