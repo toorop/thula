@@ -1,12 +1,11 @@
 //! What Windows shows in a corner, then keeps in its list of notifications, when something
 //! goes wrong.
 
+use crate::registry;
 use anyhow::{Context, Result, anyhow, bail};
-use std::ffi::c_void;
 use std::sync::OnceLock;
 use tauri_winrt_notification::Toast;
 use thula_core::folders;
-use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, REG_SZ, RegSetKeyValueW};
 
 /// The name of Thula for Windows. Its settings remember a user's choice by this.
 const ID: &str = "Thula";
@@ -31,30 +30,9 @@ fn introduce() -> Result<()> {
     std::fs::create_dir_all(folders::state())?;
     std::fs::write(&icon, include_bytes!("../../icons/app.png"))?;
     let icon = icon.to_str().ok_or(anyhow!("the folder is not text"))?;
+    let folder = format!("Software\\Classes\\AppUserModelId\\{ID}");
     for (name, value) in [("DisplayName", "Thula"), ("IconUri", icon)] {
-        write(name, value)?;
+        registry::write(&folder, name, value)?;
     }
     Ok(())
-}
-
-/// In the part of the registry that belongs to the user.
-fn write(name: &str, value: &str) -> Result<()> {
-    let wide = |text: &str| -> Vec<u16> { text.encode_utf16().chain([0]).collect() };
-    let folder = wide(&format!("Software\\Classes\\AppUserModelId\\{ID}"));
-    let (name, value) = (wide(name), wide(value));
-    let error = unsafe {
-        RegSetKeyValueW(
-            HKEY_CURRENT_USER,
-            folder.as_ptr(),
-            name.as_ptr(),
-            REG_SZ,
-            value.as_ptr().cast::<c_void>(),
-            size_of_val(value.as_slice()) as u32,
-        )
-    };
-    match error {
-        0 => Ok(()),
-        error => Err(std::io::Error::from_raw_os_error(error as i32))
-            .context("Thula cannot introduce itself to Windows"),
-    }
 }

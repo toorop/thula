@@ -6,6 +6,7 @@ use anyhow::{Context, Error, Result};
 use std::process::Command;
 use std::ptr::null_mut;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 use tray_icon::menu::{Menu, MenuEvent, MenuItem};
 use tray_icon::{Icon, MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
 use windows_sys::Win32::Foundation::{ERROR_ALREADY_EXISTS, GetLastError, HWND, LPARAM};
@@ -18,6 +19,9 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 
 /// What this program is started with, to be the window.
 pub const WINDOW: &str = "window";
+
+/// How long the bar of Windows may take to come.
+const PATIENCE: Duration = Duration::from_secs(60);
 
 /// Tells the user: a title, and why.
 type Failed = fn(&str, &Error);
@@ -40,7 +44,15 @@ pub fn first(name: &str) -> bool {
 /// Shows the icon, and returns once the user quits. `failed` is told when the window does
 /// not open.
 pub fn run(failed: Failed) -> Result<()> {
-    let _icon = show(failed)?;
+    let start = Instant::now();
+    let _icon = loop {
+        match show(failed) {
+            Ok(icon) => break icon,
+            // With the session, the bar of Windows may not be ready yet.
+            Err(_) if start.elapsed() < PATIENCE => std::thread::sleep(Duration::from_secs(1)),
+            Err(e) => return Err(e),
+        }
+    };
     // Windows brings the clicks here.
     unsafe {
         let mut message: MSG = std::mem::zeroed();

@@ -6,6 +6,8 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
 #[cfg(windows)]
+mod autostart;
+#[cfg(windows)]
 mod key;
 #[cfg(windows)]
 mod microphone;
@@ -15,6 +17,8 @@ mod notice;
 mod paste;
 #[cfg(windows)]
 mod pill;
+#[cfg(windows)]
+mod registry;
 #[cfg(windows)]
 mod tray;
 #[cfg(windows)]
@@ -36,10 +40,8 @@ fn copy(_: &str) -> Result<(), thula_core::Error> {
 
 #[cfg(windows)]
 fn main() {
-    let window = std::env::args()
-        .nth(1)
-        .is_some_and(|what| what == tray::WINDOW);
-    if window {
+    let how = std::env::args().nth(1).unwrap_or_default();
+    if how == tray::WINDOW {
         if tray::first("thula-window")
             && let Err(e) = show()
         {
@@ -48,15 +50,33 @@ fn main() {
         return;
     }
     // Started again, by a second double-click: it is the window that is wanted.
-    if !tray::first("thula") {
-        return tray::open(trial::fail);
+    let first = tray::first("thula");
+    if first {
+        trial::start();
+        follow();
     }
-    trial::start();
-    tray::open(trial::fail);
+    // With the session, nobody asked to see it.
+    if how != autostart::QUIET {
+        tray::open(trial::fail);
+    }
+    if !first {
+        return;
+    }
     if let Err(e) = tray::run(trial::fail) {
         trial::fail("No icon near the clock", &e);
     }
 }
+
+/// The settings may have changed.
+#[cfg(windows)]
+fn follow() {
+    if let Err(e) = autostart::follow() {
+        trial::fail("Thula cannot start with the computer", &e);
+    }
+}
+
+#[cfg(not(windows))]
+fn follow() {}
 
 #[cfg(not(windows))]
 fn main() -> iced::Result {
@@ -65,7 +85,7 @@ fn main() -> iced::Result {
 
 fn show() -> iced::Result {
     let program = thula_window::Program {
-        changed: || {},
+        changed: follow,
         #[cfg(windows)]
         texts: trial::texts,
         #[cfg(not(windows))]
