@@ -22,6 +22,7 @@ pub type Tested = Result<(Draft, Vec<Model>), Failure>;
 
 #[derive(Debug, Clone)]
 pub struct Failure {
+    /// In whole sentences.
     pub why: String,
     pub asks_model: bool,
 }
@@ -73,12 +74,21 @@ impl Page {
         self.test = Test::Running;
         let (draft, config) = (draft.clone(), settings.config.clone());
         background(move || {
+            // The service has nothing to say about it: it is not asked.
+            if let Some(name) = draft.service.twin(&draft.key, &config) {
+                let why = format!(
+                    "{name} already has this address and this key. \
+                     To use another model, make a new profile with {name}."
+                );
+                let asks_model = false;
+                return Message::ServiceTested(draft, Err(Failure { why, asks_model }));
+            }
             let done = draft.service.test(&draft.key, &config);
             let old = draft.clone();
             let done = done.map(|(service, models)| (Draft { service, ..old }, models));
             let done = done.map_err(|why| Failure {
                 asks_model: why.is::<NoModel>(),
-                why: look::reason(why),
+                why: format!("The test failed: {}", look::reason(why)),
             });
             Message::ServiceTested(draft, done)
         })
@@ -191,7 +201,7 @@ impl Page {
                 Some("It works. You choose its model next, in its profile.".into())
             }
             Test::Done(Ok(())) => Some(format!("It works, with {}.", draft.service.model)),
-            Test::Done(Err(why)) => Some(format!("The test failed: {why}")),
+            Test::Done(Err(why)) => Some(why.clone()),
         });
         let buttons = row![
             look::quiet_button("Test", test.then_some(Message::TestService)),

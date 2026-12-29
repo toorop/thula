@@ -112,6 +112,30 @@ impl Service {
         Some(host.to_lowercase())
     }
 
+    /// The one that is there already with the same address and the same key: another model is
+    /// chosen in a profile, not by adding it again. Asks the keyring: not to be done often.
+    pub fn twin<'a>(&self, key: &str, config: &'a Config) -> Option<&'a str> {
+        let address = self.address()?;
+        let same = |other: &&Service| {
+            other.address().as_ref() == Some(&address)
+                && other.key != key.is_empty()
+                // A key that cannot be read is not known to be the same.
+                && other.find_key().is_ok_and(|its| its == key)
+        };
+        let twin = config.services.iter().find(same)?;
+        Some(&twin.name)
+    }
+
+    /// To compare: the same one can be written in several ways.
+    fn address(&self) -> Option<(bool, String, u16, String)> {
+        let service = self.tidy();
+        let uri: Uri = service.url.parse().ok()?;
+        let secure = uri.scheme_str()? == "https";
+        let port = uri.port_u16().unwrap_or(if secure { 443 } else { 80 });
+        let path = uri.path().trim_end_matches('/').to_string();
+        Some((secure, service.host()?, port, path))
+    }
+
     /// Whether the voice goes to this same computer. What the server there does with it, only
     /// its owner knows.
     pub fn is_here(&self) -> bool {
@@ -194,8 +218,12 @@ impl Service {
         if !new.is_complete() || new.model.is_empty() {
             bail!("a service needs a name, an address and a model");
         }
-        if let Some(why) = new.mistake(&Config::load()?) {
+        let config = Config::load()?;
+        if let Some(why) = new.mistake(&config) {
             bail!(why);
+        }
+        if let Some(name) = new.twin(key, &config) {
+            bail!("{name} already has this address and this key");
         }
         if new.key {
             keys::store(&new.key_name(), key)?;
@@ -372,6 +400,37 @@ mod tests {
         ] {
             assert!(at(bad).is_some(), "{bad}");
         }
+    }
+
+    #[test]
+    fn the_same_one_is_recognized() {
+        let at = |url: &str| Service {
+            url: url.into(),
+            key: false,
+            ..groq()
+        };
+        let config = Config {
+            services: vec![at("https://api.example.com/v1")],
+            ..Config::parse("").unwrap()
+        };
+        for same in [
+            "https://api.example.com/v1",
+            " https://API.example.com:443/v1/ ",
+            "https://api.example.com/v1/audio/transcriptions",
+        ] {
+            assert_eq!(at(same).twin("", &config), Some("Groq"), "{same}");
+        }
+        for other in [
+            "",
+            "http://api.example.com/v1",
+            "https://api.example.com:8443/v1",
+            "https://api.example.com/v2",
+            "https://example.com/v1",
+        ] {
+            assert_eq!(at(other).twin("", &config), None, "{other}");
+        }
+        // That one has no key.
+        assert_eq!(config.services[0].twin("a-key", &config), None);
     }
 
     #[test]

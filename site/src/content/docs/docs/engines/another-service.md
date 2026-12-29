@@ -31,6 +31,17 @@ If this is your very first engine, its profile, **Default**, is saved already, w
 
 The key goes to the [keyring of your computer](/docs/files/#keys). The rest is in the [settings file](/docs/settings-file/#services).
 
+### Only once
+
+The same address with the same key is the same service: Thula refuses to add it twice, and tells you the name of the one that you have. To use another of its models, make a new [profile](/docs/profiles/#make-one) with it.
+
+These are not the same, and can be added next to each other:
+
+- the same address with **another key**: your own account and the one of your company, for example;
+- the same key at **another address**.
+
+The key is only compared with those in the keyring of your computer. Thula never shows it.
+
 ## The models
 
 Most services say which models they have, at `ADDRESS/models`. Thula uses this list twice:
@@ -139,6 +150,7 @@ A service made like OpenAI does not say whether it accepts a list of words, so T
 | *unreadable answer* | The address leads to a web page, not to an API |
 | *does not list its models* | Write the name of one in the **Model** field that has just appeared |
 | *no model found that transcribes* | None of the first three worked. Write the name of the right one in the **Model** field that has just appeared |
+| *already has this address and this key* | Nothing is broken: you have this service already. Make a new profile with it to use another model |
 | *an answer without text* | The service does not answer like OpenAI |
 
 If you paste the complete address, with `/audio/transcriptions` at the end, Thula takes that end away by itself.
