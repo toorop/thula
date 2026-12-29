@@ -1,5 +1,6 @@
+use crate::logs;
 use anyhow::{Context, Result, bail};
-use std::io::Write;
+use std::io::{ErrorKind, Write};
 use std::path::Path;
 use std::process::{Command, Stdio};
 
@@ -64,8 +65,21 @@ impl Audio {
         wav
     }
 
-    /// Opus at 32 kb/s: 15 times smaller than the raw sound, so quicker to send.
-    pub fn to_ogg(&self) -> Result<Vec<u8>> {
+    /// What an online service receives, and its format: the end of a file name, and of
+    /// "audio/". Without ffmpeg, which Windows does not have, it is a WAV.
+    pub fn to_send(&self) -> Result<(Vec<u8>, &'static str)> {
+        match self.to_ogg() {
+            Ok(ogg) => Ok((ogg, "ogg")),
+            Err(e) if is_missing(&e) => {
+                logs::detail("no ffmpeg: the sound is sent as WAV");
+                Ok((self.to_wav(), "wav"))
+            }
+            Err(e) => Err(e),
+        }
+    }
+
+    /// Opus at 32 kb/s: 8 times smaller than the raw sound, so quicker to send.
+    fn to_ogg(&self) -> Result<Vec<u8>> {
         let mut child = ffmpeg()
             .args(["-f", "s16le", "-ar", "16000", "-ac", "1", "-i", "-"])
             .args(["-c:a", "libopus", "-b:a", "32k", "-f", "ogg", "-"])
@@ -91,12 +105,28 @@ impl Audio {
 fn ffmpeg() -> Command {
     let mut command = Command::new("ffmpeg");
     command.args(["-v", "error", "-nostdin"]);
+    // Without this, a console appears for a moment.
+    #[cfg(windows)]
+    std::os::windows::process::CommandExt::creation_flags(&mut command, 0x0800_0000);
     command
+}
+
+/// The program that was to be run is not on this computer.
+fn is_missing(e: &anyhow::Error) -> bool {
+    e.downcast_ref::<std::io::Error>()
+        .is_some_and(|e| e.kind() == ErrorKind::NotFound)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_missing_program_changes_the_format() {
+        let run = |program: &str| Command::new(program).output().context("cannot run it");
+        assert!(is_missing(&run("thula-no-such-program").unwrap_err()));
+        assert!(!is_missing(&anyhow::anyhow!("ffmpeg: a bad sound")));
+    }
 
     #[test]
     fn a_wav_can_be_read_back() {

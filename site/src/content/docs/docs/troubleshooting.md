@@ -53,7 +53,8 @@ The notification says why, and the recording is kept.
 |---|---|
 | *no … in the system keyring* | The key is gone. Add the engine again |
 | *cannot be reached* | Check your connection, or that your server is started |
-| *HTTP 401* or *403* | The key is refused: it was revoked, or it has expired |
+| *HTTP 401* | The key is refused: it was revoked, or it has expired |
+| *HTTP 403* | The key is refused, or your connection is: some services refuse those that come through a [VPN](/docs/engines/another-service/#if-the-test-fails) |
 | *no local model at …* | The file is gone. Download it again |
 | *no service named …* | The settings ask for a service that is not there. Select another profile |
 | *in …config.toml* | There is a mistake in the [settings file](/docs/settings-file/) |

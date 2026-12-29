@@ -63,14 +63,15 @@ impl Engine for Gemini {
         if !words.is_empty() {
             settings["custom_vocabulary"] = json!(super::newest(words, MAX_WORDS));
         }
+        let (sound, format) = audio.to_send()?;
         let body = json!({
             "model": self.model,
             // Not only for privacy: without it an answer takes ~2 s, not ~0.6 s.
             "store": false,
             "input": [{
                 "type": "audio",
-                "data": BASE64_STANDARD.encode(audio.to_ogg()?),
-                "mime_type": "audio/ogg",
+                "data": BASE64_STANDARD.encode(sound),
+                "mime_type": format!("audio/{format}"),
             }],
             "generation_config": { "transcription_config": settings },
         });

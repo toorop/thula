@@ -67,7 +67,8 @@ impl Engine for OpenAi {
                 .map(|word| ("keyterms[]", word.as_str())),
         );
         let edge = "thula-7d1f0c52b9e84a36";
-        let body = form(edge, &fields, &audio.to_ogg()?);
+        let (sound, format) = audio.to_send()?;
+        let body = form(edge, &fields, &sound, format);
         let request = self
             .agent
             .post(format!("{}/audio/transcriptions", self.url))
@@ -91,7 +92,7 @@ impl Engine for OpenAi {
 }
 
 /// The body of an HTML form with a file in it.
-fn form(edge: &str, fields: &[(&str, &str)], sound: &[u8]) -> Vec<u8> {
+fn form(edge: &str, fields: &[(&str, &str)], sound: &[u8], format: &str) -> Vec<u8> {
     let mut body = String::new();
     for (name, value) in fields {
         body += &format!(
@@ -99,7 +100,7 @@ fn form(edge: &str, fields: &[(&str, &str)], sound: &[u8]) -> Vec<u8> {
         );
     }
     body += &format!(
-        "--{edge}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"voice.ogg\"\r\nContent-Type: audio/ogg\r\n\r\n"
+        "--{edge}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"voice.{format}\"\r\nContent-Type: audio/{format}\r\n\r\n"
     );
     let end = format!("\r\n--{edge}--\r\n");
     [body.as_bytes(), sound, end.as_bytes()].concat()
@@ -111,7 +112,7 @@ mod tests {
 
     #[test]
     fn a_form_with_a_file() {
-        let body = form("X", &[("model", "a/b")], b"OggS");
+        let body = form("X", &[("model", "a/b")], b"OggS", "ogg");
         assert_eq!(
             String::from_utf8(body).unwrap(),
             "--X\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\na/b\r\n--X\r\nContent-Disposition: form-data; name=\"file\"; filename=\"voice.ogg\"\r\nContent-Type: audio/ogg\r\n\r\nOggS\r\n--X--\r\n"

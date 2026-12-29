@@ -86,7 +86,7 @@ With `http://`, your voice and your key travel without protection. This is fine 
 
 Thula sends a `multipart/form-data` request to `ADDRESS/audio/transcriptions`, with:
 
-- `file`: the sound, in **Ogg Opus**, 16 kHz, mono. A server that only reads WAV refuses it;
+- `file`: the sound, 16 kHz, mono, in **Ogg Opus** or in **WAV**: see [the format of the sound](#the-format-of-the-sound);
 - `model`: the one you wrote;
 - `language`: its code, such as `fr`, if the profile names a language;
 - the key, in `Authorization: Bearer`, if there is one.
@@ -99,6 +99,17 @@ The list of the models is optional. It is read at `ADDRESS/models`, as `{"data":
 
 Thula sends what it sends to Google, to `ADDRESS/interactions`, with the key in `x-goog-api-key`. The [style](/docs/language-and-style/#style) and the vocabulary go with it. This is for a relay in front of Gemini, in a company for example. For Google itself, [Gemini](/docs/engines/gemini/) is simpler.
 
+### The format of the sound
+
+Thula prepares the sound with `ffmpeg`, and sends it in the first of these formats that it can make:
+
+| Format | When | Ten minutes of voice |
+|---|---|---|
+| **Ogg Opus** | `ffmpeg` is on your computer | About 2.5 MB |
+| **WAV** | It is not, which is usual on Windows | About 19 MB |
+
+The words are the same. A WAV is only heavier, so a long dictation takes longer to leave on a slow connection. The service must accept the format that is sent: Groq and OpenAI accept both. In the [logs](/docs/troubleshooting/#send-me-your-logs), when they are **Detailed**, a line says when a WAV is sent.
+
 ## Your vocabulary
 
 A service made like OpenAI does not say whether it accepts a list of words, so Thula does not send yours. Your words are still [corrected afterwards](/docs/vocabulary/#how-it-works): add what is misheard next to each word.
@@ -108,7 +119,8 @@ A service made like OpenAI does not say whether it accepts a list of words, so T
 | You read | What to look at |
 |---|---|
 | *cannot be reached* | The address, your connection, or a server that is not started |
-| *HTTP 401* or *403* | The key |
+| *HTTP 401* | The key |
+| *HTTP 403* | The key, or your connection: some services refuse those that come through a VPN. *Access denied. Please check your network settings*, from Groq, is about the connection. Take another server of the VPN, or leave it |
 | *your credit is used up* | Your account there: it needs credit |
 | *takes no more from you for now* | A limit of your account. Wait, then test again |
 | *HTTP 404* | The address, often `/v1` that is missing, or the name of the model |
