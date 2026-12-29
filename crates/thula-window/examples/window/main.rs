@@ -9,6 +9,8 @@ mod key;
 #[cfg(windows)]
 mod microphone;
 #[cfg(windows)]
+mod paste;
+#[cfg(windows)]
 mod trial;
 
 #[cfg(not(windows))]

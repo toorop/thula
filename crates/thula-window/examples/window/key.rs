@@ -5,7 +5,7 @@ use anyhow::{Error, anyhow};
 use std::path::Path;
 use std::sync::OnceLock;
 use std::sync::mpsc::{Receiver, Sender, channel};
-use windows_sys::Win32::Foundation::{CloseHandle, LPARAM, LRESULT, WPARAM};
+use windows_sys::Win32::Foundation::{CloseHandle, HWND, LPARAM, LRESULT, WPARAM};
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::System::Threading::{
     OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
@@ -78,12 +78,22 @@ unsafe extern "system" fn seen(code: i32, what: WPARAM, about: LPARAM) -> LRESUL
     unsafe { CallNextHookEx(std::ptr::null_mut(), code, what, about) }
 }
 
-/// The file name of the one in front, such as `notepad.exe`.
-pub fn application() -> String {
+/// The window in front.
+pub fn front() -> HWND {
+    unsafe { GetForegroundWindow() }
+}
+
+/// The number of the program that a window belongs to.
+pub fn process(window: HWND) -> u32 {
+    let mut id = 0;
+    unsafe { GetWindowThreadProcessId(window, &mut id) };
+    id
+}
+
+/// The file name of a program, such as `notepad.exe`.
+pub fn name_of(process: u32) -> String {
     let find = || unsafe {
-        let mut id = 0;
-        GetWindowThreadProcessId(GetForegroundWindow(), &mut id);
-        let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, id);
+        let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, process);
         if process.is_null() {
             return None;
         }
@@ -95,5 +105,5 @@ pub fn application() -> String {
         let name = Path::new(&path).file_name()?.to_string_lossy().into_owned();
         (done != 0).then_some(name)
     };
-    find().unwrap_or("an application that hides its name".into())
+    find().unwrap_or("a program that hides its name".into())
 }

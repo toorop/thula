@@ -1,12 +1,16 @@
-//! Hold the key, talk, let go: the text is shown among the last ones. What each step finds is
+//! Hold the key, talk, let go: the text is written where the cursor is, and shown among the
+//! last ones. What each step finds is
 //! shown there too, and written in the logs.
 
 use crate::key::{self, Key, Move};
 use crate::microphone::Recorder;
-use anyhow::Result;
+use crate::paste::Paster;
+use anyhow::{Result, anyhow};
+use std::fs::File;
+use std::io::Write;
 use std::sync::Mutex;
 use std::sync::mpsc::{Receiver, channel};
-use std::time::Instant;
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
 use thula_core::{Audio, Config, Entry, History, Vocabulary, audio::RATE, engine, logs, text};
 
 static LAST: Mutex<Option<History>> = Mutex::new(None);
@@ -22,28 +26,41 @@ fn show(what: &str) {
 
 fn say(what: String) {
     logs::info(&what);
+    // Next to the program too: this folder is shared with the computer that makes it.
+    let _ = write(&what);
     show(&what);
 }
 
+fn write(what: &str) -> std::io::Result<()> {
+    let path = std::env::current_exe()?.with_extension("log");
+    let mut file = File::options().create(true).append(true).open(path)?;
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default();
+    writeln!(file, "{:.2} {what}", now.as_secs_f64())
+}
+
 pub fn start() {
+    say("The trial starts: hold F8 or Right Ctrl".into());
     let moves = key::watch();
     let (send, sounds) = channel();
     // A key is never kept waiting by a transcription.
     std::thread::spawn(move || transcribe(sounds));
     std::thread::spawn(move || {
-        let mut held: Option<(Key, Recorder)> = None;
+        let mut held: Option<(Key, isize, Recorder)> = None;
         for found in moves {
             match found {
                 Err(e) => say(format!("The keys cannot be watched: {e:#}")),
                 // A key that is held comes again and again.
                 Ok(Move { down: true, .. }) if held.is_some() => {}
                 Ok(Move { key, down: true }) => match Recorder::start() {
-                    Ok(recorder) => held = Some((key, recorder)),
+                    Ok(recorder) => held = Some((key, key::front() as isize, recorder)),
                     Err(e) => say(format!("The microphone cannot be opened: {e:#}")),
                 },
                 // Through a remote desktop, Right Ctrl goes up twice.
                 Ok(Move { key, down: false }) => {
-                    let Some((_, recorder)) = held.take_if(|(other, _)| *other == key) else {
+                    let Some((_, window, recorder)) = held.take_if(|(other, ..)| *other == key)
+                    else {
                         continue;
                     };
                     let name = recorder.name.clone();
@@ -55,13 +72,13 @@ pub fn start() {
                     say(format!(
                         "{} in {}, {name}: {began}, {:.1} s of sound, loudest {:.0}%",
                         key.name(),
-                        key::application(),
+                        key::name_of(key::process(key::front())),
                         audio.seconds(),
                         audio.loudest() * 100.0
                     ));
                     // Under 0.3 s: a key tap, not speech.
                     if audio.pcm.len() >= RATE * 3 / 10 {
-                        let _ = send.send(audio);
+                        let _ = send.send((audio, window));
                     }
                 }
             }
@@ -69,18 +86,25 @@ pub fn start() {
     });
 }
 
-fn transcribe(sounds: Receiver<Audio>) {
-    for audio in sounds {
+fn transcribe(sounds: Receiver<(Audio, isize)>) {
+    let paster = Paster::new();
+    for (audio, window) in sounds {
         let start = Instant::now();
         match text_of(&audio) {
             Ok(text) => {
                 let seconds = start.elapsed().as_secs_f32();
                 say(format!("Text in {seconds:.2} s"));
+                if text.is_empty() {
+                    show("(nothing was said)");
+                    continue;
+                }
+                let pasted = match &paster {
+                    Ok(paster) => paster.paste(&text, window),
+                    Err(e) => Err(anyhow!("{e:#}")),
+                };
+                say(pasted.unwrap_or_else(|e| format!("Could not paste: {e:#}")));
                 // Never in the logs.
-                show(match text.as_str() {
-                    "" => "(nothing was said)",
-                    text => text,
-                });
+                show(&text);
             }
             Err(e) => say(format!("Could not transcribe: {e:#}")),
         }
