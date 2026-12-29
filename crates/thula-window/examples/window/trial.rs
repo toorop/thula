@@ -10,8 +10,11 @@ use std::fs::File;
 use std::io::Write;
 use std::sync::Mutex;
 use std::sync::mpsc::{Receiver, channel};
-use std::time::{Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use thula_core::{Audio, Config, Entry, History, Vocabulary, audio::RATE, engine, logs, text};
+
+/// A finger does not go up and down again that fast.
+const REPEAT: Duration = Duration::from_millis(60);
 
 static LAST: Mutex<Option<History>> = Mutex::new(None);
 
@@ -48,7 +51,8 @@ pub fn start() {
     std::thread::spawn(move || transcribe(sounds));
     std::thread::spawn(move || {
         let mut held: Option<(Key, isize, Recorder)> = None;
-        for found in moves {
+        let mut next = None;
+        while let Some(found) = next.take().or_else(|| moves.recv().ok()) {
             match found {
                 Err(e) => say(format!("The keys cannot be watched: {e:#}")),
                 // A key that is held comes again and again.
@@ -59,8 +63,16 @@ pub fn start() {
                 },
                 // Through a remote desktop, Right Ctrl goes up twice.
                 Ok(Move { key, down: false }) => {
-                    let Some((_, window, recorder)) = held.take_if(|(other, ..)| *other == key)
-                    else {
+                    if held.as_ref().is_none_or(|(other, ..)| *other != key) {
+                        continue;
+                    }
+                    // Some keyboards repeat a key that is held by letting it go each time.
+                    next = moves.recv_timeout(REPEAT).ok();
+                    if matches!(&next, Some(Ok(again)) if again.down && again.key == key) {
+                        next = None;
+                        continue;
+                    }
+                    let Some((_, window, recorder)) = held.take() else {
                         continue;
                     };
                     let name = recorder.name.clone();
