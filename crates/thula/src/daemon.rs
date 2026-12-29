@@ -9,10 +9,8 @@ use crate::desktop::{self, Phase};
 use crate::paths;
 use crate::recorder::Recorder;
 use crate::tray;
-use anyhow::{Context, Result, anyhow, bail};
+use anyhow::{Context, Result, bail};
 use std::fs::File;
-use std::io::{BufRead, BufReader, ErrorKind, Write};
-use std::os::unix::net::{UnixListener, UnixStream};
 use std::os::unix::process::CommandExt;
 use std::path::Path;
 use std::process::{Command, Stdio};
@@ -20,8 +18,14 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use thula_core::{
-    Audio, Config, History, Vocabulary, audio::RATE, engine, engine::Engine, history::Entry, logs,
-    text, vocabulary::Mistake,
+    Audio, Config, History, Vocabulary,
+    audio::RATE,
+    engine,
+    engine::Engine,
+    history::Entry,
+    link::{self, Link, Listener},
+    logs, text,
+    vocabulary::Mistake,
 };
 
 /// Sends a command to the program in memory. `start` and `toggle` launch it first
@@ -29,37 +33,20 @@ use thula_core::{
 /// program has to say, if anything.
 pub fn send(command: &str) -> Result<String> {
     let path = paths::runtime_dir()?.join("socket");
-    let mut stream = match UnixStream::connect(&path) {
-        Ok(stream) => stream,
-        Err(e) if !matches!(e.kind(), ErrorKind::NotFound | ErrorKind::ConnectionRefused) => {
-            return Err(e.into());
-        }
-        Err(_) if !matches!(command, "start" | "toggle") => return Ok(String::new()),
-        Err(_) => launch(&path)?,
+    let link = match Link::open(&path)? {
+        Some(link) => link,
+        None if !matches!(command, "start" | "toggle") => return Ok(String::new()),
+        None => launch(&path)?,
     };
-    stream.set_read_timeout(Some(Duration::from_secs(5)))?;
-    writeln!(stream, "{command}")?;
-    let mut answer = String::new();
-    BufReader::new(stream).read_line(&mut answer)?;
-    match answer.trim() {
-        "" => bail!("no answer"),
-        answer => match answer.strip_prefix("ok") {
-            Some(said) => Ok(said.trim().into()),
-            None => bail!("{answer}"),
-        },
-    }
+    link.ask(command)
 }
 
 /// The last texts, the newest first. None if the program is not running.
 pub fn history() -> Result<Vec<Entry>> {
-    match send("history")?.as_str() {
-        "" => Ok(vec![]),
-        // Without the reason, which can quote a text.
-        list => serde_json::from_str(list).map_err(|_| anyhow!("cannot read the last texts")),
-    }
+    link::texts(&send("history")?)
 }
 
-fn launch(socket: &Path) -> Result<UnixStream> {
+fn launch(socket: &Path) -> Result<Link> {
     Command::new(std::env::current_exe()?)
         .arg0(paths::name())
         .arg("daemon")
@@ -72,12 +59,12 @@ fn launch(socket: &Path) -> Result<UnixStream> {
         .spawn()?;
     let start = Instant::now();
     loop {
-        match UnixStream::connect(socket) {
-            Ok(stream) => return Ok(stream),
-            Err(_) if start.elapsed() < Duration::from_secs(3) => {
+        match Link::open(socket)? {
+            Some(link) => return Ok(link),
+            None if start.elapsed() < Duration::from_secs(3) => {
                 std::thread::sleep(Duration::from_millis(5));
             }
-            Err(e) => return Err(e).context("Thula did not start"),
+            None => bail!("Thula did not start"),
         }
     }
 }
@@ -89,8 +76,7 @@ pub fn run() -> Result<()> {
         bail!("already running");
     }
     let socket = dir.join("socket");
-    let _ = std::fs::remove_file(&socket);
-    let listener = UnixListener::bind(&socket)?;
+    let listener = Listener::open(&socket)?;
     logs::info(concat!("Thula ", env!("CARGO_PKG_VERSION"), " starts"));
 
     let (jobs, queue) = channel();
@@ -114,30 +100,14 @@ pub fn run() -> Result<()> {
         recorder: None,
         window: String::new(),
     };
-    for stream in listener.incoming() {
-        let Ok(mut stream) = stream else { continue };
-        // Nobody may block the keys by connecting and staying silent.
-        stream.set_read_timeout(Some(Duration::from_millis(500)))?;
-        let mut command = String::new();
-        if BufReader::new(&stream).read_line(&mut command).is_err() {
-            continue;
-        }
-        let command = command.trim();
+    listener.run(|command| {
         // The window asks for it every second.
         if command != "history" {
             logs::detail(format!("asked to {command}"));
         }
-        let answer = match keys.obey(command) {
-            Ok(said) => format!("ok {said}"),
-            // Who asked says it, and writes it in the logs.
-            Err(e) => format!("{e:#}").replace('\n', " "),
-        };
-        let _ = writeln!(stream, "{answer}");
-        if command == "quit" {
-            let _ = std::fs::remove_file(&socket);
-            break;
-        }
-    }
+        keys.obey(command)
+    })?;
+    let _ = std::fs::remove_file(&socket);
     // The model must have left the graphics card before the program ends: the driver
     // cleans up at exit too, and the two at once crash.
     drop(keys);

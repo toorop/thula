@@ -3999,6 +3999,7 @@ dependencies = [
  "toml",
  "toml_edit",
  "transcribe-cpp",
+ "uds_windows",
  "ureq",
 ]
 
@@ -4009,6 +4010,7 @@ dependencies = [
  "anyhow",
  "cpal",
  "iced",
+ "serde_json",
  "thula-core",
  "tray-icon",
  "windows-sys 0.61.2",

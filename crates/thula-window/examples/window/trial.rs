@@ -5,18 +5,51 @@ use crate::key::{self, Key, Move};
 use crate::microphone::Recorder;
 use crate::paste::Paster;
 use crate::pill::{self, Now};
-use anyhow::{Result, anyhow};
+use anyhow::{Error, Result, anyhow, bail};
 use std::fs::File;
 use std::io::Write;
+use std::path::PathBuf;
 use std::sync::Mutex;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
-use thula_core::{Audio, Config, History, Vocabulary, audio::RATE, engine, logs, text};
+use thula_core::link::{self, Link, Listener};
+use thula_core::{
+    Audio, Config, Entry, History, Vocabulary, audio::RATE, engine, folders, logs, text,
+};
 
 /// A finger does not go up and down again that fast.
 const REPEAT: Duration = Duration::from_millis(60);
 
 static LAST: Mutex<Option<History>> = Mutex::new(None);
+
+/// The folder belongs to the user: nobody else can ask for the texts.
+fn socket() -> PathBuf {
+    folders::state().join("socket")
+}
+
+/// For the window: it asks the program in memory. None if it has quit: they went with it.
+pub fn texts() -> Vec<Entry> {
+    let ask = || match Link::open(&socket())? {
+        Some(link) => link::texts(&link.ask("history")?),
+        None => Ok(vec![]),
+    };
+    ask().unwrap_or_else(|e: Error| {
+        say(format!("The last texts cannot be read: {e:#}"));
+        vec![]
+    })
+}
+
+/// Answers the window.
+fn answer() -> Result<()> {
+    std::fs::create_dir_all(folders::state())?;
+    Listener::open(&socket())?.run(|command| match command {
+        "history" => {
+            let mut last = LAST.lock().unwrap();
+            Ok(serde_json::to_string(last.get_or_insert_default())?)
+        }
+        _ => bail!("unknown command: {command}"),
+    })
+}
 
 fn show(what: &str) {
     LAST.lock().unwrap().get_or_insert_default().add(what);
@@ -45,6 +78,11 @@ fn write(what: &str) -> std::io::Result<()> {
 
 pub fn start() {
     say("Thula starts: hold F8 or Right Ctrl".into());
+    std::thread::spawn(|| {
+        if let Err(e) = answer() {
+            fail(format!("The window cannot have the last texts: {e:#}"));
+        }
+    });
     let moves = key::watch();
     let (send, sounds) = channel();
     let pill = pill::start();
@@ -144,8 +182,6 @@ fn write_down(audio: &Audio, window: isize, paster: &Result<Paster>) {
         Ok(paster) => paster.paste(&text, window),
         Err(e) => Err(anyhow!("{e:#}")),
     };
-    // Never in the logs.
-    show(&text);
     match pasted {
         Ok(how) => say(how),
         Err(e) => fail(format!("Could not paste: {e:#}")),
@@ -157,5 +193,12 @@ fn text_of(audio: &Audio) -> Result<String> {
     let (vocabulary, _) = Vocabulary::for_dictation();
     let mut engine = engine::open(config.engine, &config)?;
     let raw = engine.transcribe(audio, &vocabulary.words)?;
-    Ok(text::finish(&raw, &vocabulary.corrector(), &config))
+    let text = text::finish(&raw, &vocabulary.corrector(), &config);
+    // Before the paste, which can fail. Never in the logs.
+    if !config.history {
+        LAST.lock().unwrap().take();
+    } else if !text.is_empty() {
+        show(&text);
+    }
+    Ok(text)
 }

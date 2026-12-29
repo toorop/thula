@@ -64,7 +64,9 @@ fn main() -> iced::Result {
 fn show() -> iced::Result {
     let program = thula_window::Program {
         changed: || {},
-        // They are in the memory of the other program, which does not answer yet.
+        #[cfg(windows)]
+        texts: trial::texts,
+        #[cfg(not(windows))]
         texts: Vec::new,
         copy,
     };
