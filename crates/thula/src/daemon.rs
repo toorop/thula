@@ -8,6 +8,7 @@ use crate::system::desktop;
 use crate::system::recorder::Recorder;
 use crate::system::{self, autostart, clipboard};
 use anyhow::{Context, Result, bail};
+use std::collections::HashMap;
 use std::fs::File;
 use std::path::Path;
 use std::process::Stdio;
@@ -20,22 +21,48 @@ use thula_core::{
     engine,
     engine::Engine,
     history::Entry,
+    kept::{self, Recording, State},
     link::{self, Link, Listener},
     logs, text,
     vocabulary::Mistake,
 };
 
-/// Sends a command to the program in memory. `start` and `toggle` launch it first
+/// Sends a command to the program in memory. `start`, `toggle` and `retry` launch it first
 /// if needed; it records at once, while the model is still loading. Returns what the
 /// program has to say, if anything.
 pub fn send(command: &str) -> Result<String> {
     let path = paths::runtime_dir()?.join("socket");
     let link = match Link::open(&path)? {
         Some(link) => link,
-        None if !matches!(command, "start" | "toggle") => return Ok(String::new()),
-        None => launch(&path)?,
+        None if matches!(command, "start" | "toggle") || command.starts_with(RETRY) => {
+            launch(&path)?
+        }
+        None => return Ok(String::new()),
     };
     link.ask(command)
+}
+
+/// Followed by the name of a recording.
+const RETRY: &str = "retry ";
+
+/// The recordings that could not be transcribed, the newest first.
+pub fn kept() -> Result<Vec<Recording>> {
+    let mut all = kept::all();
+    if !all.is_empty() {
+        let tries = match send("tries")?.as_str() {
+            "" => HashMap::new(),
+            tries => serde_json::from_str::<HashMap<String, State>>(tries)?,
+        };
+        for one in &mut all {
+            one.state = tries.get(one.name()).cloned();
+        }
+    }
+    Ok(all)
+}
+
+/// Returns at once: `kept` tells what happens to it.
+pub fn retry(recording: &Recording) -> Result<()> {
+    send(&format!("{RETRY}{}", recording.name())).map(drop)
 }
 
 /// The last texts, the newest first. None if the program is not running.
@@ -93,9 +120,11 @@ pub fn run() -> Result<()> {
     if let Err(e) = autostart::follow() {
         logs::error(format!("autostart: {e:#}"));
     }
+    let tries = Arc::new(Mutex::new(HashMap::new()));
     let worker = Worker {
         status: status.clone(),
         history: history.clone(),
+        tries: tries.clone(),
         engine: None,
         mistake: None,
     };
@@ -103,13 +132,14 @@ pub fn run() -> Result<()> {
     let mut keys = Keys {
         status,
         history,
+        tries,
         jobs,
         recorder: None,
         window: String::new(),
     };
     listener.run(|command| {
-        // The window asks for it every second.
-        if command != "history" {
+        // The window asks for them every second.
+        if !matches!(command, "history" | "tries") {
             logs::detail(format!("asked to {command}"));
         }
         keys.obey(command)
@@ -163,11 +193,17 @@ enum Job {
         audio: Audio,
         window: String,
     },
+    /// One that could not be transcribed.
+    Retry(Recording),
 }
+
+/// What happens to the recordings that are tried again, by their name.
+type Tries = Arc<Mutex<HashMap<String, State>>>;
 
 struct Keys {
     status: Arc<Mutex<Status>>,
     history: Arc<Mutex<History>>,
+    tries: Tries,
     jobs: Sender<Job>,
     recorder: Option<Recorder>,
     /// The one being dictated into.
@@ -183,6 +219,7 @@ impl Keys {
             "toggle" if self.recorder.is_some() => self.stop()?,
             "toggle" => self.start()?,
             "history" => return Ok(serde_json::to_string(&*self.history.lock().unwrap())?),
+            "tries" => return Ok(serde_json::to_string(&*self.tries.lock().unwrap())?),
             "history clear" => self.history.lock().unwrap().clear(),
             "refresh" => {
                 // The key may have changed, which the settings do not show.
@@ -192,9 +229,22 @@ impl Keys {
                 bail!("busy, try again after this dictation")
             }
             "quit" => {}
-            _ => bail!("unknown command: {command}"),
+            _ => match command.strip_prefix(RETRY) {
+                Some(name) => self.retry(kept::find(name)?)?,
+                None => bail!("unknown command: {command}"),
+            },
         }
         Ok(String::new())
+    }
+
+    fn retry(&mut self, recording: Recording) -> Result<()> {
+        let name = recording.name().to_string();
+        let old = self.tries.lock().unwrap().insert(name, State::Trying);
+        if old == Some(State::Trying) {
+            return Ok(());
+        }
+        let sent = self.jobs.send(Job::Retry(recording));
+        sent.ok().context("the engine has stopped")
     }
 
     fn start(&mut self) -> Result<()> {
@@ -254,6 +304,7 @@ impl Keys {
 struct Worker {
     status: Arc<Mutex<Status>>,
     history: Arc<Mutex<History>>,
+    tries: Tries,
     engine: Option<(Config, Box<dyn Engine>)>,
     /// The one of the vocabulary that the user knows about.
     mistake: Option<Mistake>,
@@ -267,6 +318,19 @@ impl Worker {
         for job in jobs {
             let (audio, window) = match job {
                 Job::Dictation { audio, window } => (audio, window),
+                Job::Retry(recording) => {
+                    let name = recording.name().to_string();
+                    let done = self.retry(&recording);
+                    let mut tries = self.tries.lock().unwrap();
+                    match done {
+                        Ok(()) => tries.remove(&name),
+                        Err(e) => {
+                            logs::error(format!("tried again: {e:#}"));
+                            tries.insert(name, State::Failed(format!("{e:#}")))
+                        }
+                    };
+                    continue;
+                }
                 Job::Forget => {
                     self.engine = None;
                     continue;
@@ -312,6 +376,7 @@ impl Worker {
         let file = paths::runtime_dir()?.join(format!("{time}.wav"));
         std::fs::write(&file, audio.to_wav())?;
         let start = Instant::now();
+        let mut lost = true;
         let (title, e) = match self.transcribe(audio) {
             Ok(text) => {
                 let seconds = start.elapsed().as_secs_f32();
@@ -330,7 +395,10 @@ impl Worker {
                         logs::detail("pasted");
                         return Ok(std::fs::remove_file(&file)?);
                     }
-                    Err(e) => ("Could not paste the text".into(), e),
+                    Err(e) => {
+                        lost = !self.remembers(&text);
+                        ("Could not paste the text".into(), e)
+                    }
                 }
             }
             Err(e) => {
@@ -338,14 +406,37 @@ impl Worker {
                 (refused.unwrap_or("Could not transcribe".into()), e)
             }
         };
-        let kept = paths::failed_dir()?.join(format!("{time}.wav"));
-        std::fs::copy(&file, &kept)?;
+        let then = if lost {
+            std::fs::copy(&file, paths::failed_dir()?.join(format!("{time}.wav")))?;
+            "What you said is kept: open Thula to try again."
+        } else {
+            "It is in Thula, under Last texts."
+        };
         std::fs::remove_file(&file)?;
-        desktop::notify(
-            &title,
-            &format!("{e:#}\nRecording kept: {}", kept.display()),
-        );
+        desktop::notify(&title, &format!("{e:#}\n{then}"));
         Err(e)
+    }
+
+    /// Whether the user can find this text in the window.
+    fn remembers(&self, text: &str) -> bool {
+        let history = self.history.lock().unwrap();
+        history
+            .entries()
+            .next()
+            .is_some_and(|last| last.text == text)
+    }
+
+    /// The text goes among the last ones, not in a window: nobody waits for it there.
+    fn retry(&mut self, recording: &Recording) -> Result<()> {
+        let text = self.transcribe(&recording.read()?)?;
+        if text.is_empty() {
+            bail!("no words were found in it");
+        }
+        if !self.remembers(&text) {
+            clipboard::copy(&text)?;
+            desktop::notify("Transcribed", "The text is in the clipboard.");
+        }
+        recording.delete()
     }
 
     /// Says once what is wrong in the file, and goes on.

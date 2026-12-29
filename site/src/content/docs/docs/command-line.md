@@ -63,7 +63,7 @@ The engines are named `gemini`, `openrouter`, then the [services that you have a
 | `thula compare` | Records you until Enter, then shows what **every** engine writes, and how long it takes |
 | `thula compare AUDIO` | The same with a file |
 
-Any format that `ffmpeg` can read is accepted. This is the only thing that needs `ffmpeg` on your computer: to dictate, Thula does without it. The vocabulary is applied.
+Any format that `ffmpeg` can read is accepted. This is the only thing that needs `ffmpeg` on your computer: to dictate, or to read its own recordings, Thula does without it. The vocabulary is applied.
 
 `compare` sends the sound to all your online engines.
 

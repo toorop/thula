@@ -53,7 +53,7 @@ For Gemini and OpenRouter, an environment variable wins over the keyring: `GEMIN
 
 ## Recordings
 
-While a dictation is being transcribed, its sound is in a folder in memory (`$XDG_RUNTIME_DIR/thula/`). It is deleted once the text is pasted. If something fails, it goes to the folder of the recordings that failed, and stays there until you delete it.
+While a dictation is being transcribed, its sound is in a folder in memory (`$XDG_RUNTIME_DIR/thula/`), or in `%LOCALAPPDATA%\thula\` on Windows. It is deleted once the text is pasted. If something fails, it goes to the folder of the recordings that failed, and stays there until you [try it again or delete it](/docs/dictating/#if-something-fails).
 
 ## Save or move your settings
 

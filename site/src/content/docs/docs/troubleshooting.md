@@ -64,7 +64,7 @@ The notification says why, and the recording is kept.
 | *no service named …* | The settings ask for a service that is not there. Select another profile |
 | *in …config.toml* | There is a mistake in the [settings file](/docs/settings-file/) |
 
-Then get the text of the recording with [`thula file`](/docs/dictating/#if-something-fails).
+Then open Thula and click [**Try again**](/docs/dictating/#if-something-fails).
 
 ## "No credit left"
 
@@ -74,7 +74,7 @@ The online service says that your credit is used up. Add some on its site, or se
 
 You still have access to the service, but it takes no more from you for now: too much in a minute, in an hour or in a day. This happens mostly with free accounts. It comes back by itself, and Thula says when, if the service tells it.
 
-In both cases **what you said is kept**. Get its text later, or with another engine, with [`thula file`](/docs/dictating/#if-something-fails).
+In both cases **what you said is kept**. Get its text later, or with another profile, with [**Try again**](/docs/dictating/#if-something-fails).
 
 Thula only knows it when a dictation is refused: it cannot see how much is left.
 

@@ -1,15 +1,18 @@
 //! The first page: what is used every day. What is set once is in the settings.
 
 use crate::{Program, look};
-use iced::widget::column;
+use iced::widget::{column, row};
 use iced::{Element, Task, window};
-use thula_core::{Choice, Config, Entry, Profile};
+use thula_core::{Choice, Config, Entry, Profile, Recording, kept::State};
 
 /// What is shown of the texts at first: this many, cut at this length.
 const LAST: usize = 3;
 const LENGTH: usize = 140;
 
 pub struct Page {
+    kept: Vec<Recording>,
+    /// The recording that a click would delete for good.
+    deleting: Option<Recording>,
     texts: Vec<Entry>,
     /// All the texts are shown, whole.
     every_text: bool,
@@ -26,11 +29,18 @@ pub enum Message {
     /// Show all the texts, or only the last ones.
     EveryText,
     Profile(Profile),
+    TryAgain(Recording),
+    /// Asks first.
+    Delete(Recording),
+    ReallyDelete,
+    Keep,
 }
 
 impl Page {
     pub fn open(program: Program) -> Page {
         Page {
+            kept: (program.kept)(),
+            deleting: None,
             texts: (program.texts)(),
             every_text: false,
             config: Config::load().map_err(look::reason),
@@ -40,6 +50,7 @@ impl Page {
     }
 
     pub fn read(&mut self) {
+        self.kept = (self.program.kept)();
         self.texts = (self.program.texts)();
         self.config = Config::load().map_err(look::reason);
     }
@@ -54,6 +65,26 @@ impl Page {
                 Ok(()) => return window::latest().and_then(window::close),
                 Err(why) => Err(why),
             },
+            Message::TryAgain(recording) => {
+                self.deleting = None;
+                self.refused = (self.program.retry)(&recording).err().map(look::reason);
+                self.read();
+                return Task::none();
+            }
+            Message::Delete(recording) => {
+                self.deleting = Some(recording);
+                return Task::none();
+            }
+            Message::Keep => {
+                self.deleting = None;
+                return Task::none();
+            }
+            Message::ReallyDelete => {
+                let done = self.deleting.take().map(|recording| recording.delete());
+                self.refused = done.and_then(Result::err).map(look::reason);
+                self.read();
+                return Task::none();
+            }
             Message::Profile(profile) => profile.save(),
         };
         self.refused = done.err().map(look::reason);
@@ -67,12 +98,51 @@ impl Page {
         if let Some(why) = &self.refused {
             page = page.push(look::warning("Nothing changed", why));
         }
-        page = page.push(self.last_texts());
+        page = page.push(self.not_transcribed()).push(self.last_texts());
         page = match &self.config {
             Ok(config) => page.push(profiles(config)),
             Err(why) => page.push(look::warning("The settings cannot be read", why)),
         };
         look::scroll(page)
+    }
+
+    /// None most of the time.
+    fn not_transcribed(&self) -> Option<Element<'_, Message>> {
+        if self.kept.is_empty() {
+            return None;
+        }
+        let rows = self.kept.iter().flat_map(|recording| {
+            let trying = recording.state == Some(State::Trying);
+            let actions = if trying {
+                look::done("Trying again")
+            } else {
+                let again = Message::TryAgain(recording.clone());
+                let delete = Message::Delete(recording.clone());
+                row![
+                    look::small_button("Try again", again, true),
+                    look::small_button("Delete", delete, false),
+                ]
+                .spacing(8)
+                .into()
+            };
+            let why = match &recording.state {
+                Some(State::Failed(why)) => Some(why.clone()),
+                _ => None,
+            };
+            let asked = self.deleting.as_ref();
+            let asked = asked.filter(|one| one.name() == recording.name() && !trying);
+            let question = asked.map(|_| {
+                let answers = [
+                    look::small_button("Delete", Message::ReallyDelete, true),
+                    look::small_button("Keep", Message::Keep, false),
+                ];
+                look::question("Delete it? What you said will be lost.".into(), answers)
+            });
+            [look::item(false, recording.about(), why, actions)]
+                .into_iter()
+                .chain(question)
+        });
+        Some(look::panel("Not transcribed", rows))
     }
 
     fn last_texts(&self) -> Element<'_, Message> {

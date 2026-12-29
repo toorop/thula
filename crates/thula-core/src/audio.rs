@@ -6,16 +6,22 @@ use std::process::Command;
 
 pub const RATE: usize = 16_000;
 
+/// Before the sound, in a WAV file.
+pub(crate) const HEADER: usize = 44;
+
 /// A recording: 16 kHz, mono, the format every engine starts from.
 pub struct Audio {
     pub pcm: Vec<i16>,
 }
 
 impl Audio {
-    /// Reads any format ffmpeg knows.
+    /// Reads any format ffmpeg knows. What Thula has written needs no ffmpeg.
     pub fn from_file(path: &Path) -> Result<Audio> {
         if !path.is_file() {
             bail!("no such file: {}", path.display());
+        }
+        if let Some(audio) = Audio::from_wav(&std::fs::read(path)?) {
+            return Ok(audio);
         }
         let out = ffmpeg()
             .arg("-i")
@@ -27,6 +33,13 @@ impl Audio {
             bail!("ffmpeg: {}", String::from_utf8_lossy(&out.stderr).trim());
         }
         Ok(Audio::from_bytes(&out.stdout))
+    }
+
+    /// None if it is not exactly as `to_wav` makes it.
+    fn from_wav(wav: &[u8]) -> Option<Audio> {
+        let (_, sound) = wav.split_at_checked(HEADER)?;
+        let audio = Audio::from_bytes(sound);
+        (audio.header() == wav[..HEADER]).then_some(audio)
     }
 
     /// From raw 16-bit little-endian samples.
@@ -92,9 +105,15 @@ impl Audio {
     }
 
     pub fn to_wav(&self) -> Vec<u8> {
+        let mut wav = self.header();
+        wav.extend(self.pcm.iter().flat_map(|s| s.to_le_bytes()));
+        wav
+    }
+
+    fn header(&self) -> Vec<u8> {
         let size = self.pcm.len() as u32 * 2;
         let rate = RATE as u32;
-        let mut wav = Vec::with_capacity(44 + size as usize);
+        let mut wav = Vec::with_capacity(HEADER + size as usize);
         wav.extend(b"RIFF");
         wav.extend((36 + size).to_le_bytes());
         wav.extend(b"WAVEfmt ");
@@ -107,7 +126,6 @@ impl Audio {
         wav.extend(16u16.to_le_bytes());
         wav.extend(b"data");
         wav.extend(size.to_le_bytes());
-        wav.extend(self.pcm.iter().flat_map(|s| s.to_le_bytes()));
         wav
     }
 
@@ -218,5 +236,11 @@ mod tests {
         let back = Audio::from_file(&path);
         std::fs::remove_file(&path).unwrap();
         assert_eq!(back.unwrap().pcm, audio.pcm);
+        // Another pace, or cut in the middle: it is for ffmpeg.
+        let mut other = audio.to_wav();
+        assert!(Audio::from_wav(&other).is_some());
+        assert!(Audio::from_wav(&other[..1000]).is_none());
+        other[24..28].copy_from_slice(&48_000u32.to_le_bytes());
+        assert!(Audio::from_wav(&other).is_none());
     }
 }

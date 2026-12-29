@@ -5,11 +5,12 @@ use crate::paths;
 use anyhow::{Context, Result, bail};
 use serde_json::Value;
 use std::process::{Command, Stdio};
+use thula_core::folders;
 
 /// Tells the bar plugin, through one line: PHASE SCREEN X Y WIDTH HEIGHT. The last
 /// five are the window dictated into; without `window`, the previous one is kept.
 pub fn show(phase: Phase, window: Option<&str>) -> Result<()> {
-    let path = paths::state_dir()?.join("state");
+    let path = paths::private_dir(folders::state())?.join("state");
     let word = match phase {
         Phase::Idle => "idle",
         Phase::Recording => "recording",

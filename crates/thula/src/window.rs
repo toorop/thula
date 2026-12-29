@@ -4,7 +4,7 @@ use crate::system::{self, autostart, clipboard, desktop};
 use crate::{daemon, paths};
 use anyhow::{Context, Result};
 use std::fs::File;
-use thula_core::{Entry, logs};
+use thula_core::{Entry, Recording, logs};
 
 /// `thula window`. A window already open comes to the front instead.
 pub fn run() -> Result<()> {
@@ -18,6 +18,8 @@ pub fn run() -> Result<()> {
         changed,
         texts,
         copy: clipboard::copy,
+        kept,
+        retry: daemon::retry,
     };
     thula_window::run(system::name(), program).context("cannot open the window")
 }
@@ -35,6 +37,13 @@ fn changed() {
 fn texts() -> Vec<Entry> {
     daemon::history().unwrap_or_else(|e| {
         logs::error(format!("texts: {e:#}"));
+        vec![]
+    })
+}
+
+fn kept() -> Vec<Recording> {
+    daemon::kept().unwrap_or_else(|e| {
+        logs::error(format!("recordings: {e:#}"));
         vec![]
     })
 }

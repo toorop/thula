@@ -67,12 +67,19 @@ The limit is `max_minutes` in the [settings file](/docs/settings-file/).
 
 ## If something fails
 
-No connection, no credit left, a key that has expired, a server that is down: a notification says what happened, and **the recording is kept**. Its place is in the notification.
+No connection, no credit left, a key that has expired, a server that is down: a notification says what happened, and **the recording is kept**.
 
-Once the problem is solved, get its text with:
+Open Thula. In **Home**, the recording is under **Not transcribed**, with its time and its length:
 
-```bash
-thula file ~/.local/state/thula/failed/1798381603003.wav
-```
+| Button | What it does |
+|---|---|
+| **Try again** | Sends the recording to the [profile](/docs/profiles/) selected **now**. If the internet does not come back, select a local model first |
+| **Delete** | Deletes the recording for good, after a question |
 
-Add the name of an engine to use another one: `thula file recording.wav Groq`. The recordings that failed stay there until you delete them.
+When it works, the text is the first of the [last texts](/docs/last-texts/), where a click copies it, and the recording is deleted. It is not pasted by itself: you are no longer where you were writing. When it fails again, the reason is under the recording, which stays there.
+
+Thula never tries again by itself. The recordings stay until you try them again or delete them, even if the computer restarts.
+
+If the text was found but **could not be pasted**, there is nothing to try again: it is under **Last texts**. If you have [turned them off](/docs/app-settings/), the recording is kept instead, and **Try again** puts the text in the clipboard.
+
+[`thula file`](/docs/command-line/#files-and-comparison) also reads these recordings, without `ffmpeg`. They are in the [folder of the recordings that failed](/docs/files/).

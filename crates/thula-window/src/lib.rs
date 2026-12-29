@@ -13,7 +13,7 @@ use iced::keyboard::{self, Key, key::Named};
 use iced::widget::{column, operation, row};
 use iced::{Element, Fill, Size, Subscription, Task, window};
 use std::time::Duration;
-use thula_core::{Entry, Error};
+use thula_core::{Entry, Error, Recording};
 
 /// What the window needs from the program in memory.
 #[derive(Clone, Copy)]
@@ -24,6 +24,10 @@ pub struct Program {
     pub texts: fn() -> Vec<Entry>,
     /// Must keep the text on the clipboard once the window is closed.
     pub copy: fn(&str) -> Result<(), Error>,
+    /// The recordings that could not be transcribed, the newest first.
+    pub kept: fn() -> Vec<Recording>,
+    /// Sends one again to the engine in use. `kept` then says what happens to it.
+    pub retry: fn(&Recording) -> Result<(), Error>,
 }
 
 /// Opens the window and returns once it is closed. `id` names the program for the
