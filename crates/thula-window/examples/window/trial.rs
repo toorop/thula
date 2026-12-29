@@ -1,15 +1,15 @@
 //! Hold the key, talk, let go: the text is written where the cursor is, and shown among the
-//! last ones. What each step finds is
-//! shown there too, and written in the logs.
+//! last ones. What each step finds is only written in the logs.
 
 use crate::key::{self, Key, Move};
 use crate::microphone::Recorder;
 use crate::paste::Paster;
+use crate::pill::{self, Now};
 use anyhow::{Result, anyhow};
 use std::fs::File;
 use std::io::Write;
 use std::sync::Mutex;
-use std::sync::mpsc::{Receiver, channel};
+use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use thula_core::{Audio, Config, Entry, History, Vocabulary, audio::RATE, engine, logs, text};
 
@@ -31,7 +31,12 @@ fn say(what: String) {
     logs::info(&what);
     // Next to the program too: this folder is shared with the computer that makes it.
     let _ = write(&what);
+}
+
+/// There is no notification here yet: the last texts are the only place to see it.
+fn fail(what: String) {
     show(&what);
+    say(what);
 }
 
 fn write(what: &str) -> std::io::Result<()> {
@@ -47,19 +52,25 @@ pub fn start() {
     say("The trial starts: hold F8 or Right Ctrl".into());
     let moves = key::watch();
     let (send, sounds) = channel();
+    let pill = pill::start();
+    let done = pill.clone();
     // A key is never kept waiting by a transcription.
-    std::thread::spawn(move || transcribe(sounds));
+    std::thread::spawn(move || transcribe(sounds, done));
     std::thread::spawn(move || {
         let mut held: Option<(Key, isize, Recorder)> = None;
         let mut next = None;
         while let Some(found) = next.take().or_else(|| moves.recv().ok()) {
             match found {
-                Err(e) => say(format!("The keys cannot be watched: {e:#}")),
+                Err(e) => fail(format!("The keys cannot be watched: {e:#}")),
                 // A key that is held comes again and again.
                 Ok(Move { down: true, .. }) if held.is_some() => {}
                 Ok(Move { key, down: true }) => match Recorder::start() {
-                    Ok(recorder) => held = Some((key, key::front() as isize, recorder)),
-                    Err(e) => say(format!("The microphone cannot be opened: {e:#}")),
+                    Ok(recorder) => {
+                        let window = key::front() as isize;
+                        let _ = pill.send(Now::Listening(window, recorder.ear()));
+                        held = Some((key, window, recorder));
+                    }
+                    Err(e) => fail(format!("The microphone cannot be opened: {e:#}")),
                 },
                 // Through a remote desktop, Right Ctrl goes up twice.
                 Ok(Move { key, down: false }) => {
@@ -75,6 +86,7 @@ pub fn start() {
                     let Some((_, window, recorder)) = held.take() else {
                         continue;
                     };
+                    let _ = pill.send(Now::Working);
                     let name = recorder.name.clone();
                     let (audio, began) = recorder.stop();
                     let began = match began {
@@ -91,6 +103,8 @@ pub fn start() {
                     // Under 0.3 s: a key tap, not speech.
                     if audio.pcm.len() >= RATE * 3 / 10 {
                         let _ = send.send((audio, window));
+                    } else {
+                        let _ = pill.send(Now::Done);
                     }
                 }
             }
@@ -112,28 +126,34 @@ fn weight(audio: &Audio) -> String {
     }
 }
 
-fn transcribe(sounds: Receiver<(Audio, isize)>) {
+fn transcribe(sounds: Receiver<(Audio, isize)>, pill: Sender<Now>) {
     let paster = Paster::new();
     for (audio, window) in sounds {
-        let start = Instant::now();
-        match text_of(&audio) {
-            Ok(text) => {
-                let seconds = start.elapsed().as_secs_f32();
-                say(format!("Text in {seconds:.2} s; {}", weight(&audio)));
-                if text.is_empty() {
-                    show("(nothing was said)");
-                    continue;
-                }
-                let pasted = match &paster {
-                    Ok(paster) => paster.paste(&text, window),
-                    Err(e) => Err(anyhow!("{e:#}")),
-                };
-                say(pasted.unwrap_or_else(|e| format!("Could not paste: {e:#}")));
-                // Never in the logs.
-                show(&text);
-            }
-            Err(e) => say(format!("Could not transcribe: {e:#}")),
-        }
+        write_down(&audio, window, &paster);
+        let _ = pill.send(Now::Done);
+    }
+}
+
+fn write_down(audio: &Audio, window: isize, paster: &Result<Paster>) {
+    let start = Instant::now();
+    let text = match text_of(audio) {
+        Ok(text) => text,
+        Err(e) => return fail(format!("Could not transcribe: {e:#}")),
+    };
+    let seconds = start.elapsed().as_secs_f32();
+    say(format!("Text in {seconds:.2} s; {}", weight(audio)));
+    if text.is_empty() {
+        return;
+    }
+    let pasted = match paster {
+        Ok(paster) => paster.paste(&text, window),
+        Err(e) => Err(anyhow!("{e:#}")),
+    };
+    // Never in the logs.
+    show(&text);
+    match pasted {
+        Ok(how) => say(how),
+        Err(e) => fail(format!("Could not paste: {e:#}")),
     }
 }
 

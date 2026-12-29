@@ -122,8 +122,7 @@ impl Paster {
 
     /// `began` is the window in front when the user began to talk. Returns what happened.
     pub fn paste(&self, text: &str, began: isize) -> Result<String> {
-        let text = text.replace("\r\n", "\n").replace('\n', "\r\n");
-        let text: Vec<u8> = wide(&text).iter().flat_map(|c| c.to_le_bytes()).collect();
+        let text = bytes(text);
         // A promise is only kept while this thread is here: whatever fails, the text itself
         // must be left there.
         self.write(&text, began).inspect_err(|_| {
@@ -212,6 +211,17 @@ impl Paster {
         }
         Ok(())
     }
+}
+
+/// Leaves the text in the clipboard, to be pasted by hand. It stays there without Thula.
+pub fn copy(text: &str) -> Result<()> {
+    Paster::new()?.put(&[(TEXT, bytes(text))])
+}
+
+/// As the applications of Windows expect a text.
+fn bytes(text: &str) -> Vec<u8> {
+    let text = text.replace("\r\n", "\n").replace('\n', "\r\n");
+    wide(&text).iter().flat_map(|c| c.to_le_bytes()).collect()
 }
 
 /// Called by Windows while `wait` looks at the messages, when someone reads the text.

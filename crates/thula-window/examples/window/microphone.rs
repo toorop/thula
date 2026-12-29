@@ -16,6 +16,20 @@ struct Heard {
     samples: Vec<f32>,
     /// When the first of them arrived.
     first: Option<Instant>,
+    /// Since the last look, from 0 to 1.
+    loudest: f32,
+}
+
+/// What the microphone hears, while it records.
+pub struct Ear(Arc<Mutex<Heard>>);
+
+impl Ear {
+    /// The loudest sample since the last time. None as long as it has given nothing.
+    pub fn loudest(&self) -> Option<f32> {
+        let mut heard = self.0.lock().unwrap();
+        heard.first?;
+        Some(std::mem::take(&mut heard.loudest))
+    }
 }
 
 pub struct Recorder {
@@ -53,6 +67,10 @@ impl Recorder {
         })
     }
 
+    pub fn ear(&self) -> Ear {
+        Ear(self.heard.clone())
+    }
+
     /// The sound, and how long the microphone took to begin. None if it never did.
     pub fn stop(self) -> (Audio, Option<Duration>) {
         // Keeps the end of the last word.
@@ -82,7 +100,10 @@ where
             let mean = |all: &[T]| {
                 all.iter().map(|s| f32::from_sample(*s)).sum::<f32>() / all.len() as f32
             };
-            heard.samples.extend(data.chunks(channels).map(mean));
+            for sample in data.chunks(channels).map(mean) {
+                heard.loudest = heard.loudest.max(sample.abs());
+                heard.samples.push(sample);
+            }
         }
     };
     let failed = |e| logs::error(format!("microphone: {e}"));

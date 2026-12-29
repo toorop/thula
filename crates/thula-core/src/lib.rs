@@ -21,6 +21,7 @@ mod settings;
 pub mod text;
 pub mod typed;
 pub mod vocabulary;
+pub mod wave;
 
 pub use anyhow::Error;
 pub use audio::Audio;

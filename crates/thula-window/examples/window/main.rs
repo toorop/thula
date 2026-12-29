@@ -11,6 +11,8 @@ mod microphone;
 #[cfg(windows)]
 mod paste;
 #[cfg(windows)]
+mod pill;
+#[cfg(windows)]
 mod trial;
 
 #[cfg(not(windows))]
@@ -22,12 +24,26 @@ mod trial {
     }
 }
 
+/// A text that is clicked among the last ones.
+#[cfg(windows)]
+fn copy(text: &str) -> Result<(), thula_core::Error> {
+    let text = text.to_string();
+    // Its own thread: it answers Windows meanwhile, which the window does on this one.
+    let done = std::thread::spawn(move || paste::copy(&text)).join();
+    done.unwrap_or_else(|_| Err(thula_core::Error::msg("the clipboard does not answer")))
+}
+
+#[cfg(not(windows))]
+fn copy(_: &str) -> Result<(), thula_core::Error> {
+    Ok(())
+}
+
 fn main() -> iced::Result {
     trial::start();
     let program = thula_window::Program {
         changed: || {},
         texts: trial::texts,
-        copy: |_| Ok(()),
+        copy,
     };
     thula_window::run("thula".into(), program)
 }
