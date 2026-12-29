@@ -63,6 +63,10 @@ pub fn to_the_start<Message: 'static>() -> iced::Task<Message> {
     widget::operation::snap_to(PAGE, scrollable::RelativeOffset::START)
 }
 
+pub fn to_the_end<Message: 'static>() -> iced::Task<Message> {
+    widget::operation::snap_to(PAGE, scrollable::RelativeOffset::END)
+}
+
 /// What does not fit in the window, under what always stays visible.
 pub fn scroll<'a, Message: 'a>(page: Column<'a, Message>) -> Element<'a, Message> {
     let page = container(page).width(Fill).padding(iced::Padding {

@@ -34,6 +34,8 @@ pub struct Page {
     typed: String,
     /// Of the key that is typed.
     test: Test,
+    /// The models of the service that has just been tested, for the profile that comes next.
+    offered: Vec<Model>,
     /// To remove, if the answer is yes.
     asked: Option<Asked>,
     /// The list that is shown, to choose from it.
@@ -142,8 +144,8 @@ pub enum Message {
     /// Something of it has been typed or chosen.
     Service(service::Draft),
     TestService,
-    /// What it was about, and the same with the model that was found, or why it failed.
-    ServiceTested(service::Draft, Result<service::Draft, String>),
+    /// What it was about, and what came out of it.
+    ServiceTested(service::Draft, service::Tested),
     AddService,
     /// Whose they are.
     Models(Choice, Result<Vec<Model>, String>),
@@ -160,6 +162,20 @@ pub enum Message {
     Delete(Profile),
 }
 
+impl Message {
+    /// Nobody clicked: what the user has opened stays so.
+    fn comes_by_itself(&self) -> bool {
+        matches!(
+            self,
+            Message::Connected(_)
+                | Message::Tested(..)
+                | Message::ServiceTested(..)
+                | Message::Models(..)
+                | Message::Looked
+        )
+    }
+}
+
 impl Page {
     pub fn open(program: Program) -> Page {
         let mut page = Page {
@@ -173,6 +189,7 @@ impl Page {
             fitting: true,
             typed: String::new(),
             test: Test::NotYet,
+            offered: Vec::new(),
             asked: None,
             open: None,
             program,
@@ -232,6 +249,7 @@ impl Page {
         self.stop_waiting();
         self.typed.clear();
         self.test = Test::NotYet;
+        self.offered.clear();
         self.place = place;
         self.refused = None;
         self.models.retain(|_, models| !models.is_empty());
@@ -256,7 +274,10 @@ impl Page {
     }
 
     pub fn update(&mut self, message: Message) -> Task<Message> {
-        let open = self.open.take();
+        let open = self.open;
+        if !message.comes_by_itself() {
+            self.open = None;
+        }
         let saved = match message {
             Message::Go(place) => return self.go(place),
             Message::Typed(typed) => {
@@ -330,7 +351,7 @@ impl Page {
                 if let Place::Service(old) = &mut self.place
                     && *old != draft
                 {
-                    *old = draft;
+                    *old = draft.after(old);
                     self.test = Test::NotYet;
                 }
                 return Task::none();
@@ -339,7 +360,20 @@ impl Page {
             Message::ServiceTested(tested, done) => {
                 let same = matches!(&self.place, Place::Service(draft) if *draft == tested);
                 if same && matches!(self.test, Test::Running) {
-                    self.test = Test::Done(done.map(|ready| self.place = Place::Service(ready)));
+                    match done {
+                        Ok((ready, models)) => {
+                            self.place = Place::Service(ready);
+                            self.offered = models;
+                            self.test = Test::Done(Ok(()));
+                        }
+                        Err(service::Failure { why, asks_model }) => {
+                            self.test = Test::Done(Err(why));
+                            if let (true, Place::Service(draft)) = (asks_model, &mut self.place) {
+                                draft.ask_model();
+                                return operation::focus(service::MODEL);
+                            }
+                        }
+                    }
                 }
                 return Task::none();
             }
@@ -351,7 +385,16 @@ impl Page {
                     return Task::none();
                 }
                 match draft.add() {
-                    Ok(name) => return self.added(Choice::Service(name)),
+                    Ok(name) => {
+                        let engine = Choice::Service(name);
+                        // Another one may have had this name.
+                        self.models.remove(&engine.name());
+                        if !self.offered.is_empty() {
+                            let models = std::mem::take(&mut self.offered);
+                            self.models.insert(engine.name(), models);
+                        }
+                        return self.added(engine);
+                    }
                     Err(why) => self.refused = Some(look::reason(why)),
                 }
                 return look::to_the_start();
@@ -387,6 +430,10 @@ impl Page {
             Message::Edit(profile) => {
                 self.asked = None;
                 if let Place::Profile { new, .. } = &mut self.place {
+                    // To type a name does not hide the list that is there to choose from.
+                    if new.name != profile.name {
+                        self.open = open;
+                    }
                     *new = profile;
                 }
                 return self.ask_models();
@@ -417,8 +464,6 @@ impl Page {
 
     /// A new engine can be used: what is next is a profile with it, to save or to leave.
     fn added(&mut self, engine: Choice) -> Task<Message> {
-        // Another one may have had this name.
-        self.models.remove(&engine.name());
         self.look_for_keys();
         let refused = engine.added().err().map(look::reason);
         self.read();
@@ -431,9 +476,11 @@ impl Page {
         self.profile_with(engine)
     }
 
-    /// A profile that is ready to save, unless the engine already has one.
+    /// A profile that is ready to save, unless the engine already has one. If there are models
+    /// to choose from, they are shown at once: this is what is left to decide.
     fn profile_with(&mut self, engine: Choice) -> Task<Message> {
-        self.go(match &self.settings {
+        let several = self.models_of(&engine).len() > 1;
+        let place = match &self.settings {
             Ok(settings) if settings.used_by(&engine).is_empty() => {
                 let config = &settings.config;
                 let mut new = Profile::of(config, &engines::title(&engine, config));
@@ -451,8 +498,21 @@ impl Page {
                     new,
                 }
             }
+            // The very first engine: its profile has just been made.
+            Ok(settings) if several => {
+                let config = &settings.config;
+                let mut profiles = config.profiles.iter();
+                let its = profiles.find(|p| p.choice(config).as_ref() == Some(&engine));
+                its.map_or(Place::Profiles, Place::profile)
+            }
             _ => Place::Profiles,
-        })
+        };
+        let gone = self.go(place);
+        if !several {
+            return gone;
+        }
+        self.open = Some(List::Models);
+        gone.chain(look::to_the_end())
     }
 
     pub fn view(&self) -> Element<'_, Message> {

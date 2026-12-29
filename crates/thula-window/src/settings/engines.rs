@@ -372,7 +372,7 @@ impl Page {
             }
             Test::Running => Some(look::say("Testing…")),
             Test::Done(Ok(())) => Some(look::say("This key works.")),
-            Test::Done(Err(why)) => Some(look::say(format!("The test failed. {why}"))),
+            Test::Done(Err(why)) => Some(look::say(format!("The test failed: {why}"))),
         };
         let key = look::field(
             "Paste your key here",

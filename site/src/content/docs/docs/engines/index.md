@@ -12,7 +12,7 @@ An **engine** is what turns your voice into text. You need at least one, and you
 | [**A local model**](/docs/engines/local/) | Stays on this computer | 0.5 to 2.4 GB of disk for the suggested ones, better with a graphics card | Works without internet |
 | [**OpenRouter**](/docs/engines/openrouter/) | Sent to OpenRouter, then to the owner of the model | An account | Many models, no key to copy. The simplest online |
 | [**Gemini**](/docs/engines/gemini/) | Sent to Google | A key from Google AI Studio | Can leave out the ums, understands dictated punctuation |
-| [**Another service**](/docs/engines/another-service/) | Sent to the address you give | Its address, a model, often a key | Groq, OpenAI, or a server of your own |
+| [**Another service**](/docs/engines/another-service/) | Sent to the address you give | Its address, often a key | Groq, OpenAI, or a server of your own |
 
 If you hesitate:
 
@@ -28,6 +28,7 @@ Nothing beats a test with your own voice, your own words and your own microphone
 
 - The **very first** engine is used at once, with a profile named **Default**.
 - For the next ones, Thula opens a **profile** that is ready to save. Save it, or leave: the engine stays, and nothing you use changes.
+- With [another service](/docs/engines/another-service/) that has several models, the profile opens on their list, even for the very first engine.
 
 An engine that is there already is marked **Added**.
 

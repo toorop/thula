@@ -28,6 +28,18 @@ pub struct Service {
     pub key: bool,
 }
 
+/// The test needs the name of a model: the service does not tell a good one by itself.
+#[derive(Debug)]
+pub struct NoModel(&'static str);
+
+impl std::fmt::Display for NoModel {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        write!(f, "{}, write the name of one", self.0)
+    }
+}
+
+impl std::error::Error for NoModel {}
+
 /// Whose requests it understands.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -111,16 +123,17 @@ impl Service {
     }
 
     /// Whether one can dictate with it: a second of silence is sent. Returns it ready to be
-    /// added: without a model, the first of its own that works is taken.
-    pub fn test(&self, key: &str, config: &Config) -> Result<Service> {
+    /// added, with the models that a profile can choose: without a model, the first of them that
+    /// works is taken. The error is [`NoModel`] if one must be written.
+    pub fn test(&self, key: &str, config: &Config) -> Result<(Service, Vec<Model>)> {
         const TRIED: usize = 3;
         let service = self.tidy();
+        let all = match service.model.as_str() {
+            "" => service.list(key)?,
+            _ => vec![],
+        };
         let models = match service.model.as_str() {
-            "" => service
-                .list(key)?
-                .into_iter()
-                .map(|model| model.id)
-                .collect(),
+            "" => all.iter().map(|model| model.id.clone()).collect(),
             model => vec![model.to_string()],
         };
         let mut last = None;
@@ -130,16 +143,16 @@ impl Service {
                 ..service.clone()
             };
             match engine::test(engine::of_service(&service, key.into(), config)) {
-                Ok(()) => return Ok(service),
+                Ok(()) => return Ok((service, all)),
                 Err(e) => last = Some(e),
             }
         }
         match last {
             Some(e) if self.model.trim().is_empty() => {
-                Err(e.context("no model found that transcribes, write the name of one"))
+                Err(e.context(NoModel("no model found that transcribes")))
             }
             Some(e) => Err(e),
-            None => bail!("this service does not list its models, write the name of one"),
+            None => Err(NoModel("this service does not list its models").into()),
         }
     }
 

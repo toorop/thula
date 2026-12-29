@@ -14,12 +14,18 @@ Thula does not limit you to the services that it knows. If one works like OpenAI
    |---|---|
    | **Name** | The one you like. Thula shows it everywhere |
    | **Address** | The beginning of the address of its API, with `https://` or `http://` |
-   | **Model, if you know it** | Leave it empty: Thula finds one |
    | **Key** | Leave it empty if there is none |
 
 3. Under **Made like**, keep **OpenAI**, unless the service works like Gemini.
-4. Click **Test**. Thula sends one second of silence, and says which model answered.
-5. Once it works, click **Add**. A [profile](/docs/profiles/) is ready: choose another **Model** there if you want, then save it.
+4. Click **Test**. Thula sends one second of silence, to be sure that you can dictate with it.
+5. Click **Add**. A [profile](/docs/profiles/) opens, with the list of the models if there are several.
+6. Choose the **Model**, then click **Save this profile**.
+
+This page is only about reaching the service. Which model to use is a matter of [profile](#the-models), so that you can have several with the same service and the same key.
+
+If a **Model** field appears after the test, the service does not say which models it has: write the name of one, exactly as its documentation does, then test again.
+
+If this is your very first engine, its profile, **Default**, is saved already, with a model that works. Choose another one if you want, then save.
 
 **Add** stays grey until the test has passed, so what you add is known to work. If you change something, test again.
 
@@ -29,12 +35,12 @@ The key goes to the [keyring of your computer](/docs/files/#keys). The rest is i
 
 Most services say which models they have, at `ADDRESS/models`. Thula uses this list twice:
 
-- **When you test without a model.** It keeps those that transcribe, tries the first three by name, and takes the first that works.
-- **In your profiles.** Each profile chooses its own **Model** in the list. To compare two of them, make two profiles.
+- **For the test.** It keeps those that transcribe, tries the first three in alphabetical order, and stops at the first that works. The new profile begins with that one. This is only a start, not advice.
+- **In your profiles.** Each profile chooses its own **Model** in the list. To compare two of them, make two profiles. The one that you choose there is not tested: if it does not work, your next dictation says why.
 
 The list often holds everything the service has, chat included, and seldom says what each one is for. Thula then goes by the names: `whisper`, `transcribe`, `voxtral`, `parakeet` and so on. If no name looks right, it shows them all.
 
-If the service has no list, write the name of the model yourself, exactly as its documentation does.
+If the service has no list, or if none of the first three works, the **Model** field appears after the test. The name that you write there is the one that your profile uses. It goes away if you change the address.
 
 ## Groq
 
@@ -46,11 +52,17 @@ Create a key in the [Groq console](https://console.groq.com/keys), then write:
 |---|---|
 | **Name** | `Groq` |
 | **Address** | `https://api.groq.com/openai/v1` |
-| **Model** | Empty, or `whisper-large-v3-turbo`, or `whisper-large-v3` |
 | **Key** | The one you have just created |
 | **Made like** | OpenAI |
 
-The list of their models is in [their documentation](https://console.groq.com/docs/speech-to-text).
+Then choose the model in the profile. It begins with `whisper-large-v3`. Groq gives these figures for the two:
+
+| Model | Errors | An hour of voice |
+|---|---|---|
+| `whisper-large-v3` | 10.3% of the words | $0.111 |
+| `whisper-large-v3-turbo` | 12% of the words | $0.04 |
+
+Both are so fast that you will hardly see a difference in a dictation. These figures are those of December 2026: the current ones are in [their documentation](https://console.groq.com/docs/speech-to-text).
 
 ## OpenAI
 
@@ -58,7 +70,6 @@ The list of their models is in [their documentation](https://console.groq.com/do
 |---|---|
 | **Name** | `OpenAI` |
 | **Address** | `https://api.openai.com/v1` |
-| **Model** | Empty, or one of their transcription models |
 | **Key** | A key from their platform |
 | **Made like** | OpenAI |
 
@@ -70,9 +81,10 @@ On this computer, or on another one of your network. For example:
 |---|---|
 | **Name** | `My server` |
 | **Address** | `http://localhost:8000/v1` |
-| **Model** | Empty, or the one that your server has loaded |
 | **Key** | Empty, if it asks for none |
 | **Made like** | OpenAI |
+
+If your server does not list its models, a **Model** field appears after the test: write the one that it has loaded.
 
 When the address is `localhost` or `127.0.0.1`, Thula writes **A server on this computer** instead of **Online**. What that server does with your voice then depends on it: some only pass it on to an online service.
 
@@ -87,7 +99,7 @@ With `http://`, your voice and your key travel without protection. This is fine 
 Thula sends a `multipart/form-data` request to `ADDRESS/audio/transcriptions`, with:
 
 - `file`: the sound, 16 kHz, mono, in **Ogg Opus** or in **WAV**: see [the format of the sound](#the-format-of-the-sound);
-- `model`: the one you wrote;
+- `model`: the one of the profile;
 - `language`: its code, such as `fr`, if the profile names a language;
 - the key, in `Authorization: Bearer`, if there is one.
 
@@ -125,8 +137,8 @@ A service made like OpenAI does not say whether it accepts a list of words, so T
 | *takes no more from you for now* | A limit of your account. Wait, then test again |
 | *HTTP 404* | The address, often `/v1` that is missing, or the name of the model |
 | *unreadable answer* | The address leads to a web page, not to an API |
-| *does not list its models* | Write the name of the model |
-| *no model found that transcribes* | None of the first three worked. Write the name of the right one |
+| *does not list its models* | Write the name of one in the **Model** field that has just appeared |
+| *no model found that transcribes* | None of the first three worked. Write the name of the right one in the **Model** field that has just appeared |
 | *an answer without text* | The service does not answer like OpenAI |
 
 If you paste the complete address, with `/audio/transcriptions` at the end, Thula takes that end away by itself.

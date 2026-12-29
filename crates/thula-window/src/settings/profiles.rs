@@ -89,9 +89,11 @@ impl Page {
             let answers = row(answers).spacing(10);
             look::card(column![look::say(words), answers].spacing(10))
         });
-        // Next to them: above, it would push the page away.
-        let clash = clash.map(|why| container(look::say(why)).width(Fill));
-        let buttons = buttons.push(clash).spacing(10).align_y(iced::Center);
+        // Why the button is grey. Next to them: above, it would push the page away.
+        let saved = (old.is_some() && self.to_save().is_none()).then(|| "Already saved.".into());
+        let why = clash.or(saved);
+        let why = why.map(|why| container(look::say(why)).width(Fill));
+        let buttons = buttons.push(why).spacing(10).align_y(iced::Center);
         let bar = column![].push(question).push(buttons);
         let bar = container(bar.spacing(12)).width(Fill);
         Some(bar.padding([14.0, look::MARGIN]).into())
