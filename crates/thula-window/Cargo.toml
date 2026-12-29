@@ -17,10 +17,12 @@ features = ["tiny-skia", "crisp", "web-colors", "smol", "advanced", "x11", "wayl
 [target.'cfg(windows)'.dev-dependencies]
 anyhow.workspace = true
 cpal = "0"
+tray-icon = "0.29"
 windows-sys = { version = "0.61", features = [
     "Win32_Foundation",
     "Win32_Graphics_Dwm",
     "Win32_Graphics_Gdi",
+    "Win32_Security",
     "Win32_System_DataExchange",
     "Win32_System_LibraryLoader",
     "Win32_System_Memory",

@@ -5,12 +5,24 @@ description: A tour of the three pages of Thula, and how to open, move and close
 
 ## Open it
 
-- Click the icon of Thula in the bar.
+- Click the icon of Thula in the bar. On Windows, it is near the clock.
 - Or run `thula window`.
 
 There is only one window: opening it again brings it back to the front. You can close it at any time, dictation goes on without it.
 
 It has no title bar. **Drag the top** to move it, and click the **cross** to close it.
+
+## The icon on Windows
+
+It stays near the clock as long as Thula runs, with or without its window. Windows often hides a new icon behind the small arrow **^**: drag it onto the bar to always see it.
+
+| You do | What happens |
+|---|---|
+| **Left click** | The window opens |
+| **Right click**, **Open Thula** | The same |
+| **Right click**, **Quit Thula** | Thula stops, and so does the key |
+
+To start Thula again, open the program as you did the first time. If it already runs, only its window opens.
 
 ## Home
 

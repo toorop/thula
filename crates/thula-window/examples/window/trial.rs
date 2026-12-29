@@ -11,17 +11,12 @@ use std::io::Write;
 use std::sync::Mutex;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
-use thula_core::{Audio, Config, Entry, History, Vocabulary, audio::RATE, engine, logs, text};
+use thula_core::{Audio, Config, History, Vocabulary, audio::RATE, engine, logs, text};
 
 /// A finger does not go up and down again that fast.
 const REPEAT: Duration = Duration::from_millis(60);
 
 static LAST: Mutex<Option<History>> = Mutex::new(None);
-
-pub fn texts() -> Vec<Entry> {
-    let last = LAST.lock().unwrap();
-    last.iter().flat_map(History::entries).cloned().collect()
-}
 
 fn show(what: &str) {
     LAST.lock().unwrap().get_or_insert_default().add(what);
@@ -34,7 +29,7 @@ fn say(what: String) {
 }
 
 /// There is no notification here yet: the last texts are the only place to see it.
-fn fail(what: String) {
+pub fn fail(what: String) {
     show(&what);
     say(what);
 }
@@ -49,7 +44,7 @@ fn write(what: &str) -> std::io::Result<()> {
 }
 
 pub fn start() {
-    say("The trial starts: hold F8 or Right Ctrl".into());
+    say("Thula starts: hold F8 or Right Ctrl".into());
     let moves = key::watch();
     let (send, sounds) = channel();
     let pill = pill::start();

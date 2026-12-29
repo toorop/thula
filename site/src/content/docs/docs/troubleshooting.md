@@ -84,7 +84,7 @@ It is in use, or it is the only one. Select another profile, or add another engi
 
 ## The icon is not in the bar
 
-Thula is not running, or the bar hides it. With Omarchy, click the arrow of the bar to see the hidden icons, and pin the one of Thula.
+Thula is not running, or the bar hides it. With Omarchy, click the arrow of the bar to see the hidden icons, and pin the one of Thula. On Windows, click the arrow **^** near the clock, and drag the icon onto the bar.
 
 ## I have updated Thula, but the window is the old one
 

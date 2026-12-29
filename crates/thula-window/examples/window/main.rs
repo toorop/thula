@@ -1,5 +1,6 @@
 //! The window alone, to try it on a system where the rest of Thula does not run yet. On
-//! Windows, also the trial of what a dictation needs there.
+//! Windows, also the trial of what a dictation needs there: it stays in memory with its icon,
+//! and opens the window in another program.
 
 // Without this, Windows opens a console next to it.
 #![cfg_attr(windows, windows_subsystem = "windows")]
@@ -13,16 +14,9 @@ mod paste;
 #[cfg(windows)]
 mod pill;
 #[cfg(windows)]
+mod tray;
+#[cfg(windows)]
 mod trial;
-
-#[cfg(not(windows))]
-mod trial {
-    pub fn start() {}
-
-    pub fn texts() -> Vec<thula_core::Entry> {
-        Vec::new()
-    }
-}
 
 /// A text that is clicked among the last ones.
 #[cfg(windows)]
@@ -38,11 +32,40 @@ fn copy(_: &str) -> Result<(), thula_core::Error> {
     Ok(())
 }
 
-fn main() -> iced::Result {
+#[cfg(windows)]
+fn main() {
+    let window = std::env::args()
+        .nth(1)
+        .is_some_and(|what| what == tray::WINDOW);
+    if window {
+        if tray::first("thula-window")
+            && let Err(e) = show()
+        {
+            trial::fail(format!("The window stopped: {e}"));
+        }
+        return;
+    }
+    // Started again, by a second double-click: it is the window that is wanted.
+    if !tray::first("thula") {
+        return tray::open(trial::fail);
+    }
     trial::start();
+    tray::open(trial::fail);
+    if let Err(e) = tray::run(trial::fail) {
+        trial::fail(format!("No icon: {e:#}"));
+    }
+}
+
+#[cfg(not(windows))]
+fn main() -> iced::Result {
+    show()
+}
+
+fn show() -> iced::Result {
     let program = thula_window::Program {
         changed: || {},
-        texts: trial::texts,
+        // They are in the memory of the other program, which does not answer yet.
+        texts: Vec::new,
         copy,
     };
     thula_window::run("thula".into(), program)
