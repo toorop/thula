@@ -3,12 +3,42 @@ name = "thula"
 version.workspace = true
 edition.workspace = true
 
+[features]
+default = ["local"]
+# The engine that runs on this computer. Not built for Windows yet.
+local = ["thula-core/local"]
+# Writes all the logs next to the program too: the one of a virtual machine is in a folder
+# shared with the computer that builds it. Not for a real version.
+trial = []
+
 [dependencies]
 anyhow.workspace = true
-thula-core = { path = "../thula-core" }
+thula-core = { path = "../thula-core", default-features = false }
 thula-window = { path = "../thula-window" }
+serde_json = "1"
+
+[target.'cfg(target_os = "linux")'.dependencies]
 ksni = { version = "0.3.9", default-features = false, features = ["async-io", "blocking"] }
 libc = "0.2"
-serde_json = "1"
 wayland-client = "0.31"
 wayland-protocols = { version = "0.32", features = ["client", "staging"] }
+
+[target.'cfg(windows)'.dependencies]
+cpal = "0.18"
+tauri-winrt-notification = "0.9"
+tray-icon = "0.29"
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Gdi",
+    "Win32_Security",
+    "Win32_System_Console",
+    "Win32_System_DataExchange",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Memory",
+    "Win32_System_Registry",
+    "Win32_System_Threading",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_WindowsAndMessaging",
+] }

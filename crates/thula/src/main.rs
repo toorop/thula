@@ -1,7 +1,13 @@
+// Without this, Windows opens a terminal next to the window.
+#![cfg_attr(windows, windows_subsystem = "windows")]
+
 mod daemon;
 mod paths;
 #[cfg(target_os = "linux")]
 #[path = "linux/mod.rs"]
+mod system;
+#[cfg(windows)]
+#[path = "windows/mod.rs"]
 mod system;
 mod window;
 
@@ -46,11 +52,22 @@ fn main() {
 fn run() -> i32 {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    if let ["daemon"] | ["window"] | ["paste", _] = args[..] {
+    // Those that nobody typed.
+    let stays = matches!(args[..], ["daemon"] | ["window"] | ["paste", _]);
+    if stays {
         logs::to_stderr();
+    } else {
+        system::terminal();
+    }
+    #[cfg(feature = "trial")]
+    if let Ok(program) = std::env::current_exe() {
+        logs::all_to(program.with_extension("log"));
     }
     logs::catch_bugs();
     let done = match args[..] {
+        // A double-click.
+        #[cfg(windows)]
+        [] => daemon::wake().map(|()| window::open()),
         [command @ ("start" | "stop" | "toggle" | "quit")] => daemon::send(command).map(drop),
         ["window"] => window::run(),
         ["history"] => history(),
@@ -62,7 +79,9 @@ fn run() -> i32 {
         ["profile"] => profiles(),
         ["profile", name] => use_profile(name),
         ["daemon"] => daemon::run(),
+        #[cfg(target_os = "linux")]
         ["paste", window] => clipboard::run(Some(window)),
+        #[cfg(target_os = "linux")]
         ["copy"] => clipboard::run(None),
         ["file", audio] => file(audio, None),
         ["file", audio, name] => file(audio, Some(name)),
@@ -83,6 +102,10 @@ fn run() -> i32 {
         Err(e) => {
             eprintln!("thula: {e:#}");
             logs::error(format!("{e:#}"));
+            #[cfg(windows)]
+            if stays || args.is_empty() {
+                system::desktop::notify("Thula stopped", &format!("{e:#}"));
+            }
             1
         }
     }

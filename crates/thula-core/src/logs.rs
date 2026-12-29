@@ -43,6 +43,7 @@ const UNKNOWN: u8 = u8::MAX;
 static LEVEL: AtomicU8 = AtomicU8::new(UNKNOWN);
 static TO_STDERR: AtomicBool = AtomicBool::new(false);
 static KEYS: Mutex<Vec<String>> = Mutex::new(vec![]);
+static ALL: Mutex<Option<PathBuf>> = Mutex::new(None);
 static LAST_ERROR: Mutex<Option<(String, Instant)>> = Mutex::new(None);
 
 /// Done each time the settings are read.
@@ -54,6 +55,12 @@ pub(crate) fn set(logs: Logs) {
 /// command already prints its error.
 pub fn to_stderr() {
     TO_STDERR.store(true, Ordering::Relaxed);
+}
+
+/// Everything goes to this file too, whatever the settings say. For a trial on a computer
+/// whose logs cannot be reached.
+pub fn all_to(file: PathBuf) {
+    *ALL.lock().unwrap_or_else(|e| e.into_inner()) = Some(file);
 }
 
 /// From now on, this key is hidden wherever it would appear.
@@ -100,11 +107,19 @@ fn write(level: Logs, kind: &str, what: &dyn Display) {
     if LEVEL.load(Ordering::Relaxed) == UNKNOWN && Config::load().is_err() {
         set(Logs::default());
     }
-    if LEVEL.load(Ordering::Relaxed) < level as u8 {
+    let all = ALL.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    let wanted = LEVEL.load(Ordering::Relaxed) >= level as u8;
+    if !wanted && all.is_none() {
         return;
     }
     let now = jiff::Zoned::now().strftime("%Y-%m-%d %H:%M:%S");
     let line = format!("{now} {kind:<6} {}\n", clean(&what.to_string()));
+    if let Some(all) = all {
+        let _ = append(&all, &line);
+    }
+    if !wanted {
+        return;
+    }
     if TO_STDERR.load(Ordering::Relaxed) {
         let _ = std::io::stderr().write_all(line.as_bytes());
     }

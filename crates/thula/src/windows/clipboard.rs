@@ -4,11 +4,12 @@
 //! The text is only promised to Windows, which asks for it the first time that someone reads
 //! it. So one knows when it is read and, most often, by which application.
 
-use crate::key;
-use anyhow::{Result, bail};
-use std::cell::RefCell;
+use super::desktop::{front, name_of, number, process};
+use anyhow::{Error, Result, bail};
+use std::cell::{OnceCell, RefCell};
 use std::ptr::{null, null_mut};
 use std::time::{Duration, Instant};
+use thula_core::logs;
 use windows_sys::Win32::Foundation::{GlobalFree, HANDLE, HWND, LPARAM, LRESULT, WPARAM};
 use windows_sys::Win32::System::DataExchange::{
     CloseClipboard, EmptyClipboard, EnumClipboardFormats, GetClipboardData, GetClipboardOwner,
@@ -55,6 +56,33 @@ struct Promise {
 
 thread_local! {
     static PROMISE: RefCell<Promise> = RefCell::default();
+}
+
+/// Pastes into the window in front. Returns once the clipboard is settled. `window` is the
+/// one dictated into. To be called from one thread only.
+pub fn paste(text: &str, window: &str) -> Result<()> {
+    thread_local! {
+        static PASTER: OnceCell<Paster> = const { OnceCell::new() };
+    }
+    PASTER.with(|paster| {
+        let paster = match paster.get() {
+            Some(paster) => paster,
+            None => {
+                let new = Paster::new()?;
+                paster.get_or_init(|| new)
+            }
+        };
+        logs::detail(paster.paste(text, number(window))?);
+        Ok(())
+    })
+}
+
+/// Leaves the text in the clipboard, to be pasted by hand. It stays there without Thula.
+pub fn copy(text: &str) -> Result<()> {
+    let text = bytes(text);
+    // Its own thread: it answers Windows meanwhile, which a window does on the one it has.
+    let done = std::thread::spawn(move || Paster::new()?.put(&[(TEXT, text)])).join();
+    done.unwrap_or_else(|_| Err(Error::msg("the clipboard does not answer")))
 }
 
 /// Holds the clipboard. To be used on the thread that made it.
@@ -146,8 +174,8 @@ impl Paster {
             keep_out_of_histories();
             old
         };
-        let front = key::front();
-        let application = key::process(front);
+        let into = front();
+        let application = process(into);
         wait(SETTLE);
         let around = around();
         press()?;
@@ -176,7 +204,7 @@ impl Paster {
             }
         });
 
-        let moved = front as isize != began;
+        let moved = into as isize != began;
         let then = if unsafe { GetClipboardOwner() } != self.window {
             "something else was copied meanwhile, it stays".into()
         } else if !taken || moved {
@@ -194,9 +222,9 @@ impl Paster {
             format!("the old clipboard is back: {formats} formats, {size} kB")
         };
         let seconds = start.elapsed().as_secs_f32();
-        let into = key::name_of(application);
+        let name = name_of(application);
         Ok(format!(
-            "Paste into {into}: {who}; {then}; {seconds:.2} s in all; at the keys: {around}"
+            "paste into {name}: {who}; {then}; {seconds:.2} s in all; at the keys: {around}"
         ))
     }
 
@@ -213,11 +241,6 @@ impl Paster {
     }
 }
 
-/// Leaves the text in the clipboard, to be pasted by hand. It stays there without Thula.
-pub fn copy(text: &str) -> Result<()> {
-    Paster::new()?.put(&[(TEXT, bytes(text))])
-}
-
 /// As the applications of Windows expect a text.
 fn bytes(text: &str) -> Vec<u8> {
     let text = text.replace("\r\n", "\n").replace('\n', "\r\n");
@@ -228,13 +251,13 @@ fn bytes(text: &str) -> Vec<u8> {
 unsafe extern "system" fn asked(window: HWND, what: u32, format: WPARAM, about: LPARAM) -> LRESULT {
     if what == WM_RENDERFORMAT && format as u32 == TEXT {
         let reader = unsafe { GetOpenClipboardWindow() };
-        let process = (!reader.is_null()).then(|| key::process(reader));
+        let owner = (!reader.is_null()).then(|| process(reader));
         PROMISE.with_borrow_mut(|promise| {
             set(TEXT, &promise.text);
             promise.read.get_or_insert_with(|| Read {
                 when: Instant::now(),
-                process,
-                name: process.map_or("an unknown program".into(), key::name_of),
+                process: owner,
+                name: owner.map_or("an unknown program".into(), name_of),
             });
         });
         return 0;
@@ -342,7 +365,7 @@ fn around() -> String {
     let mut all: Vec<String> = down.map(|(_, name)| format!("{name} is down")).collect();
     let reader = unsafe { GetOpenClipboardWindow() };
     if !reader.is_null() {
-        let name = key::name_of(key::process(reader));
+        let name = name_of(process(reader));
         all.push(format!("{name} has the clipboard open"));
     }
     match all.as_slice() {

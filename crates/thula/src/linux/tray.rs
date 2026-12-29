@@ -5,7 +5,6 @@
 //! that follows the StatusNotifierItem convention. On Windows and Mac, the
 //! `tray-icon` crate can do the same.
 
-use super::desktop;
 use crate::{paths, window};
 use anyhow::{Context, Result};
 use ksni::blocking::TrayMethods;
@@ -70,23 +69,16 @@ impl ksni::Tray for Icon {
     }
 
     fn activate(&mut self, _: i32, _: i32) {
-        open_window();
+        window::open();
     }
 
     /// For the right button, and for the bars that only know menus.
     fn menu(&self) -> Vec<MenuItem<Self>> {
         let open = StandardItem {
             label: "Open Thula".into(),
-            activate: Box::new(|_| open_window()),
+            activate: Box::new(|_| window::open()),
             ..Default::default()
         };
         vec![open.into()]
-    }
-}
-
-fn open_window() {
-    if let Err(e) = window::launch() {
-        logs::error(format!("window: {e:#}"));
-        desktop::notify("The window did not open", &format!("{e:#}"));
     }
 }

@@ -3983,13 +3983,17 @@ name = "thula"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "cpal",
  "ksni",
  "libc",
  "serde_json",
+ "tauri-winrt-notification",
  "thula-core",
  "thula-window",
+ "tray-icon",
  "wayland-client",
  "wayland-protocols",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -4018,14 +4022,8 @@ dependencies = [
 name = "thula-window"
 version = "0.1.0"
 dependencies = [
- "anyhow",
- "cpal",
  "iced",
- "serde_json",
- "tauri-winrt-notification",
  "thula-core",
- "tray-icon",
- "windows-sys 0.61.2",
 ]
 
 [[package]]

@@ -1,11 +1,10 @@
-//! Starts Thula with the session of the user, as `crates/thula/src/autostart.rs` does on
-//! Linux.
+//! Starts Thula with the session of the user.
 
-use crate::registry;
+use super::registry;
 use anyhow::{Context, Result};
 use thula_core::Config;
 
-/// What this program is started with, to only show its icon. The same word as on Linux.
+/// What this program is started with, to stay in memory with its icon only.
 pub const QUIET: &str = "daemon";
 
 const FOLDER: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";

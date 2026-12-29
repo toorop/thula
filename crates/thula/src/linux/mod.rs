@@ -5,7 +5,7 @@ pub mod autostart;
 pub mod clipboard;
 pub mod desktop;
 pub mod recorder;
-pub mod tray;
+mod tray;
 
 use anyhow::{Context, Result};
 use std::os::unix::fs::DirBuilderExt;
@@ -58,6 +58,18 @@ fn beside(program: &Path) -> Command {
     command.arg0(name()).process_group(0);
     command
 }
+
+/// What stays there as long as the program in memory: the icon. The keys belong to Hyprland,
+/// which runs the commands.
+pub fn start() {
+    tray::open();
+}
+
+/// Before it ends: the bar sees by itself that the icon is gone.
+pub fn stop() {}
+
+/// A command already writes in the terminal it was typed in.
+pub fn terminal() {}
 
 /// Not a normal exit: threads of the graphics driver may still be running, and its own
 /// cleanup then crashes, mostly after a long recording.

@@ -9,8 +9,8 @@ It works on Linux with Omarchy. Windows and macOS are being prepared.
 | Folder | What is in it |
 |---|---|
 | `crates/thula-core` | Engines, vocabulary, settings, corrections. Nothing that belongs to one system |
-| `crates/thula` | The `thula` command, and the program kept in memory that records and pastes |
-| `crates/thula-window` | The window. `examples/window` is the trial for Windows |
+| `crates/thula` | The `thula` command, and the program kept in memory that records and pastes. What belongs to one system is in `src/linux` or `src/windows` |
+| `crates/thula-window` | The window |
 | `plugin/` | The wave at the bottom of the window dictated into, for the bar of Omarchy |
 | `packaging/linux/` | The launcher entry, and the small command that Omarchy calls |
 | `site/` | The documentation |

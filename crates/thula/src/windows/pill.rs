@@ -2,7 +2,7 @@
 //! lets the clicks go through, and never takes the place of that window: the text would go
 //! to the wrong one.
 
-use crate::microphone::Ear;
+use super::recorder::Ear;
 use std::ptr::{null, null_mut};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::time::Instant;
@@ -33,10 +33,10 @@ const ABOVE: f32 = 16.0;
 pub enum Now {
     /// Into this window, with this microphone.
     Listening(isize, Ear),
-    /// The key is up: a text is on its way.
+    /// Nothing is recorded any more, and a text is on its way.
     Working,
-    /// One of these texts is there, or will never be.
-    Done,
+    /// Nothing to wait for.
+    Idle,
 }
 
 /// To call once.
@@ -52,14 +52,14 @@ fn run(news: Receiver<Now>) {
     let class = class();
     let mut wave = Wave::default();
     let mut listening: Option<(Ear, Instant)> = None;
-    let mut working = 0_usize;
+    let mut working = false;
     let mut began = Instant::now();
     let mut heard = false;
     let mut pill: Option<Pill> = None;
     loop {
         // Nothing to show: nothing to do either, until the next key.
         let new = match (&listening, working) {
-            (None, 0) => {
+            (None, false) => {
                 pill = None;
                 match news.recv() {
                     Ok(new) => Some(new),
@@ -83,11 +83,16 @@ fn run(news: Receiver<Now>) {
                 listening = Some((ear, Instant::now()));
             }
             Some(Now::Working) => {
+                if !working || listening.is_some() {
+                    began = Instant::now();
+                }
                 listening = None;
-                working += 1;
-                began = Instant::now();
+                working = true;
             }
-            Some(Now::Done) => working = working.saturating_sub(1),
+            Some(Now::Idle) => {
+                listening = None;
+                working = false;
+            }
             None => {
                 if let Some((ear, _)) = &listening
                     && let Some(loudest) = ear.loudest()
@@ -100,7 +105,7 @@ fn run(news: Receiver<Now>) {
         let sight = match &listening {
             Some((_, since)) if !heard && since.elapsed() > DEAF => Sight::Deaf,
             Some(_) => Sight::Voice(&wave),
-            None if working == 0 => continue,
+            None if !working => continue,
             None => {
                 let marks = began.elapsed().as_millis() / MARK.as_millis();
                 Sight::Working((marks % 3) as usize)

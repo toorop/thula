@@ -1,7 +1,7 @@
 //! What Windows shows in a corner, then keeps in its list of notifications, when something
 //! goes wrong.
 
-use crate::registry;
+use super::registry;
 use anyhow::{Context, Result, anyhow, bail};
 use std::sync::OnceLock;
 use tauri_winrt_notification::Toast;
@@ -28,7 +28,7 @@ pub fn show(title: &str, text: &str) -> Result<()> {
 fn introduce() -> Result<()> {
     let icon = folders::state().join("icon.png");
     std::fs::create_dir_all(folders::state())?;
-    std::fs::write(&icon, include_bytes!("../../icons/app.png"))?;
+    std::fs::write(&icon, include_bytes!("../../../thula-window/icons/app.png"))?;
     let icon = icon.to_str().ok_or(anyhow!("the folder is not text"))?;
     let folder = format!("Software\\Classes\\AppUserModelId\\{ID}");
     for (name, value) in [("DisplayName", "Thula"), ("IconUri", icon)] {

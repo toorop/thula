@@ -1,16 +1,10 @@
 //! What depends on Omarchy: the bar, the focused window, pasting, notifications.
 
+use crate::daemon::Phase;
 use crate::paths;
 use anyhow::{Context, Result, bail};
 use serde_json::Value;
 use std::process::{Command, Stdio};
-
-#[derive(Clone, Copy)]
-pub enum Phase {
-    Idle,
-    Recording,
-    Processing,
-}
 
 /// Tells the bar plugin, through one line: PHASE SCREEN X Y WIDTH HEIGHT. The last
 /// five are the window dictated into; without `window`, the previous one is kept.
@@ -98,6 +92,9 @@ pub fn no_title_bar(id: &str) {
         .stderr(Stdio::null())
         .status();
 }
+
+/// Hyprland brings a new window to the front by itself.
+pub fn let_in_front(_: u32) {}
 
 /// Brings a window of Thula to the front.
 pub fn focus(id: &str) -> Result<()> {

@@ -4,9 +4,9 @@
 //! transcription. Another transcribes and pastes, in the order things were said.
 
 use crate::paths;
-use crate::system::desktop::{self, Phase};
+use crate::system::desktop;
 use crate::system::recorder::Recorder;
-use crate::system::{self, autostart, clipboard, tray};
+use crate::system::{self, autostart, clipboard};
 use anyhow::{Context, Result, bail};
 use std::fs::File;
 use std::path::Path;
@@ -41,6 +41,16 @@ pub fn send(command: &str) -> Result<String> {
 /// The last texts, the newest first. None if the program is not running.
 pub fn history() -> Result<Vec<Entry>> {
     link::texts(&send("history")?)
+}
+
+/// Launches the program in memory if it is not there.
+#[cfg(windows)]
+pub fn wake() -> Result<()> {
+    let path = paths::runtime_dir()?.join("socket");
+    if Link::open(&path)?.is_none() {
+        launch(&path)?;
+    }
+    Ok(())
 }
 
 fn launch(socket: &Path) -> Result<Link> {
@@ -79,7 +89,7 @@ pub fn run() -> Result<()> {
     let (jobs, queue) = channel();
     let status = Arc::new(Mutex::new(Status::default()));
     let history = Arc::new(Mutex::new(History::default()));
-    tray::open();
+    system::start();
     if let Err(e) = autostart::follow() {
         logs::error(format!("autostart: {e:#}"));
     }
@@ -109,8 +119,16 @@ pub fn run() -> Result<()> {
     // cleans up at exit too, and the two at once crash.
     drop(keys);
     let _ = worker.join();
+    system::stop();
     logs::info("Thula stops");
     Ok(())
+}
+
+#[derive(Clone, Copy)]
+pub enum Phase {
+    Idle,
+    Recording,
+    Processing,
 }
 
 /// What the bar should show. The phase is always written while this is locked, so

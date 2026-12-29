@@ -25,6 +25,7 @@ The variables `XDG_CONFIG_HOME`, `XDG_DATA_HOME` and `XDG_STATE_HOME` are respec
 | Settings and vocabulary | `%APPDATA%\thula\` | `~/Library/Application Support/thula/` |
 | Local models | `%LOCALAPPDATA%\thula\models\` | `~/Library/Application Support/thula/models/` |
 | Logs | `%LOCALAPPDATA%\thula\` | `~/Library/Logs/thula/` |
+| Recordings that failed | `%LOCALAPPDATA%\thula\failed\` | `~/Library/Application Support/thula/failed/` |
 | Start with the computer | The registry: `Thula`, in `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run` | |
 | Icon of the notifications | `%LOCALAPPDATA%\thula\icon.png` | |
 

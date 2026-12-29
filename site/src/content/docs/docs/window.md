@@ -20,7 +20,7 @@ It stays near the clock as long as Thula runs, with or without its window. Windo
 |---|---|
 | **Left click** | The window opens, or comes back to the front |
 | **Right click**, **Open Thula** | The same |
-| **Right click**, **Quit Thula** | Thula stops and its window closes. The key does nothing any more, and the last texts are forgotten |
+| **Right click**, **Quit Thula** | Thula stops and its window closes. The key does nothing any more, and the last texts are forgotten. Refused during a dictation: what you said would be lost |
 
 To start Thula again, open the program as you did the first time. If it already runs, you only get its window.
 

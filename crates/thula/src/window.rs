@@ -40,8 +40,16 @@ fn texts() -> Vec<Entry> {
 }
 
 /// From the icon. The window stays open if the program in memory stops.
-pub fn launch() -> Result<()> {
+pub fn open() {
+    if let Err(e) = launch() {
+        logs::error(format!("window: {e:#}"));
+        desktop::notify("The window did not open", &format!("{e:#}"));
+    }
+}
+
+fn launch() -> Result<()> {
     let mut window = system::itself()?.arg("window").spawn()?;
+    desktop::let_in_front(window.id());
     std::thread::spawn(move || window.wait());
     Ok(())
 }
