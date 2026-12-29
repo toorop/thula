@@ -3,8 +3,8 @@ use std::os::unix::fs::DirBuilderExt;
 use std::path::PathBuf;
 use thula_core::folders;
 
-/// The name this program was started with. `thula-dev` and `thula` are two separate
-/// programs in memory, so a new version can be tried next to the one in use.
+/// The name this program was started with. A copy under another name is a separate
+/// program in memory: tests run next to the one in use.
 pub fn name() -> String {
     std::env::args_os()
         .next()

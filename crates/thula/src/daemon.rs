@@ -78,6 +78,10 @@ pub fn run() -> Result<()> {
     let socket = dir.join("socket");
     let listener = Listener::open(&socket)?;
     logs::info(concat!("Thula ", env!("CARGO_PKG_VERSION"), " starts"));
+    // After a crash, the bar still shows the wave.
+    if let Err(e) = desktop::show(Phase::Idle, None) {
+        logs::error(format!("{e:#}"));
+    }
 
     let (jobs, queue) = channel();
     let status = Arc::new(Mutex::new(Status::default()));

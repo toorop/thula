@@ -14,6 +14,10 @@ description: Nothing is written, the wrong words, a slow text, a refused key. Wh
 - **A cross**: nothing is being recorded. Check that a microphone is connected.
 - **A cross, but the text comes**: with Omarchy, the bar still has an older version of the wave. Run `omarchy restart shell`.
 
+## The wave stays on the screen
+
+Thula stopped in the middle of a dictation. The next one puts things right, and so does starting Thula again.
+
 ## The text is not where I want it
 
 - **No field was active**: it is in the clipboard. Paste it.

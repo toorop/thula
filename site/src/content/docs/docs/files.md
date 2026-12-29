@@ -16,6 +16,7 @@ Only the Linux version is in use today. The folders of Windows and macOS are tho
 | Recordings that failed | `~/.local/state/thula/failed/` |
 | Last good version of the vocabulary | `~/.local/state/thula/vocabulary.good.toml` |
 | Start with the computer | `~/.config/autostart/thula.desktop` |
+| Previous version of the program, kept by `install.sh` | `~/.local/state/thula/previous` |
 
 The variables `XDG_CONFIG_HOME`, `XDG_DATA_HOME` and `XDG_STATE_HOME` are respected.
 

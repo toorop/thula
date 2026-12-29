@@ -16,7 +16,7 @@ Item {
 
   readonly property string stateHome: Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")
 
-  // PHASE SCREEN X Y WIDTH HEIGHT, written by bin/thula.
+  // PHASE SCREEN X Y WIDTH HEIGHT, written by Thula (crates/thula/src/desktop.rs).
   readonly property var fields: String(stateFile.text || "").trim().split(" ")
   readonly property string phase: fields[0]
   readonly property bool recording: phase === "recording"
@@ -28,7 +28,6 @@ Item {
   }
 
   WatchedFile { id: stateFile; path: root.stateHome + "/thula/state" }
-  Component.onCompleted: Quickshell.execDetached(["thula", "_settle"])
 
   // ---------------------------------------------------------------- microphone
 
