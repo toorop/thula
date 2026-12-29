@@ -29,6 +29,8 @@ In **Home**, the profiles appear once there are at least two. A small **cloud** 
 4. Choose the **Language**, and the **Style** if the engine has one.
 5. Click **Save this profile**. Before that, nothing is written.
 
+If an engine has no profile, open it in **Settings**, **Engines**: **Make a profile** prepares one with it.
+
 After you add an engine, Thula opens a profile that is already filled in. If it is [another service](/docs/engines/another-service/) with several models, their list is open: choose one, then save.
 
 Two profiles cannot have the same name, nor do exactly the same thing: Thula says which one is in the way.

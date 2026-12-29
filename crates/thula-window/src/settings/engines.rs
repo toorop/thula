@@ -124,12 +124,12 @@ impl Page {
         let mut rows = vec![];
         for engine in &settings.engines {
             let go = Message::Go(Place::Engine(engine.clone()));
-            let entry = look::entry(
-                false,
-                title(engine, &settings.config),
-                Some(note(engine, &settings.config)),
-                go,
-            );
+            // Added, then left before its profile was saved: it cannot be chosen anywhere.
+            let note = match settings.used_by(engine).is_empty() {
+                true => "No profile uses it: open it to make one".into(),
+                false => note(engine, &settings.config),
+            };
+            let entry = look::entry(false, title(engine, &settings.config), Some(note), go);
             let delete = matches!(engine, Choice::Local(_)) && engine.is_ours(&self.keys);
             let delete = delete.then(|| {
                 look::small_button(
@@ -232,11 +232,16 @@ impl Page {
                 }
             }
         };
-        let users = match settings.used_by(engine).as_slice() {
-            [] => "No profile uses it.".into(),
+        let users = settings.used_by(engine);
+        let make = users.is_empty().then(|| {
+            let make = Message::MakeProfile(engine.clone());
+            look::button("Make a profile", Some(make))
+        });
+        let users = match users.as_slice() {
+            [] => "No profile uses it yet. Make one to dictate with it.".into(),
             users => format!("Profiles: {}.", users.join(", ")),
         };
-        let mut buttons = row![].spacing(10);
+        let mut buttons = row![].push(make).spacing(10);
         if *engine == Choice::OpenRouter {
             page.extend(self.models(&settings.config));
         }

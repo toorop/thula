@@ -156,6 +156,8 @@ pub enum Message {
     /// The computer is known.
     Looked,
     // The profiles.
+    /// With this engine, which has none.
+    MakeProfile(Choice),
     Select(Profile),
     Edit(Profile),
     Save,
@@ -427,6 +429,7 @@ impl Page {
                 return Task::none();
             }
             Message::Looked => return Task::none(),
+            Message::MakeProfile(engine) => return self.profile_with(engine),
             Message::Edit(profile) => {
                 self.asked = None;
                 if let Place::Profile { new, .. } = &mut self.place {

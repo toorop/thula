@@ -36,6 +36,8 @@ An engine that is there already is marked **Added**.
 
 The **Engines** page shows what you have. What you *use* is chosen in the [profiles](/docs/profiles/).
 
+If you left before saving its profile, the engine is there, but you cannot choose it to dictate. The page then says *No profile uses it*: open the engine and click **Make a profile**.
+
 ## Remove an engine
 
 - A **local model**: **Delete**, in the list of engines. Its file is erased.
