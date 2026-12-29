@@ -36,11 +36,23 @@ Item {
     if (!recording || !Pipewire.linkGroups) return null
     var groups = Pipewire.linkGroups.values
     for (var i = 0; i < groups.length; i++) {
-      var source = groups[i].source
       var stream = groups[i].target
-      if (source && source.audio && stream && stream.name === "thula-recorder") return source
+      if (stream && stream.name === "thula-recorder") return measurable(groups[i].source, groups)
     }
     return null
+  }
+
+  // Quickshell cannot measure the virtual microphone of a program such as EasyEffects:
+  // the real one is found behind it, through each effect. The limit is for a loop.
+  function measurable(source, groups) {
+    for (var steps = 0; source && !source.audio && steps < 50; steps++) {
+      var next = null
+      for (var i = 0; i < groups.length && !next; i++)
+        // The echo canceller also listens to the speakers.
+        if (groups[i].target === source && groups[i].source && !groups[i].source.isSink) next = groups[i].source
+      source = next
+    }
+    return source && source.audio ? source : null
   }
 
   // In decibels, the loudest peak since the last column was drawn.

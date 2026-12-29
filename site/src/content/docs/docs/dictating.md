@@ -41,6 +41,8 @@ Thula uses the **default microphone** of your system. To change it, choose anoth
 
 It is only open while you dictate.
 
+A program that improves the sound, such as EasyEffects, can stand between your microphone and Thula. Thula records what comes out of it, and the wave still follows your voice.
+
 ## Talk normally
 
 No need to speak up, nor to separate the words. A few habits help:
