@@ -44,7 +44,7 @@ export default defineConfig({
 					label: 'Settings and files',
 					items: ['docs/app-settings', 'docs/command-line', 'docs/settings-file', 'docs/files'],
 				},
-				{ label: 'Help', items: ['docs/privacy', 'docs/troubleshooting'] },
+				{ label: 'Help', items: ['docs/privacy', 'docs/troubleshooting', 'docs/credits'] },
 			],
 		}),
 	],

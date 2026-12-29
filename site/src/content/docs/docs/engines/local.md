@@ -40,7 +40,7 @@ Each line tells what matters:
 | *6 minutes at most* | It cannot take longer recordings |
 | *not for commercial use* | Its licence forbids it: read it before using it at work |
 
-The list and its measures come from [Handy](https://github.com/cjpais/Handy), another dictation application.
+The list and its measures come from [Handy](https://github.com/cjpais/Handy), another dictation application: see the [credits](/docs/credits/).
 
 ## What your computer can run
 
