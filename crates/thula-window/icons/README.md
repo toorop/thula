@@ -10,4 +10,12 @@ rsvg-convert -w 64 -h 64 app.svg -o app.png
 rsvg-convert -w 64 -h 64 app.svg | magick - -depth 8 RGBA:app.rgba
 ```
 
-The icon in the bar has one color and is in `crates/thula/src/tray.rs`.
+- `app.ico`: both drawings in every size, for the file of the program on Windows:
+
+```bash
+for s in 16 20 24 32; do rsvg-convert -w $s -h $s small.svg -o /tmp/$s.png; done
+for s in 40 48 64 128 256; do rsvg-convert -w $s -h $s app.svg -o /tmp/$s.png; done
+magick /tmp/{16,20,24,32,40,48,64,128,256}.png app.ico
+```
+
+The icon in the bar has one color and is in `crates/thula/src/linux/tray.rs`.

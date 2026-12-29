@@ -78,6 +78,10 @@ impl Listener {
                 continue;
             }
             let command = command.trim();
+            // Somebody only looked whether the program was there.
+            if command.is_empty() {
+                continue;
+            }
             let answer = obey(command);
             let quits = command == QUIT && answer.is_ok();
             let answer = match answer {

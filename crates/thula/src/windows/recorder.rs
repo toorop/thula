@@ -147,6 +147,10 @@ where
             }
         }
     };
-    let failed = |e| logs::error(format!("microphone: {e}"));
+    let failed = |e: cpal::Error| match e.kind() {
+        // A moment of sound is missing, most often while the microphone opens.
+        cpal::ErrorKind::Xrun => logs::detail(format!("microphone: {e}")),
+        _ => logs::error(format!("microphone: {e}")),
+    };
     device.build_input_stream(config, write, failed, None)
 }
