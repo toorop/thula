@@ -1,18 +1,16 @@
-mod autostart;
-mod clipboard;
 mod daemon;
-mod desktop;
 mod paths;
-mod recorder;
-mod tray;
+#[cfg(target_os = "linux")]
+#[path = "linux/mod.rs"]
+mod system;
 mod window;
 
 use anyhow::{Context, Result, bail};
-use recorder::Recorder;
 use std::io::Write;
 use std::path::Path;
 use std::sync::atomic::AtomicBool;
 use std::time::Instant;
+use system::{clipboard, recorder::Recorder};
 use thula_core::{
     Audio, Choice, Config, Vocabulary, config::EngineKind, engine, import, logs, openrouter,
 };
@@ -42,9 +40,7 @@ const USAGE: &str = "Usage:
 fn main() {
     let code = run();
     let _ = std::io::stdout().flush();
-    // Not a normal exit: threads of the graphics driver may still be running, and its
-    // own cleanup then crashes, mostly after a long recording.
-    unsafe { libc::_exit(code) }
+    system::exit(code)
 }
 
 fn run() -> i32 {

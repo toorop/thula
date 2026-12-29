@@ -1,45 +1,23 @@
+use crate::system;
 use anyhow::{Context, Result};
-use std::os::unix::fs::DirBuilderExt;
 use std::path::PathBuf;
 use thula_core::folders;
 
-/// The name this program was started with. A copy under another name is a separate
-/// program in memory: tests run next to the one in use.
-pub fn name() -> String {
-    std::env::args_os()
-        .next()
-        .and_then(|arg| {
-            let name = PathBuf::from(arg).file_name()?.to_str()?.to_string();
-            Some(name)
-        })
-        .unwrap_or_else(|| "thula".into())
-}
-
-/// Socket, log and the recordings being worked on. In memory: empty after a reboot.
+/// Socket and the recordings being worked on.
 pub fn runtime_dir() -> Result<PathBuf> {
-    let base = std::env::var_os("XDG_RUNTIME_DIR").context("XDG_RUNTIME_DIR is not set")?;
-    private_dir(PathBuf::from(base).join(name()))
+    private_dir(system::runtime_dir()?)
 }
 
-/// The state file read by the bar plugin, and the recordings that failed.
+/// What the program writes for itself, and the recordings that failed.
 pub fn state_dir() -> Result<PathBuf> {
     private_dir(folders::state())
-}
-
-/// Where the bar finds the drawing of the icon.
-pub fn icon_dir() -> Result<PathBuf> {
-    private_dir(runtime_dir()?.join("icons"))
 }
 
 pub fn failed_dir() -> Result<PathBuf> {
     private_dir(state_dir()?.join("failed"))
 }
 
-fn private_dir(path: PathBuf) -> Result<PathBuf> {
-    std::fs::DirBuilder::new()
-        .recursive(true)
-        .mode(0o700)
-        .create(&path)
-        .with_context(|| format!("cannot create {}", path.display()))?;
+pub fn private_dir(path: PathBuf) -> Result<PathBuf> {
+    system::create_private(&path).with_context(|| format!("cannot create {}", path.display()))?;
     Ok(path)
 }

@@ -1,26 +1,25 @@
 //! Opens the window, in a program of its own: closed, it uses nothing.
 
-use crate::{autostart, clipboard, daemon, desktop, paths};
+use crate::system::{self, autostart, clipboard, desktop};
+use crate::{daemon, paths};
 use anyhow::{Context, Result};
 use std::fs::File;
-use std::os::unix::process::CommandExt;
-use std::process::Command;
 use thula_core::{Entry, logs};
 
 /// `thula window`. A window already open comes to the front instead.
 pub fn run() -> Result<()> {
     let lock = File::create(paths::runtime_dir()?.join("window.lock"))?;
     if lock.try_lock().is_err() {
-        return desktop::focus(&paths::name());
+        return desktop::focus(&system::name());
     }
     logs::detail("the window opens");
-    desktop::no_title_bar(&paths::name());
+    desktop::no_title_bar(&system::name());
     let program = thula_window::Program {
         changed,
         texts,
         copy: clipboard::copy,
     };
-    thula_window::run(paths::name(), program).context("cannot open the window")
+    thula_window::run(system::name(), program).context("cannot open the window")
 }
 
 fn changed() {
@@ -42,12 +41,7 @@ fn texts() -> Vec<Entry> {
 
 /// From the icon. The window stays open if the program in memory stops.
 pub fn launch() -> Result<()> {
-    // Not current_exe(): that path is wrong once a new version is installed.
-    let mut window = Command::new("/proc/self/exe")
-        .arg0(paths::name())
-        .arg("window")
-        .process_group(0)
-        .spawn()?;
+    let mut window = system::itself()?.arg("window").spawn()?;
     std::thread::spawn(move || window.wait());
     Ok(())
 }

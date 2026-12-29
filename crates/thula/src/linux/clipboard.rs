@@ -7,13 +7,12 @@
 //! process of its own does this, started for each paste: the clipboard survives when
 //! the program in memory ends. It leaves when something else is copied.
 
-use crate::{desktop, paths};
+use super::{desktop, itself};
 use anyhow::{Context, Result, bail};
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, PipeWriter, Read, Write};
 use std::os::fd::{AsFd, OwnedFd};
-use std::os::unix::process::CommandExt;
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::time::{Duration, Instant};
@@ -71,11 +70,8 @@ pub fn copy(text: &str) -> Result<()> {
 }
 
 fn start(args: &[&str], text: &str, errors: Stdio) -> Result<()> {
-    // Not current_exe(): that path is wrong once a new version is installed.
-    let mut child = Command::new("/proc/self/exe")
-        .arg0(paths::name())
+    let mut child = itself()?
         .args(args)
-        .process_group(0)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(errors)

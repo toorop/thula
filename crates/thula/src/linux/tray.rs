@@ -5,7 +5,8 @@
 //! that follows the StatusNotifierItem convention. On Windows and Mac, the
 //! `tray-icon` crate can do the same.
 
-use crate::{desktop, paths, window};
+use super::desktop;
+use crate::{paths, window};
 use anyhow::{Context, Result};
 use ksni::blocking::TrayMethods;
 use ksni::menu::{MenuItem, StandardItem};
@@ -30,7 +31,8 @@ pub fn open() {
 }
 
 fn show() -> Result<()> {
-    let folder = paths::icon_dir()?;
+    // Where the bar finds the drawing.
+    let folder = paths::private_dir(paths::runtime_dir()?.join("icons"))?;
     let (name, drawing) = ICON;
     std::fs::write(folder.join(name).with_extension("svg"), drawing)?;
     let folder = folder.to_str().context("the icon folder is not text")?;

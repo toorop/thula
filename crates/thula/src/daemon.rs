@@ -3,17 +3,14 @@
 //! One thread answers the commands, so a key is never kept waiting by a
 //! transcription. Another transcribes and pastes, in the order things were said.
 
-use crate::autostart;
-use crate::clipboard;
-use crate::desktop::{self, Phase};
 use crate::paths;
-use crate::recorder::Recorder;
-use crate::tray;
+use crate::system::desktop::{self, Phase};
+use crate::system::recorder::Recorder;
+use crate::system::{self, autostart, clipboard, tray};
 use anyhow::{Context, Result, bail};
 use std::fs::File;
-use std::os::unix::process::CommandExt;
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -47,11 +44,7 @@ pub fn history() -> Result<Vec<Entry>> {
 }
 
 fn launch(socket: &Path) -> Result<Link> {
-    Command::new(std::env::current_exe()?)
-        .arg0(paths::name())
-        .arg("daemon")
-        .current_dir("/")
-        .process_group(0)
+    system::daemon()?
         .stdin(Stdio::null())
         // It has its own file for what it has to say.
         .stdout(Stdio::null())
