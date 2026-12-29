@@ -1,8 +1,10 @@
 //! Hold the key, talk, let go: the text is written where the cursor is, and shown among the
-//! last ones. What each step finds is only written in the logs.
+//! last ones. What each step finds is only written in the logs, and what goes wrong is also in a
+//! notification.
 
 use crate::key::{self, Key, Move};
 use crate::microphone::Recorder;
+use crate::notice;
 use crate::paste::Paster;
 use crate::pill::{self, Now};
 use anyhow::{Error, Result, anyhow, bail};
@@ -61,10 +63,12 @@ fn say(what: String) {
     let _ = write(&what);
 }
 
-/// There is no notification here yet: the last texts are the only place to see it.
-pub fn fail(what: String) {
-    show(&what);
-    say(what);
+/// The last texts only hold what was dictated: what goes wrong is in a notification.
+pub fn fail(title: &str, e: &Error) {
+    say(format!("{title}: {e:#}"));
+    if let Err(e) = notice::show(title, &format!("{e:#}")) {
+        say(format!("No notification: {e:#}"));
+    }
 }
 
 fn write(what: &str) -> std::io::Result<()> {
@@ -80,7 +84,7 @@ pub fn start() {
     say("Thula starts: hold F8 or Right Ctrl".into());
     std::thread::spawn(|| {
         if let Err(e) = answer() {
-            fail(format!("The window cannot have the last texts: {e:#}"));
+            fail("The window cannot have the last texts", &e);
         }
     });
     let moves = key::watch();
@@ -94,7 +98,7 @@ pub fn start() {
         let mut next = None;
         while let Some(found) = next.take().or_else(|| moves.recv().ok()) {
             match found {
-                Err(e) => fail(format!("The keys cannot be watched: {e:#}")),
+                Err(e) => fail("The keys cannot be watched", &e),
                 // A key that is held comes again and again.
                 Ok(Move { down: true, .. }) if held.is_some() => {}
                 Ok(Move { key, down: true }) => match Recorder::start() {
@@ -103,7 +107,7 @@ pub fn start() {
                         let _ = pill.send(Now::Listening(window, recorder.ear()));
                         held = Some((key, window, recorder));
                     }
-                    Err(e) => fail(format!("The microphone cannot be opened: {e:#}")),
+                    Err(e) => fail("The microphone cannot be opened", &e),
                 },
                 // Through a remote desktop, Right Ctrl goes up twice.
                 Ok(Move { key, down: false }) => {
@@ -171,7 +175,11 @@ fn write_down(audio: &Audio, window: isize, paster: &Result<Paster>) {
     let start = Instant::now();
     let text = match text_of(audio) {
         Ok(text) => text,
-        Err(e) => return fail(format!("Could not transcribe: {e:#}")),
+        Err(e) => {
+            let refused = e.downcast_ref().map(engine::Refused::title);
+            let title = refused.unwrap_or("Could not transcribe".into());
+            return fail(&title, &e);
+        }
     };
     let seconds = start.elapsed().as_secs_f32();
     say(format!("Text in {seconds:.2} s; {}", weight(audio)));
@@ -184,7 +192,7 @@ fn write_down(audio: &Audio, window: isize, paster: &Result<Paster>) {
     };
     match pasted {
         Ok(how) => say(how),
-        Err(e) => fail(format!("Could not paste: {e:#}")),
+        Err(e) => fail("Could not paste the text", &e),
     }
 }
 

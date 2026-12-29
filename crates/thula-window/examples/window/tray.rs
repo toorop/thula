@@ -2,7 +2,7 @@
 //! closed, it uses nothing, and dictation goes on without it.
 
 use crate::key;
-use anyhow::{Context, Result};
+use anyhow::{Context, Error, Result};
 use std::process::Command;
 use std::ptr::null_mut;
 use std::sync::Arc;
@@ -18,6 +18,9 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 
 /// What this program is started with, to be the window.
 pub const WINDOW: &str = "window";
+
+/// Tells the user: a title, and why.
+type Failed = fn(&str, &Error);
 
 const OPEN: &str = "open";
 const QUIT: &str = "quit";
@@ -36,7 +39,7 @@ pub fn first(name: &str) -> bool {
 
 /// Shows the icon, and returns once the user quits. `failed` is told when the window does
 /// not open.
-pub fn run(failed: fn(String)) -> Result<()> {
+pub fn run(failed: Failed) -> Result<()> {
     let _icon = show(failed)?;
     // Windows brings the clicks here.
     unsafe {
@@ -49,7 +52,7 @@ pub fn run(failed: fn(String)) -> Result<()> {
     Ok(())
 }
 
-fn show(failed: fn(String)) -> Result<TrayIcon> {
+fn show(failed: Failed) -> Result<TrayIcon> {
     let menu = Menu::new();
     menu.append(&MenuItem::with_id(OPEN, "Open Thula", true, None))?;
     // There is no command to stop it here, and Windows does not replace a program that runs.
@@ -91,7 +94,7 @@ fn show(failed: fn(String)) -> Result<TrayIcon> {
 }
 
 /// A window already open comes to the front instead.
-pub fn open(failed: fn(String)) {
+pub fn open(failed: Failed) {
     if let Some(window) = opened() {
         unsafe {
             if IsIconic(window) != 0 {
@@ -102,7 +105,7 @@ pub fn open(failed: fn(String)) {
         return;
     }
     if let Err(e) = launch() {
-        failed(format!("The window did not open: {e:#}"));
+        failed("The window did not open", &e);
     }
 }
 

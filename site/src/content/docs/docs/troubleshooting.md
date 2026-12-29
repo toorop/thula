@@ -86,6 +86,15 @@ It is in use, or it is the only one. Select another profile, or add another engi
 
 Thula is not running, or the bar hides it. With Omarchy, click the arrow of the bar to see the hidden icons, and pin the one of Thula. On Windows, click the arrow **^** near the clock, and drag the icon onto the bar.
 
+## No notification on Windows
+
+When something goes wrong, Thula says it in a corner of the screen. If nothing appears:
+
+1. Click the clock: Windows keeps there the notifications that you have missed.
+2. In the settings of Windows, **System**, **Notifications**: they must be on, **Do not disturb** must be off, and **Thula** must be on in the list. It is only in the list after its first notification.
+
+The reason is also in the [logs](/docs/app-settings/#logs).
+
 ## I have updated Thula, but the window is the old one
 
 Close it and open it again: a window that stays open keeps the version it was started with.

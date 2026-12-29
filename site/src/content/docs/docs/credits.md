@@ -32,6 +32,7 @@ Each one belongs to those who trained it, such as Cohere, NVIDIA, Mistral or Ope
 | [Iced](https://github.com/iced-rs/iced) | Draws the window | MIT |
 | [Archivo](https://github.com/Omnibus-Type/Archivo), by Omnibus-Type | The letters of the window and of this site | SIL OFL 1.1 |
 | [opus-pure](https://github.com/stephenberry/opus-pure) | Compresses the sound that goes online, in the [Opus](https://opus-codec.org) format | BSD 3-Clause |
+| [tauri-winrt-notification](https://github.com/tauri-apps/winrt-notification), by Tauri | Shows the notifications, on Windows | MIT or Apache 2.0 |
 | [uds_windows](https://github.com/haraldh/rust_uds_windows) | Lets the window talk to the rest of Thula, on Windows | MIT |
 | [tray-icon](https://github.com/tauri-apps/tray-icon), by Tauri | Shows the icon near the clock, on Windows | MIT or Apache 2.0 |
 | [ggml](https://github.com/ggml-org/ggml) | The calculations under transcribe.cpp | MIT |

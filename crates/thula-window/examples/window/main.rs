@@ -10,6 +10,8 @@ mod key;
 #[cfg(windows)]
 mod microphone;
 #[cfg(windows)]
+mod notice;
+#[cfg(windows)]
 mod paste;
 #[cfg(windows)]
 mod pill;
@@ -41,7 +43,7 @@ fn main() {
         if tray::first("thula-window")
             && let Err(e) = show()
         {
-            trial::fail(format!("The window stopped: {e}"));
+            trial::fail("The window stopped", &e.into());
         }
         return;
     }
@@ -52,7 +54,7 @@ fn main() {
     trial::start();
     tray::open(trial::fail);
     if let Err(e) = tray::run(trial::fail) {
-        trial::fail(format!("No icon: {e:#}"));
+        trial::fail("No icon near the clock", &e);
     }
 }
 
