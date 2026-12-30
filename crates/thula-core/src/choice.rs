@@ -54,6 +54,13 @@ impl Choice {
         Ok(all)
     }
 
+    /// Whether there is none at all, as when Thula has just been installed. The keys are
+    /// looked for only if nothing else is there.
+    pub fn none_ready(config: &Config) -> bool {
+        let none = |keys: &Keys| Choice::ready(config, keys).is_ok_and(|all| all.is_empty());
+        none(&Keys::default()) && none(&Keys::look())
+    }
+
     /// Whether Thula may remove it: not a file or a key it did not put there itself.
     pub fn is_ours(&self, keys: &Keys) -> bool {
         match self {

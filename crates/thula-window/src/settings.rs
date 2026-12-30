@@ -202,6 +202,13 @@ impl Page {
         page
     }
 
+    /// To add an engine, straight away.
+    pub fn open_to_add(program: Program) -> (Page, Task<Message>) {
+        let mut page = Page::open(program);
+        let task = page.go(Place::Add);
+        (page, task)
+    }
+
     /// Done every second.
     pub fn tick(&mut self) -> Task<Message> {
         self.read();

@@ -176,6 +176,11 @@ impl Window {
                 };
                 return Task::batch([read, self.go()]);
             }
+            (Message::Home(home::Message::AddEngine), _) => {
+                let (page, task) = settings::Page::open_to_add(self.program);
+                self.page = Page::Settings(page);
+                return task.map(Message::Settings);
+            }
             (Message::Home(message), Page::Home(page)) => {
                 return page.update(message).map(Message::Home);
             }

@@ -11,13 +11,14 @@ Click the icon of Thula in the bar: a rune, **ᚨ**. If the icon is not there ye
 
 Thula has none at first, so it cannot write anything yet.
 
-1. Open **Settings**, then **Engines**.
-2. Click **Add an engine**.
-3. Choose one:
+1. In **Home**, click **Add an engine**. Later, the same button is in **Settings**, **Engines**.
+2. Choose one:
    - **Cohere Transcribe 2 Nano**, under **On this computer**, if you want your voice to stay here. It is a small download (528 MB).
    - **OpenRouter**, under **Online**, if your computer is not very powerful. Your browser opens, you accept, and it is done. There is no key to copy, but you need an account with some credit.
 
 Not sure? [Choose an engine](/docs/engines/) compares them.
+
+If you dictate before that, a notification says **No engine yet**. Nothing is lost: once you have an engine, click [**Try again**](/docs/dictating/#if-something-fails) in **Home**.
 
 The first engine that you add is used at once, and Thula creates a profile named **Default** with it.
 

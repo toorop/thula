@@ -29,6 +29,7 @@ To start Thula again, open the program as you did the first time. If it already 
 
 What you need every day:
 
+- **Choose an engine to start**: only as long as there is none. The button leads to the [engines](/docs/engines/) that you can add.
 - **Not transcribed**: the dictations that failed, to [try again or delete](/docs/dictating/#if-something-fails). This part only appears when there is one.
 - **Last texts**: a click copies one of them and closes the window. See [Last texts](/docs/last-texts/).
 - **Profiles**: a click selects one. A small **cloud** marks the profiles that send your voice online; leave the mouse on one to see where. This part only appears once there is a choice to make.

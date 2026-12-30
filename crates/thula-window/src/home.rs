@@ -17,6 +17,8 @@ pub struct Page {
     /// All the texts are shown, whole.
     every_text: bool,
     config: Result<Config, String>,
+    /// There is nothing to dictate with yet.
+    no_engine: bool,
     /// Why the last click changed nothing.
     refused: Option<String>,
     program: Program,
@@ -24,6 +26,8 @@ pub struct Page {
 
 #[derive(Debug, Clone)]
 pub enum Message {
+    /// Opens another page: the window sees to it.
+    AddEngine,
     /// Copies the text and closes the window: there is nothing left to do but paste.
     Copy(String),
     /// Show all the texts, or only the last ones.
@@ -38,12 +42,14 @@ pub enum Message {
 
 impl Page {
     pub fn open(program: Program) -> Page {
+        let config = Config::load().map_err(look::reason);
         Page {
             kept: (program.kept)(),
             deleting: None,
             texts: (program.texts)(),
             every_text: false,
-            config: Config::load().map_err(look::reason),
+            no_engine: config.as_ref().is_ok_and(Choice::none_ready),
+            config,
             refused: None,
             program,
         }
@@ -53,10 +59,13 @@ impl Page {
         self.kept = (self.program.kept)();
         self.texts = (self.program.texts)();
         self.config = Config::load().map_err(look::reason);
+        // It may arrive from elsewhere. The other way round, one would be on another page.
+        self.no_engine = self.no_engine && self.config.as_ref().is_ok_and(Choice::none_ready);
     }
 
     pub fn update(&mut self, message: Message) -> Task<Message> {
         let done = match message {
+            Message::AddEngine => return Task::none(),
             Message::EveryText => {
                 self.every_text = !self.every_text;
                 return Task::none();
@@ -98,7 +107,14 @@ impl Page {
         if let Some(why) = &self.refused {
             page = page.push(look::warning("Nothing changed", why));
         }
-        page = page.push(self.not_transcribed()).push(self.last_texts());
+        if self.no_engine {
+            page = page.push(needs_engine());
+        }
+        page = page.push(self.not_transcribed());
+        // Before the first engine, there is only one thing to do.
+        if !(self.no_engine && self.texts.is_empty()) {
+            page = page.push(self.last_texts());
+        }
         page = match &self.config {
             Ok(config) => page.push(profiles(config)),
             Err(why) => page.push(look::warning("The settings cannot be read", why)),
@@ -172,6 +188,16 @@ impl Page {
         });
         look::passages("Last texts: click to copy", more, rows)
     }
+}
+
+fn needs_engine<'a>() -> Element<'a, Message> {
+    let content = column![
+        look::say(
+            "It turns your voice into text. It can run on this computer, where your voice stays, or online."
+        ),
+        look::button("Add an engine", Some(Message::AddEngine)),
+    ];
+    look::panel("Choose an engine to start", [content.spacing(12).into()])
 }
 
 /// None as long as there is nothing to choose: who has one engine need not know the word.

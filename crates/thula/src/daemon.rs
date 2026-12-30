@@ -8,7 +8,7 @@ use crate::system::desktop;
 use crate::system::recorder::Recorder;
 use crate::system::{self, autostart, clipboard};
 use crate::window::At;
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, anyhow, bail};
 use std::collections::HashMap;
 use std::fs::File;
 use std::path::Path;
@@ -17,7 +17,7 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use thula_core::{
-    Audio, Config, History, Vocabulary,
+    Audio, Choice, Config, History, Vocabulary,
     audio::RATE,
     engine,
     engine::Engine,
@@ -419,8 +419,14 @@ impl Worker {
                 }
             }
             Err(e) => {
-                let refused = e.downcast_ref().map(engine::Refused::title);
-                (refused.unwrap_or("Could not transcribe".into()), e)
+                if Config::load().is_ok_and(|config| Choice::none_ready(&config)) {
+                    // Otherwise it would be about the key of a service that nobody chose.
+                    let why = anyhow!("Thula needs one to turn your voice into text.");
+                    ("No engine yet".into(), why)
+                } else {
+                    let refused = e.downcast_ref().map(engine::Refused::title);
+                    (refused.unwrap_or("Could not transcribe".into()), e)
+                }
             }
         };
         let then = if lost {

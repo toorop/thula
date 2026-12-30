@@ -67,6 +67,10 @@ The notification says why, and the recording is kept.
 
 Then click the notification, or open Thula, and click [**Try again**](/docs/dictating/#if-something-fails).
 
+## "No engine yet"
+
+Thula has nothing to turn your voice into text with. Click the notification, then **Add an engine**: see [Your first dictation](/docs/first-dictation/). What you said is kept: click [**Try again**](/docs/dictating/#if-something-fails) afterwards.
+
 ## "No credit left"
 
 The online service says that your credit is used up. Add some on its site, or select another [profile](/docs/profiles/): with a local model, you can go on at once.
