@@ -1,5 +1,6 @@
 ---
 title: What your computer can run
+searchTitle: Which speech to text model can your computer run?
 description: Graphics card or processor, which local model is recommended for your computer, and why.
 ---
 

@@ -1,5 +1,6 @@
 ---
 title: Thula and the others
+searchTitle: Thula vs Handy, VoxType, OpenWhispr, Superwhisper
 description: Thula, Handy, VoxType, OpenWhispr, Spokenly and Superwhisper side by side. What each does, what is open source, what is free, and which one to take.
 ---
 
@@ -66,6 +67,7 @@ Polished, with modes that rewrite what you say. The free plan has the Whisper mo
 ## Where Thula is behind
 
 - It is not released yet, and it is young.
+- It is not signed yet: [macOS](/docs/install-mac/#the-first-time-macos-refuses-to-open-it) and [Windows](/docs/install-windows/#windows-protected-your-pc) will warn you the first time.
 - On Linux, it only works with [Omarchy](/docs/install-linux/) for now. Handy and VoxType work on many more desktops.
 - There is no application for the phone, and none is planned for now.
 - The text comes when you let go of the key, not while you talk.

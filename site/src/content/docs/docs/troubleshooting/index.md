@@ -1,10 +1,16 @@
 ---
 title: Troubleshooting
+searchTitle: Voice dictation troubleshooting
 description: "Nothing is written, the wrong words, a slow text, a refused key: find your case in one list."
 ask: solve a problem with Thula
 ---
 
 Find what you see, and go straight to the answer. If something failed, **what you said is kept**: click [**Try again**](/docs/dictating/#if-something-fails) in **Home**.
+
+## The installation
+
+- [My Mac refuses to open Thula](/docs/install-mac/#the-first-time-macos-refuses-to-open-it)
+- ["Windows protected your PC"](/docs/install-windows/#windows-protected-your-pc)
 
 ## The key and the microphone
 

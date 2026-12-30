@@ -1,5 +1,6 @@
 ---
 title: Commands
+searchTitle: Command line for voice dictation
 description: Every command of Thula, to dictate, change engine or profile, manage words and transcribe a file.
 ---
 

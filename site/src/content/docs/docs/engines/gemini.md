@@ -1,5 +1,6 @@
 ---
 title: Gemini
+searchTitle: Dictate with Gemini and your own API key
 description: Google's dictation model with your own key. It can leave out the ums and understands spoken corrections.
 ---
 

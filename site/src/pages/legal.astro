@@ -1,0 +1,43 @@
+---
+import Base from '../layouts/Base.astro';
+import { breadcrumbs } from '../lib/schema';
+
+const description = 'Who publishes the site of Thula, who hosts it, what it knows about you, and the terms for using the application.';
+---
+
+<Base title="Legal notice | Thula" {description} jsonLd={[breadcrumbs(['Legal notice', '/legal/'])]}>
+	<article class="wrap">
+		<h1>Legal notice</h1>
+
+		<h2>Who publishes this site</h2>
+		<p>Stéphane Depierrepont, a private individual and not a business, who is also responsible for what is published here. To write: <a href="mailto:contact@dppst.com">contact@dppst.com</a>.</p>
+
+		<h2>Who hosts it</h2>
+		<p>Cloudflare, Inc., 101 Townsend Street, San Francisco, CA 94107, United States. Phone: +1 888 993 5273.</p>
+
+		<h2>What this site knows about you</h2>
+		<p>It has no account, no cookie, no advertising and no statistics. The fonts come from the site itself. To send you a page, Cloudflare receives your IP address, as any host does: see <a href="https://www.cloudflare.com/privacypolicy/">its privacy policy</a>.</p>
+		<p>If you write to us, your address is used to answer you, and for nothing else. You can ask to see or delete what we have received.</p>
+		<p>What the application does with your voice is in <a href="/docs/privacy/">Privacy</a>.</p>
+
+		<h2>The application</h2>
+		<p>Thula is free software, under the <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU General Public License, version 3</a>. You can use it, read it, change it and share it. As that licence says, it comes without any warranty.</p>
+		<p>The models and the online services belong to others and have their own terms. With an online service, you deal directly with it, and pay it directly.</p>
+
+		<h2>Names</h2>
+		<p>Thula is an independent project. The other names on this site belong to their owners, and are only there to say what works with Thula, or how it compares.</p>
+
+		<h2>Law</h2>
+		<p>French law applies. If you live in another country, the protection that its law gives you as a consumer stays yours.</p>
+
+		<p class="date">Last changed on 30 December 2026.</p>
+	</article>
+</Base>
+
+<style>
+	article { max-width: 60rem; margin-left: 0; padding-block: clamp(2.5rem, 5vw, 5rem); }
+	h1 { font-size: clamp(2.5rem, 7vw, 5.5rem); margin-bottom: 1rem; }
+	h2 { font-size: 1.5rem; letter-spacing: -0.02em; line-height: 1.2; margin-top: 2.5rem; }
+	p { margin-top: 0.75rem; max-width: 42rem; }
+	.date { margin-top: 3rem; color: var(--soft); }
+</style>

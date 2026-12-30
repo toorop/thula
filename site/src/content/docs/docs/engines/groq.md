@@ -1,5 +1,6 @@
 ---
 title: Groq
+searchTitle: Dictate with Whisper on Groq and your own key
 description: "Dictate with the Whisper models on Groq: the address to write, which model to take, and what it costs."
 ask: dictate with Groq in Thula
 ---

@@ -1,28 +1,12 @@
 ---
 import Base from '../layouts/Base.astro';
+import { software, website } from '../lib/schema';
 
 const title = 'Thula: open source voice dictation for Linux, Windows and Mac';
 const description =
 	'Hold a key, talk, let go: Thula writes what you say where your cursor is. Free and open source voice dictation, with a model on your computer or online.';
 
-const site = 'https://thula.dppst.com/';
-const author = { '@type': 'Person', '@id': `${site}#author`, name: 'Stéphane Depierrepont', url: 'https://dppst.com/' };
-const jsonLd = [
-	{ '@context': 'https://schema.org', '@type': 'WebSite', '@id': `${site}#website`, name: 'Thula', url: site, description, publisher: author },
-	{
-		'@context': 'https://schema.org',
-		'@type': 'SoftwareApplication',
-		'@id': `${site}#software`,
-		name: 'Thula',
-		url: site,
-		description,
-		applicationCategory: 'UtilitiesApplication',
-		applicationSubCategory: 'Voice dictation',
-		operatingSystem: 'Linux, Windows, macOS',
-		offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-		author,
-	},
-];
+const jsonLd = [website(description), software(description)];
 
 // Short, so that each fits on one line in a narrow column.
 const models = [

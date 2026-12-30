@@ -1,5 +1,6 @@
 ---
 title: OpenAI
+searchTitle: Dictate with OpenAI and your own API key
 description: Dictate with the models of OpenAI in Thula, with your own key and nothing in between.
 ask: dictate with OpenAI in Thula
 ---

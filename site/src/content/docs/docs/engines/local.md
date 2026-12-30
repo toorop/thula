@@ -1,5 +1,6 @@
 ---
 title: Local models
+searchTitle: Local speech to text models for dictation
 description: Download a model once, and your voice never leaves your computer. Which one to take, and how to manage them.
 ---
 

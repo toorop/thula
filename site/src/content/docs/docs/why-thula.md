@@ -1,5 +1,6 @@
 ---
 title: Why Thula
+searchTitle: 'Why Thula: dictation with the model of your choice'
 description: Where Thula comes from, what it wants to be, and what it will not become.
 ---
 

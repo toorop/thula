@@ -1,5 +1,6 @@
 ---
 title: Privacy
+searchTitle: 'Private voice dictation: where your voice goes'
 description: What stays on your computer, what goes online and to whom, and what Thula writes to the disk.
 ---
 
@@ -51,3 +52,7 @@ With Omarchy, Thula does not see your keys at all: Hyprland calls it.
 ## The microphone
 
 It is open only while you dictate.
+
+## This website
+
+No cookie, no statistics. See the [legal notice](/legal/).

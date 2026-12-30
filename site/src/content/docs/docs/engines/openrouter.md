@@ -1,5 +1,6 @@
 ---
 title: OpenRouter
+searchTitle: Dictate with OpenRouter models
 description: Many online models with a single account, connected in one click, without any key to copy.
 ---
 

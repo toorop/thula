@@ -1,5 +1,6 @@
 ---
 title: Keys with Omarchy
+searchTitle: Dictation key on Omarchy and Hyprland
 description: The dictation keys on Linux with Omarchy, and how to bind another key or a mouse button in Hyprland.
 ---
 

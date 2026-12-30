@@ -1,5 +1,6 @@
 ---
 title: Language and style
+searchTitle: Dictation language and text style
 description: Let the engine find your language or name it, and choose between a tidy text and word for word.
 ---
 

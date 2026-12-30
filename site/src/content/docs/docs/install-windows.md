@@ -1,5 +1,6 @@
 ---
 title: Install on Windows
+searchTitle: Install open source dictation on Windows
 description: Install Thula on Windows, get a new version, and remove it.
 ask: install Thula on Windows
 ---
@@ -15,13 +16,17 @@ There is nothing to download for now. This page describes the installer in devel
 3. Tick **Put a shortcut on the desktop** if you want one. Thula is in the Start menu in any case.
 4. Click **Finish**: the window of Thula opens.
 
+Windows may [stop you at the first step](#windows-protected-your-pc).
+
 Then [add an engine](/docs/first-dictation/#2-add-an-engine), and hold **Ctrl + Windows** to dictate. You can [choose another key](/docs/dictation-keys/).
 
 No administrator is needed: Thula is installed for you only, in `%LOCALAPPDATA%\Programs\Thula`. It needs a 64-bit Windows. Its icon is near the clock, sometimes behind the small arrow, and [it starts with your session](/docs/app-settings/).
 
 ### "Windows protected your PC"
 
-Windows shows this for a program that it does not know yet. If your copy comes from us, click **More info**, then **Run anyway**.
+Thula is not signed for now: a certificate costs money each year. Windows then warns you about a program that it does not know. It does not mean that something bad was found.
+
+If your copy comes from this site or from [our GitHub](https://github.com/toorop/thula), click **More info**, then **Run anyway**.
 
 Near the end, the antivirus of Windows may also say that it has to scan Thula. It takes a few seconds: there is nothing to do.
 

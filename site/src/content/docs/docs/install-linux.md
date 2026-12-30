@@ -1,5 +1,6 @@
 ---
 title: Install on Linux
+searchTitle: Install voice dictation on Linux with Omarchy
 description: Install Thula on Linux with Omarchy, get a new version, and remove it. What is missing for the other desktops.
 ask: install Thula on Linux with Omarchy
 ---

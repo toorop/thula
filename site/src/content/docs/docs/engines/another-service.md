@@ -1,5 +1,6 @@
 ---
 title: Another service
+searchTitle: Dictate with any OpenAI compatible service
 description: Add any service that works like OpenAI or Gemini, online or at home, with its address and its key.
 ---
 

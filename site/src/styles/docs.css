@@ -72,3 +72,4 @@ h1#_top, .sl-markdown-content :is(h2, h3) { font-stretch: 112%; font-weight: 700
 .starlight-aside { padding: 0.6rem 0.8rem; }
 .sidebar-content a { padding-block: 0.15em; }
 .sidebar-content .top-level > li + li { margin-top: 0.3rem; }
+.starlight-aside__content a { color: var(--t-ink); }

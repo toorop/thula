@@ -1,5 +1,6 @@
 ---
 title: Vocabulary
+searchTitle: Custom vocabulary for voice dictation
 description: Teach Thula your names and technical words, and correct what is misheard.
 ---
 

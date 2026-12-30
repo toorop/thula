@@ -4,7 +4,7 @@ import '@fontsource-variable/archivo/wdth.css';
 import '../styles/site.css';
 import font from '@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2?url';
 import Links from '../components/Links.astro';
-import { PUBLIC } from '../lib/launch.mjs';
+import { HEAD } from '../lib/launch.mjs';
 
 interface Props {
 	title: string;
@@ -23,17 +23,16 @@ const url = new URL(Astro.url.pathname, Astro.site).href;
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<title>{title}</title>
 		<meta name="description" content={description} />
-		{!PUBLIC && <meta name="robots" content="noindex" />}
 		<link rel="canonical" href={url} />
 		<link rel="preload" href={font} as="font" type="font/woff2" crossorigin />
 		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 		<link rel="sitemap" href="/sitemap-index.xml" />
-		<meta name="theme-color" content="#a9e6bd" />
 		<meta property="og:type" content="website" />
 		<meta property="og:site_name" content="Thula" />
 		<meta property="og:title" content={title} />
 		<meta property="og:description" content={description} />
 		<meta property="og:url" content={url} />
+		{HEAD.map(({ tag: Tag, attrs }) => <Tag {...attrs} />)}
 		{jsonLd.map((data) => <script is:inline type="application/ld+json" set:html={JSON.stringify(data)} />)}
 	</head>
 	<body>
@@ -52,6 +51,7 @@ const url = new URL(Astro.url.pathname, Astro.site).href;
 				<a href="/docs/">Documentation</a>
 				<a href="/docs/privacy/">Privacy</a>
 				<a href="/docs/changelog/">Changelog</a>
+				<a href="/legal/">Legal notice</a>
 				<Links kofi={false}>GitHub</Links>
 			</nav>
 		</footer>

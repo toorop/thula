@@ -1,9 +1,32 @@
 ---
-// The head of Starlight, plus the address of the page as Markdown.
+// The head of Starlight, plus: a longer title for the search engines (`searchTitle`, at the top of a page),
+// the address of the page as Markdown, and what the page is about (schema.org).
 import Default from '@astrojs/starlight/components/Head.astro';
 import { markdownUrl } from '../../lib/markdown';
-const { id } = Astro.locals.starlightRoute;
+import { modified } from '../../lib/modified.mjs';
+import { article, breadcrumbs } from '../../lib/schema';
+
+const route = Astro.locals.starlightRoute;
+const { title, description, searchTitle } = route.entry.data;
+const missing = route.id === '404';
+const path = Astro.url.pathname;
+
+if (searchTitle)
+	for (const item of route.head) {
+		if (item.tag === 'title') item.content = `${searchTitle} | Thula`;
+		if (item.attrs?.property === 'og:title') item.attrs.content = searchTitle;
+	}
+// The page of a wrong address has no address of its own.
+if (missing) route.head = route.head.filter(({ attrs }) => attrs?.rel !== 'canonical' && attrs?.property !== 'og:url' && attrs?.name !== 'robots');
+
+const data = missing
+	? []
+	: [
+			article(searchTitle ?? title, description, path, modified(path)),
+			path === '/docs/' ? breadcrumbs(['Documentation', '/docs/']) : breadcrumbs(['Documentation', '/docs/'], [title, path]),
+		];
 ---
 
 <Default />
-{id !== '404' && <link rel="alternate" type="text/markdown" href={markdownUrl(id)} />}
+{missing ? <meta name="robots" content="noindex" /> : <link rel="alternate" type="text/markdown" href={markdownUrl(route.id)} />}
+{data.map((item) => <script is:inline type="application/ld+json" set:html={JSON.stringify(item)} />)}

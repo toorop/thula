@@ -1,5 +1,6 @@
 ---
 title: What Thula is
+searchTitle: 'Thula documentation: open source voice dictation'
 description: Thula writes what you say where you type, with the engine of your choice, on your computer or online.
 ---
 

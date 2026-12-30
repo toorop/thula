@@ -1,5 +1,6 @@
 ---
 title: A server of your own
+searchTitle: Dictate with your own speech to text server
 description: Point Thula at a transcription server on your computer or on your network, and keep your voice at home.
 ask: connect Thula to my own transcription server
 ---
