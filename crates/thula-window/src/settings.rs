@@ -9,6 +9,7 @@ mod service;
 
 pub use dictation::touched;
 
+use crate::zoom::Zoom;
 use crate::{Program, look, mistake};
 use iced::futures::channel::oneshot;
 use iced::widget::{column, container, operation, row};
@@ -151,6 +152,8 @@ pub enum Message {
     Autostart(bool),
     History(bool),
     Logs(Logs),
+    /// The window sees to it.
+    Zoom(Zoom),
     OpenLogs,
     ClearLogs,
     // The engines.
@@ -328,6 +331,7 @@ impl Page {
         }
         let saved = match message {
             Message::Go(place) => return self.go(place),
+            Message::Zoom(_) => return Task::none(),
             Message::Typed(typed) => {
                 self.typed = match self.place {
                     Place::GeminiKey => typed::key(&typed),
@@ -696,7 +700,22 @@ impl Settings {
             Some("In memory only: they are gone when Thula stops".into()),
             Message::History(!config.history),
         );
-        look::panel("App", [start, history])
+        let buttons = row![
+            look::small_button("−", Message::Zoom(Zoom::Out), false),
+            look::small_button("+", Message::Zoom(Zoom::In), false),
+        ];
+        let keys = if cfg!(target_os = "macos") {
+            "Cmd"
+        } else {
+            "Ctrl"
+        };
+        let zoom = look::item(
+            false,
+            format!("Size of this window: {} %", config.zoom),
+            Some(format!("{keys} with +, − or 0 does it too")),
+            buttons.spacing(8),
+        );
+        look::panel("App", [start, history, zoom])
     }
 
     fn logs(&self) -> Element<'_, Message> {

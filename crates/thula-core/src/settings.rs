@@ -27,6 +27,7 @@ pub(crate) struct Change {
     pub autostart: Option<bool>,
     pub history: Option<bool>,
     pub logs: Option<&'static str>,
+    pub zoom: Option<u16>,
 }
 
 impl Change {
@@ -81,6 +82,9 @@ impl Change {
         }
         if let Some(logs) = self.logs {
             set(settings.as_table_mut(), "logs", logs);
+        }
+        if let Some(zoom) = self.zoom {
+            set(settings.as_table_mut(), "zoom", i64::from(zoom));
         }
         if let Some(model) = &self.model {
             set(table(settings, "local")?, "model", short(model)?);

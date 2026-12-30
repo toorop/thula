@@ -1,6 +1,6 @@
 ---
 title: App settings
-description: Start with the computer, remember the last texts, and logs that you can read, send or turn off.
+description: Start with the computer, remember the last texts, the size of the window, and logs that you can read, send or turn off.
 ---
 
 **Settings**, **App**.
@@ -23,6 +23,10 @@ On a Mac, Thula only starts with the session once it is in the **Applications** 
 ## Remember the last texts
 
 On from the start, in memory only. See [Last texts](/docs/last-texts/).
+
+## Size of this window
+
+From 60 % to 150 %, by steps of 10. Click **−** or **+**: the window changes at once, with all that it holds. [The keyboard](/docs/window/#make-it-larger-or-smaller) does it too, on any page.
 
 ## Logs
 

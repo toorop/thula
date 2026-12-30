@@ -8,13 +8,15 @@ mod look;
 mod mistake;
 mod settings;
 mod vocabulary;
+mod zoom;
 
 use iced::event::{self, Event, Status};
 use iced::keyboard::{self, Key, key::Named};
 use iced::widget::{column, operation, row};
-use iced::{Element, Fill, Size, Subscription, Task, window};
+use iced::{Element, Fill, Subscription, Task, window};
 use std::time::Duration;
 use thula_core::{Entry, Error, Microphones, Recording};
+use zoom::Zoom;
 
 /// A page that something else can ask for: a notification, a command.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -84,7 +86,7 @@ pub struct Program {
 /// desktop.
 pub fn run(id: String, program: Program) -> iced::Result {
     let settings = window::Settings {
-        size: Size::new(480.0, 720.0),
+        size: zoom::SIZE,
         // Tiling desktops leave a window of fixed size at its own size.
         resizable: false,
         decorations: false,
@@ -106,6 +108,7 @@ pub fn run(id: String, program: Program) -> iced::Result {
     let window = iced::application(move || boot(program), Window::update, Window::view)
         .title("Thula")
         .theme(|_: &Window| look::theme())
+        .scale_factor(|window: &Window| zoom::times(window.zoom))
         .default_font(look::FONT)
         .subscription(Window::subscription)
         .window(settings);
@@ -124,14 +127,23 @@ fn icon() -> Option<window::Icon> {
 fn boot(program: Program) -> (Window, Task<Message>) {
     let mut window = Window {
         page: Page::Home(home::Page::open(program)),
+        zoom: zoom::saved(),
         program,
     };
-    let task = window.go();
+    // Its size already follows the zoom, but not the screen.
+    let fit = if window.zoom > 100 {
+        zoom::fit(window.zoom)
+    } else {
+        Task::none()
+    };
+    let task = Task::batch([window.go(), fit]);
     (window, task)
 }
 
 struct Window {
     page: Page,
+    /// In percent.
+    zoom: u16,
     program: Program,
 }
 
@@ -151,6 +163,7 @@ enum Message {
         back: bool,
     },
     Escape,
+    Zoom(Zoom),
     Drag,
     Close,
     OpenHome,
@@ -206,6 +219,14 @@ impl Window {
                 let (page, task) = settings::Page::open_to_add(self.program);
                 self.page = Page::Settings(page);
                 return task.map(Message::Settings);
+            }
+            (Message::Zoom(zoom) | Message::Settings(settings::Message::Zoom(zoom)), page) => {
+                self.zoom = zoom.from(self.zoom);
+                zoom::save(self.zoom);
+                if let Page::Settings(page) = page {
+                    page.read();
+                }
+                return zoom::fit(self.zoom);
             }
             (Message::Home(message), Page::Home(page)) => {
                 return page.update(message).map(Message::Home);
@@ -266,9 +287,19 @@ impl Window {
 }
 
 fn key(event: Event, status: Status, _: window::Id) -> Option<Message> {
-    let Event::Keyboard(keyboard::Event::KeyPressed { key, modifiers, .. }) = event else {
+    let Event::Keyboard(keyboard::Event::KeyPressed {
+        key,
+        modified_key,
+        physical_key,
+        modifiers,
+        ..
+    }) = event
+    else {
         return None;
     };
+    if let Some(zoom) = Zoom::asked(&key, &modified_key, physical_key, modifiers) {
+        return Some(Message::Zoom(zoom));
+    }
     match key {
         // A text field keeps this one for itself.
         Key::Named(Named::Escape) => Some(Message::Escape),

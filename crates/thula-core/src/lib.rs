@@ -32,7 +32,7 @@ pub mod wave;
 pub use anyhow::Error;
 pub use audio::Audio;
 pub use choice::{Choice, Keys};
-pub use config::Config;
+pub use config::{Config, ZOOM};
 pub use history::{Entry, History};
 pub use hold::Hold;
 pub use kept::Recording;

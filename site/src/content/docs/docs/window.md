@@ -13,6 +13,20 @@ There is only one window: opening it again brings it back to the front. You can 
 
 It has no title bar. **Drag the top** to move it, and click the **cross** to close it.
 
+## Make it larger or smaller
+
+As in a browser, on any page:
+
+| Press | What happens |
+|---|---|
+| **Ctrl** and **+** | Larger |
+| **Ctrl** and **−** | Smaller |
+| **Ctrl** and **0** | Back to 100 % |
+
+On a Mac, it is **Cmd** instead of Ctrl. With the mouse, it is in **Settings**, **App**, **Size of this window**.
+
+It goes from 60 % to 150 %, and Thula remembers it. The window never grows larger than your screen: what does not fit any more is scrolled. The [wave](/docs/dictating/#the-wave) keeps its size.
+
 ## The icon, on Windows and macOS
 
 It stays there as long as Thula runs, with or without its window. Windows often hides a new icon behind the small arrow **^**: drag it onto the bar to always see it.
@@ -44,7 +58,7 @@ What you set once. Each line says how things are set now, and a click opens its 
 | **Engines** | What you have: [add, see or remove engines](/docs/engines/) |
 | **Profiles** | What you use: [an engine, a language and a style](/docs/profiles/) under one name |
 | **Dictation** | [The keys that you hold to dictate](/docs/dictation-keys/), and [the microphone](/docs/dictating/#the-microphone) |
-| **App** | [Start with the computer, last texts, logs](/docs/app-settings/) |
+| **App** | [Start with the computer, last texts, size of the window, logs](/docs/app-settings/) |
 
 ## Vocabulary
 

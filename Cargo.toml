@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
 members = ["crates/*"]
+exclude = ["vendor"]
 
 [workspace.package]
 version = "0.1.0"
@@ -12,3 +13,7 @@ anyhow = "1.0.105"
 [profile.release]
 # A crash must end the whole program: the next key press starts a new one.
 panic = "abort"
+
+[patch.crates-io]
+# See vendor/README.md.
+iced_winit = { path = "vendor/iced_winit" }

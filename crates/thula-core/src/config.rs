@@ -10,6 +10,7 @@ use crate::settings::Change;
 use anyhow::{Context, Result, bail};
 use serde::Deserialize;
 use std::num::NonZeroU32;
+use std::ops::RangeInclusive;
 use std::path::PathBuf;
 
 /// As a language: the engine guesses.
@@ -19,6 +20,9 @@ const FILE: File<Config> = File {
     name: "config",
     parse: Config::parse,
 };
+
+/// How large the window can be, in percent.
+pub const ZOOM: RangeInclusive<u16> = 60..=150;
 
 /// `config.toml`. Every line is optional.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -44,6 +48,8 @@ pub struct Config {
     /// Starts with the session, to be ready at the first key press.
     pub autostart: bool,
     pub logs: Logs,
+    /// The size of the window and of all that it holds, in percent.
+    pub zoom: u16,
     pub gemini: Gemini,
     pub openrouter: OpenRouter,
     pub local: Local,
@@ -138,6 +144,7 @@ impl Default for Config {
             history: true,
             autostart: true,
             logs: Logs::default(),
+            zoom: 100,
             gemini: Gemini::default(),
             openrouter: OpenRouter::default(),
             local: Local::default(),
@@ -209,6 +216,14 @@ impl Config {
         .save()
     }
 
+    pub fn save_zoom(zoom: u16) -> Result<()> {
+        Change {
+            zoom: Some(zoom),
+            ..Default::default()
+        }
+        .save()
+    }
+
     /// Whether the same engine, already open, can go on with these settings.
     pub fn same_engine(&self, other: &Config) -> bool {
         let part = |config: &Config| Config {
@@ -218,6 +233,7 @@ impl Config {
             history: true,
             autostart: true,
             logs: Logs::default(),
+            zoom: 100,
             profiles: vec![],
             // Another one that is added changes nothing for this one.
             services: config.service().into_iter().cloned().collect(),
@@ -297,6 +313,7 @@ impl Config {
         self.local.model = expand_home(&self.local.model);
         self.profiles.iter_mut().for_each(Profile::expand_home);
         self.language.take_if(|language| language == AUTO);
+        self.zoom = self.zoom.clamp(*ZOOM.start(), *ZOOM.end());
     }
 }
 
@@ -317,12 +334,20 @@ mod tests {
         let old = read("history = false\n[openrouter]\nfavorites = [\"a/b\"]");
         assert!(old.same_engine(&read("dictation_keys = [\"F8\"]")));
         assert!(old.same_engine(&read("language = \"auto\"\n[[profiles]]\nname = \"a\"")));
+        assert!(old.same_engine(&read("zoom = 150")));
         assert!(!old.same_engine(&read("language = \"fr\"")));
         assert!(!old.same_engine(&read("[openrouter]\nmodel = \"a/b\"")));
         let service = "[[services]]\nname = \"a\"\nurl = \"http://a\"\nmodel = \"b\"\n";
         assert!(old.same_engine(&read(service)));
         let used = format!("engine = \"service\"\nservice = \"a\"\n{service}");
         assert!(!read(&used).same_engine(&read(&used.replace("http", "https"))));
+    }
+
+    #[test]
+    fn a_window_that_can_always_be_read() {
+        let read = |text: &str| Config::parse(text).unwrap().zoom;
+        assert_eq!([read(""), read("zoom = 120")], [100, 120]);
+        assert_eq!([read("zoom = 5"), read("zoom = 1000")], [60, 150]);
     }
 
     #[test]
