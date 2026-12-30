@@ -11,11 +11,12 @@ There is nothing to download for now. This page describes the installer in devel
 
 1. Open **Thula-Setup.exe**.
 2. Leave the folder as it is, and click **Install**.
-3. Click **Finish**: the window of Thula opens.
+3. Tick **Put a shortcut on the desktop** if you want one. Thula is in the Start menu in any case.
+4. Click **Finish**: the window of Thula opens.
 
 Then [add an engine](/docs/first-dictation/#2-add-an-engine).
 
-No administrator is needed: Thula is installed for you only, in `%LOCALAPPDATA%\Programs\Thula`. It needs a 64-bit Windows. It is then in the Start menu, its icon is near the clock, sometimes behind the small arrow, and [it starts with your session](/docs/app-settings/).
+No administrator is needed: Thula is installed for you only, in `%LOCALAPPDATA%\Programs\Thula`. It needs a 64-bit Windows. Its icon is near the clock, sometimes behind the small arrow, and [it starts with your session](/docs/app-settings/).
 
 ### "Windows protected your PC"
 

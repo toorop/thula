@@ -33,6 +33,11 @@ VIAddVersionKey "LegalCopyright" "Thula"
 !define MUI_ICON "..\..\crates\thula-window\icons\app.ico"
 !define MUI_UNICON "..\..\crates\thula-window\icons\app.ico"
 !define MUI_FINISHPAGE_RUN "$INSTDIR\Thula.exe"
+; Its box for a "read me" is the simplest way to have a second one.
+!define MUI_FINISHPAGE_SHOWREADME ""
+!define MUI_FINISHPAGE_SHOWREADME_TEXT "$(DESKTOP)"
+!define MUI_FINISHPAGE_SHOWREADME_FUNCTION Desktop
+!define MUI_FINISHPAGE_SHOWREADME_NOTCHECKED
 
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
@@ -44,6 +49,8 @@ VIAddVersionKey "LegalCopyright" "Thula"
 !insertmacro MUI_LANGUAGE "English"
 !insertmacro MUI_LANGUAGE "French"
 
+LangString DESKTOP ${LANG_ENGLISH} "Put a shortcut on the desktop"
+LangString DESKTOP ${LANG_FRENCH} "Mettre un raccourci sur le bureau"
 LangString OPEN ${LANG_ENGLISH} "Thula is still running. Wait for the end of the dictation, or quit Thula, then try again."
 LangString OPEN ${LANG_FRENCH} "Thula tourne encore. Attends la fin de la dictée, ou quitte Thula, puis réessaie."
 LangString DATA ${LANG_ENGLISH} "Also delete your settings, your vocabulary, the recordings that failed and the downloaded models?"
@@ -105,6 +112,10 @@ Section
   WriteRegStr HKCU "${RUN}" "Thula" '"$INSTDIR\Thula.exe" daemon'
 SectionEnd
 
+Function Desktop
+  CreateShortCut "$DESKTOP\Thula.lnk" "$INSTDIR\Thula.exe"
+FunctionEnd
+
 Section "Uninstall"
   Call un.Stop
   Delete "$INSTDIR\Thula.exe"
@@ -117,6 +128,7 @@ Section "Uninstall"
   ; Only if nothing else is in it.
   RMDir "$INSTDIR"
   Delete "$SMPROGRAMS\Thula.lnk"
+  Delete "$DESKTOP\Thula.lnk"
   DeleteRegValue HKCU "${RUN}" "Thula"
   DeleteRegValue HKCU "${APPROVED}" "Thula"
   DeleteRegKey HKCU "Software\Classes\AppUserModelId\Thula"
