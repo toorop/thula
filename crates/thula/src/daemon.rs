@@ -271,18 +271,23 @@ impl Keys {
             logs::error(format!("{e:#}"));
         }
         // A mistake in the settings is reported by the worker, with the sound kept.
-        let minutes = Config::load().unwrap_or_default().max_minutes;
-        self.recorder = Some(Recorder::start(minutes, move || {
-            logs::info(format!("microphone off after {minutes} min"));
-            desktop::notify(
-                "Maximum length reached",
-                &format!(
-                    "Microphone off after {minutes} min. The text comes when you end the dictation."
-                ),
-                // A window in front would receive the text.
-                None,
-            );
-        })?);
+        let config = Config::load().unwrap_or_default();
+        let minutes = config.max_minutes;
+        self.recorder = Some(Recorder::start(
+            config.microphone.as_ref(),
+            minutes,
+            move || {
+                logs::info(format!("microphone off after {minutes} min"));
+                desktop::notify(
+                    "Maximum length reached",
+                    &format!(
+                        "Microphone off after {minutes} min. The text comes when you end the dictation."
+                    ),
+                    // A window in front would receive the text.
+                    None,
+                );
+            },
+        )?);
         let _ = self.jobs.send(Job::Prepare);
         // It already records: looking up the window delays the wave, not the sound.
         let (window, place) = desktop::focused_window().unzip();

@@ -63,6 +63,17 @@ model = "~/.local/share/thula/models/cohere-transcribe-2.0-Q8_0.gguf"
 | `model` | The GGUF file to use | Cohere Transcribe 2, in the models folder |
 | `url` | Where models are downloaded from: Hugging Face, or a copy of it | `"https://huggingface.co"` |
 
+## `[microphone]`
+
+Only there if you have chosen one in the window. Without it, Thula uses the default microphone of your system.
+
+| Name | What it is |
+|---|---|
+| `id` | What the system calls it. With Linux, the `node.name` of PipeWire |
+| `name` | What the window shows. Nothing depends on it |
+
+Both are required. Choose it in the window: this writes them for you.
+
 ## `[openrouter]`
 
 | Name | What it is | Without it |

@@ -4,12 +4,23 @@
 //!   XDG_CONFIG_HOME=/tmp/thula-keys cargo run --release --example keys
 
 use std::path::PathBuf;
+use thula_core::{Microphone, Microphones};
 use thula_window::{KeysOf, Program};
 
 fn main() -> iced::Result {
     let program = Program {
         wanted: || None,
         keys: KeysOf::Thula(|quiet| println!("keys {}", if quiet { "off" } else { "on" })),
+        microphones: || {
+            let one = |id: &str, name: &str| Microphone {
+                id: id.into(),
+                name: name.into(),
+            };
+            Microphones {
+                default: Some("Webcam".into()),
+                all: vec![one("a", "Headset"), one("b", "Webcam")],
+            }
+        },
         changed: || println!("changed"),
         texts: Vec::new,
         copy: |_| Ok(()),

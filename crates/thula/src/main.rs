@@ -264,7 +264,9 @@ fn compare(audio: Option<&str>) -> Result<()> {
 }
 
 fn record(config: &Config) -> Result<Audio> {
-    let recorder = Recorder::start(config.max_minutes, || eprintln!("Maximum length reached."))?;
+    let recorder = Recorder::start(config.microphone.as_ref(), config.max_minutes, || {
+        eprintln!("Maximum length reached.")
+    })?;
     eprintln!("Recording. Speak, then press Enter.");
     std::io::stdin().read_line(&mut String::new())?;
     recorder.stop()

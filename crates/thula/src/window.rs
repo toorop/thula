@@ -1,6 +1,6 @@
 //! Opens the window, in a program of its own: closed, it uses nothing.
 
-use crate::system::{self, autostart, clipboard, desktop};
+use crate::system::{self, autostart, clipboard, desktop, recorder};
 use crate::{daemon, paths};
 use anyhow::{Context, Result};
 use std::fs::File;
@@ -27,6 +27,7 @@ pub fn run(at: Option<At>) -> Result<()> {
     let program = thula_window::Program {
         wanted,
         keys: system::KEYS,
+        microphones: recorder::microphones,
         changed,
         texts,
         copy: clipboard::copy,

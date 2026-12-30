@@ -1,6 +1,7 @@
 use crate::folders::{self, expand_home};
 use crate::hold::Hold;
 use crate::logs::{self, Logs};
+use crate::microphone::Microphone;
 use crate::profile::Profile;
 use crate::service::Service;
 use crate::settings::Change;
@@ -29,6 +30,8 @@ pub struct Config {
     /// Each of them is held to dictate. Not used where the desktop has the keys, as with
     /// Omarchy.
     pub dictation_keys: Vec<Hold>,
+    /// None for the default one of the system, whichever it is at that moment.
+    pub microphone: Option<Microphone>,
     /// Remembers the last texts, in memory only.
     pub history: bool,
     /// Starts with the session, to be ready at the first key press.
@@ -124,6 +127,7 @@ impl Default for Config {
             final_space: true,
             max_minutes: NonZeroU32::new(10).expect("not zero"),
             dictation_keys: Hold::defaults(),
+            microphone: None,
             history: true,
             autostart: true,
             logs: Logs::default(),
@@ -203,6 +207,7 @@ impl Config {
         let part = |config: &Config| Config {
             final_space: true,
             dictation_keys: vec![],
+            microphone: None,
             history: true,
             autostart: true,
             logs: Logs::default(),

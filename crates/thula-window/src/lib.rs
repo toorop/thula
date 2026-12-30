@@ -13,7 +13,7 @@ use iced::keyboard::{self, Key, key::Named};
 use iced::widget::{column, operation, row};
 use iced::{Element, Fill, Size, Subscription, Task, window};
 use std::time::Duration;
-use thula_core::{Entry, Error, Recording};
+use thula_core::{Entry, Error, Microphones, Recording};
 
 /// A page that something else can ask for: a notification, a command.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -53,6 +53,8 @@ pub struct Program {
     /// The page asked for since the last time, if any. Asked every second.
     pub wanted: fn() -> Option<At>,
     pub keys: KeysOf,
+    /// Those that are connected now. May take a moment.
+    pub microphones: fn() -> Microphones,
     /// Called after each change of the settings.
     pub changed: fn(),
     /// The last texts, the newest first.

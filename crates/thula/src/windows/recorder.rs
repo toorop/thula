@@ -1,4 +1,4 @@
-//! The default microphone, recorded into memory. Nothing here is only for Windows.
+//! The microphone, recorded into memory. Nothing here is only for Windows.
 
 use anyhow::{Context, Result, bail};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
@@ -7,7 +7,7 @@ use std::num::NonZeroU32;
 use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
-use thula_core::{Audio, logs};
+use thula_core::{Audio, Microphone, Microphones, logs};
 
 #[derive(Default)]
 struct Heard {
@@ -49,16 +49,25 @@ pub struct Recorder {
 }
 
 impl Recorder {
-    /// The microphone is released after `minutes`, and `at_limit` is called: what was
+    /// The default microphone, unless another one is chosen and connected. It is released after `minutes`, and `at_limit` is called: what was
     /// said until then is kept for `stop`.
     pub fn start(
+        chosen: Option<&Microphone>,
         minutes: NonZeroU32,
         at_limit: impl FnOnce() + Send + 'static,
     ) -> Result<Recorder> {
         let asked = Instant::now();
-        let device = cpal::default_host()
-            .default_input_device()
-            .context("this computer has no microphone")?;
+        let host = cpal::default_host();
+        let found = chosen.and_then(|one| {
+            let device = host.device_by_id(&one.id.parse().ok()?);
+            // What is dictated matters more than the microphone.
+            if device.is_none() {
+                logs::info(format!("{} is not connected: the default one", one.name));
+            }
+            device
+        });
+        let device = found.or_else(|| host.default_input_device());
+        let device = device.context("this computer has no microphone")?;
         let name = device.description()?.name().to_string();
         let config = device.default_input_config()?;
         let (format, config) = (config.sample_format(), config.config());
@@ -116,6 +125,30 @@ impl Recorder {
             audio.loudest() * 100.0
         ));
         Ok(audio)
+    }
+}
+
+/// Those that are connected.
+pub fn microphones() -> Microphones {
+    let host = cpal::default_host();
+    let name = |device: &cpal::Device| Some(device.description().ok()?.name().to_string());
+    let all = host.input_devices().map(|devices| {
+        let known = |device: cpal::Device| {
+            Some(Microphone {
+                id: device.id().ok()?.to_string(),
+                name: name(&device)?,
+            })
+        };
+        devices.filter_map(known).collect()
+    });
+    let mut all: Vec<Microphone> = all.unwrap_or_else(|e| {
+        logs::error(format!("microphones: {e}"));
+        vec![]
+    });
+    all.sort_by_key(|one| one.name.to_lowercase());
+    Microphones {
+        default: host.default_input_device().as_ref().and_then(name),
+        all,
     }
 }
 

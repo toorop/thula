@@ -28,9 +28,13 @@ At the bottom of the window you dictate into, a small picture tells where things
 
 ## The microphone
 
-Thula uses the **default microphone** of your system. To change it, choose another one in the sound settings of your computer.
+At first, Thula uses the **default microphone** of your system, whichever it is at that moment.
 
-It is only open while you dictate.
+To always use the same one, a headset for example, open **Settings**, then **Dictation**, and click it under **Microphone**. The next dictation uses it, and nothing changes for your other applications. To go back, click **The default one of your system**.
+
+One that you plug in appears in the list by itself. If yours is **not connected**, Thula takes the default one meanwhile, so that you can always dictate, and comes back to yours as soon as it is there.
+
+The microphone is only open while you dictate.
 
 A program that improves the sound, such as EasyEffects, can stand between your microphone and Thula. Thula records what comes out of it, and the wave still follows your voice.
 

@@ -27,7 +27,7 @@ It is one of your dictation keys: as long as Thula runs, [it is only for Thula](
 
 ## The wave is flat, or there is a cross
 
-- **Flat**: the microphone hears nothing. It is muted, or it is not the right one. Thula uses the default microphone of your system.
+- **Flat**: the microphone hears nothing. It is muted, or it is not the right one. In **Settings**, **Dictation**, see [which microphone](/docs/dictating/#the-microphone) is used, and choose another one.
 - **A cross**: nothing is being recorded. Check that a microphone is connected.
 - **A cross, but the text comes**: with Omarchy, the bar still has an older version of the wave. Run `omarchy restart shell`.
 

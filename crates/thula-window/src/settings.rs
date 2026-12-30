@@ -18,7 +18,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use thula_core::openrouter::Model;
 use thula_core::{
-    Choice, Config, Hold, Keys, Logs, Profile, catalog, download, logs, machine, typed,
+    Choice, Config, Hold, Keys, Logs, Microphone, Microphones, Profile, catalog, download, logs,
+    machine, microphone, typed,
 };
 
 pub struct Page {
@@ -47,6 +48,8 @@ pub struct Page {
     open: Option<List>,
     /// A key to dictate, about to be pressed.
     choosing: Option<dictation::Choice>,
+    /// Those that are connected, once they are known.
+    microphones: Option<Microphones>,
     program: Program,
 }
 
@@ -138,6 +141,9 @@ pub enum Message {
     ChooseKey(bool),
     Touch(dictation::Touch),
     RemoveKey(Hold),
+    Microphones(Microphones),
+    /// None for the default one.
+    Microphone(Option<Microphone>),
     Autostart(bool),
     History(bool),
     Logs(Logs),
@@ -187,6 +193,7 @@ impl Message {
                 | Message::ServiceTested(..)
                 | Message::Models(..)
                 | Message::Looked
+                | Message::Microphones(_)
         )
     }
 }
@@ -213,6 +220,7 @@ impl Page {
             asked: None,
             open: None,
             choosing: None,
+            microphones: None,
             program,
         };
         page.look_for_keys();
@@ -240,7 +248,7 @@ impl Page {
             {
                 self.profile_with(engine)
             }
-            _ => Task::none(),
+            _ => self.look_for_microphones(),
         }
     }
 
@@ -297,6 +305,7 @@ impl Page {
         });
         let looked = match self.place {
             Place::Add | Place::Models => background(machine::look).map(|()| Message::Looked),
+            Place::Dictation => self.look_for_microphones(),
             _ => Task::none(),
         };
         let tasks = [look::to_the_start(), self.ask_models(), looked];
@@ -344,6 +353,17 @@ impl Page {
                 let mut keys = settings.config.dictation_keys.clone();
                 keys.retain(|key| *key != hold);
                 Config::save_dictation_keys(keys)
+            }
+            Message::Microphones(found) => {
+                self.microphones = Some(found);
+                return Task::none();
+            }
+            Message::Microphone(chosen) => {
+                let saved = microphone::save(chosen.as_ref());
+                self.refused = saved.err().map(look::reason);
+                self.read();
+                // Each dictation reads it: the program in memory has nothing to do.
+                return Task::none();
             }
             Message::Autostart(on) => Config::save_autostart(on),
             Message::History(on) => Config::save_history(on),

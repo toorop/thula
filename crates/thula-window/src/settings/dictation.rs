@@ -1,14 +1,14 @@
-//! The keys that are held to dictate. One is chosen by pressing it.
+//! The keys that are held to dictate, one being chosen by pressing it, and the microphone.
 
-use super::{Message, Page, Settings};
+use super::{Message, Page, Place, Settings, background};
 use crate::{KeysOf, look};
-use iced::Element;
 use iced::event::{Event, Status};
 use iced::keyboard::{self, Key, key::Code, key::Named, key::Physical};
 use iced::widget::{column, container};
+use iced::{Element, Task};
 use iced::{mouse, window};
-use thula_core::Hold;
 use thula_core::hold::{Choosing, Pressed};
+use thula_core::{Hold, Microphone};
 
 /// What is done while a key is being chosen.
 #[derive(Debug, Clone, Copy)]
@@ -132,7 +132,49 @@ impl Page {
         None
     }
 
+    /// Again every second: one may be plugged in.
+    pub(super) fn look_for_microphones(&self) -> Task<Message> {
+        match self.place {
+            Place::Dictation => background(self.program.microphones).map(Message::Microphones),
+            _ => Task::none(),
+        }
+    }
+
     pub(super) fn dictation<'a>(&'a self, settings: &'a Settings) -> Vec<Element<'a, Message>> {
+        let mut page = self.keys(settings);
+        // Out of the way of what is being done.
+        if self.choosing.is_none() {
+            page.push(self.microphone(settings));
+        }
+        page
+    }
+
+    fn microphone<'a>(&'a self, settings: &'a Settings) -> Element<'a, Message> {
+        let chosen = settings.config.microphone.as_ref();
+        let known = self.microphones.as_ref();
+        let default = known.and_then(|found| found.default.clone());
+        let mut rows = vec![look::choice(
+            chosen.is_none(),
+            "The default one of your system".into(),
+            default,
+            Message::Microphone(None),
+        )];
+        let all = known.map_or(&[][..], |found| &found.all);
+        let is = |one: &Microphone| chosen.is_some_and(|chosen| chosen.id == one.id);
+        rows.extend(all.iter().map(|one| {
+            let click = Message::Microphone(Some(one.clone()));
+            look::choice(is(one), one.name.clone(), None, click)
+        }));
+        if let Some(gone) = chosen.filter(|_| !all.iter().any(is)) {
+            let why = "Not connected: the default one is used until it comes back";
+            let click = Message::Microphone(Some(gone.clone()));
+            let why = known.map(|_| why.into());
+            rows.push(look::choice(true, gone.name.clone(), why, click));
+        }
+        look::panel("Microphone", rows)
+    }
+
+    fn keys<'a>(&'a self, settings: &'a Settings) -> Vec<Element<'a, Message>> {
         let keys = &settings.config.dictation_keys;
         if let KeysOf::Desktop(about) = self.program.keys {
             return vec![look::panel("Keys", [look::say(about)])];
