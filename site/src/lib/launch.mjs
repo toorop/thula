@@ -31,6 +31,8 @@ export const HEAD = [
 	...(PUBLIC ? [] : [{ tag: 'meta', attrs: { name: 'robots', content: 'noindex' } }]),
 	{ tag: 'script', attrs: { defer: true, src: 'https://umami.dppst.com/script.js', 'data-website-id': UMAMI, 'data-domains': 'thula.dppst.com' } },
 	{ tag: 'script', content: NAME_CLICKS },
+	// Proves to Google Search Console that the site is ours. It has to stay.
+	{ tag: 'meta', attrs: { name: 'google-site-verification', content: 'YcZyLaXA2hYQaxrC9DJUllHu-XHsle82JsczaKiRuCs' } },
 	{ tag: 'link', attrs: { rel: 'icon', href: '/favicon.ico', sizes: '32x32' } },
 	{ tag: 'link', attrs: { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' } },
 	{ tag: 'meta', attrs: { name: 'theme-color', content: '#a9e6bd' } },
