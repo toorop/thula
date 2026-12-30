@@ -58,7 +58,7 @@ model = "~/.local/share/thula/models/cohere-transcribe-2.0-Q8_0.gguf"
 | `style` | `"clean"`, `"verbatim"` | `"clean"` |
 | `final_space` | Adds a space after the end of a sentence | `true` |
 | `max_minutes` | How long a dictation can last | `10` |
-| `dictation_keys` | The [keys to hold](/docs/dictation-keys/), as `["Ctrl + Windows", "F8"]`. Not used with Omarchy, where Hyprland has the keys | `["Ctrl + Windows"]` |
+| `dictation_keys` | The [keys to hold](/docs/dictation-keys/), as `["Ctrl + Windows", "F8"]`. Not used with Omarchy, where Hyprland has the keys | `["Ctrl + Windows"]`, or `["Right Cmd"]` on a Mac |
 | `history` | Remembers the last texts, in memory | `true` |
 | `autostart` | Starts with the computer | `true` |
 | `logs` | `"off"`, `"normal"`, `"detailed"` | `"normal"` |

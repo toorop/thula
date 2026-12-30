@@ -9,6 +9,8 @@ Click the icon of Thula in the bar: a rune, **ᚨ**. If the icon is not there ye
 
 On Windows, the window opens at the end of the [installation](/docs/install-windows/). Later, click the icon near the clock, or open Thula from the Start menu.
 
+On a Mac, open Thula from the Applications folder. It first needs [two permissions](/docs/install-mac/#what-macos-asks).
+
 ## 2. Add an engine
 
 Thula has none at first, so it cannot write anything yet.
@@ -31,6 +33,7 @@ The first engine that you add is used at once, and Thula creates a profile named
 3. **Let go.** The text is written at your cursor.
 
 - **On Windows**, the key is **Ctrl + Windows**: hold both while you talk.
+- **On a Mac**, it is **Right Cmd**: the Cmd key on the right of the space bar.
 - **With Omarchy**, it is **Right Alt**. **Alt + Space** works too: once to start, once to stop.
 
 You can [choose another one](/docs/dictation-keys/). See [Dictating](/docs/dictating/) for the details.

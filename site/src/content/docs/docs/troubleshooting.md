@@ -12,6 +12,13 @@ On Windows:
 3. Add another key, such as F8, and try it. If it works, another program keeps the first one for itself.
 4. In an application that runs as an administrator, Windows may hide the keys from Thula. Try in another one.
 
+On a Mac:
+
+1. Look at the icon of Thula at the top of the screen. If it is not there, open Thula.
+2. In **System Settings**, **Privacy & Security**, **Accessibility**, Thula must be on. If it is on and nothing happens, take it off the list with **−**, then open Thula again: it was the permission of an older version.
+3. By default, the key is **Cmd**, the one on the **right** of the space bar.
+4. If a password is being typed somewhere, macOS hides the keys from Thula. A window that asks for one may be behind the others.
+
 On Linux:
 
 1. Try `thula toggle` in a terminal, talk, then `thula toggle` again. If the text comes, Thula works and the key does not reach it.
@@ -43,7 +50,7 @@ Thula stopped in the middle of a dictation. The next one puts things right, and 
 
 ## A "v" is written instead of my text
 
-You are in the window of a virtual machine or of a remote desktop. Press Ctrl + V: the text is in the clipboard.
+You are in the window of a virtual machine or of a remote desktop. Press Ctrl + V, or Cmd + V on a Mac: the text is in the clipboard.
 
 ## A word is always wrong
 
@@ -110,7 +117,7 @@ It is in use, or it is the only one. Select another profile, or add another engi
 
 ## The icon is not in the bar
 
-Thula is not running, or the bar hides it. With Omarchy, click the arrow of the bar to see the hidden icons, and pin the one of Thula. On Windows, click the arrow **^** near the clock, and drag the icon onto the bar.
+Thula is not running, or the bar hides it. With Omarchy, click the arrow of the bar to see the hidden icons, and pin the one of Thula. On Windows, click the arrow **^** near the clock, and drag the icon onto the bar. On a Mac whose bar is full, the icons that do not fit are hidden: quit another application that has one.
 
 ## No notification on Windows
 
@@ -120,6 +127,10 @@ When something goes wrong, Thula says it in a corner of the screen. If nothing a
 2. In the settings of Windows, **System**, **Notifications**: they must be on, **Do not disturb** must be off, and **Thula** must be on in the list. It is only in the list after its first notification.
 
 The reason is also in the [logs](/docs/app-settings/#logs).
+
+## No notification on a Mac
+
+In **System Settings**, **Notifications**, **Thula** must be on. It is only in the list after its first notification. A **Focus** mode hides them too.
 
 ## I have updated Thula, but the window is the old one
 

@@ -71,7 +71,9 @@ It is only advice: every model can be downloaded, and you can have several. Thul
 
 What Thula has found is also in **All models**, under **Only what runs well on this computer**: the name of the card and its memory, or *No graphics card*.
 
-The card is used through **Vulkan**, which comes with the drivers of NVIDIA, AMD and Intel. There is nothing else to install. If your card is not found, update its driver, then quit Thula and start it again.
+On Windows and Linux, the card is used through **Vulkan**, which comes with the drivers of NVIDIA, AMD and Intel. There is nothing else to install. If your card is not found, update its driver, then quit Thula and start it again.
+
+**On a Mac with an Apple chip** (M1 and later), the graphics part of the chip is used, through Metal. **On a Mac with an Intel processor**, Thula always uses the processor, even if there is a graphics card: the engine writes false texts with the cards of these Macs. Take Cohere Transcribe 2 Nano there, or a service online.
 
 ## Downloads
 

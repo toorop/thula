@@ -1,0 +1,54 @@
+---
+title: Install on a Mac
+description: Install Thula on macOS, allow the microphone and the keys, get a new version, and remove it.
+---
+
+:::note[Thula is not released yet]
+There is nothing to download for now. This page describes the version in development.
+:::
+
+## Install
+
+1. Open **Thula.dmg**.
+2. Drag **Thula** onto the **Applications** folder next to it.
+3. Open Thula from the Applications folder, not from the disk image: its window opens.
+4. Answer the [questions of macOS](#what-macos-asks).
+
+Then [add an engine](/docs/first-dictation/#2-add-an-engine), and hold the **Cmd** key on the **right** of the space bar to dictate. You can [choose another key](/docs/dictation-keys/).
+
+Thula needs macOS 12 or later. There is one version for the Macs with an Apple chip (M1 and later), and one for those with an Intel processor. To know which one you have: Apple menu, **About This Mac**.
+
+Its icon is at the top of the screen, and [it starts with your session](/docs/app-settings/). It is not in the Dock, except while its window is open.
+
+### "Thula cannot be opened"
+
+macOS says this about a program that Apple does not know yet. If your copy comes from us: close the message, open **System Settings**, **Privacy & Security**, go down to the line about Thula, and click **Open Anyway**.
+
+## What macOS asks
+
+| Question | Why Thula needs it | Without it |
+|---|---|---|
+| **Accessibility** | To see the key that you hold, and to press Cmd + V for you | The key does nothing |
+| **Microphone** | To hear you | Nothing can be dictated |
+| **Notifications**, the first time that something goes wrong | To tell you | The reason is only in the [logs](/docs/app-settings/#logs) |
+
+For **Accessibility**, macOS opens its settings: turn **Thula** on in the list. The key works a second later, there is nothing to restart.
+
+What Thula does with the keys that it sees is in [Privacy](/docs/privacy/#the-keyboard).
+
+If you have said no, change it in **System Settings**, **Privacy & Security**.
+
+## Get a new version
+
+1. Right click on the icon of Thula, then **Quit Thula**.
+2. Drag the new version onto the Applications folder, and accept to replace the old one.
+3. Open it.
+
+Your settings, vocabulary and models stay. Your [last texts](/docs/last-texts/), which are in memory only, are forgotten.
+
+## Remove Thula
+
+1. If you gave keys to Thula, remove their engines first, in **Settings**, **Engines**: they stay in the Keychain otherwise.
+2. In **Settings**, **App**, turn off **Start with the computer**.
+3. Right click on the icon, **Quit Thula**, then put Thula in the Trash.
+4. To delete your settings and the downloaded models too, delete the folder `~/Library/Application Support/thula`. In the Finder: **Go**, **Go to Folder**.

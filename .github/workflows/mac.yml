@@ -31,6 +31,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           key: ${{ matrix.arch }}
+          cache-on-failure: true
       - name: Build Thula.app
         run: packaging/macos/build.sh ${{ matrix.arch }}
       - name: Tests

@@ -28,7 +28,7 @@ It does nothing else. No notes, no meetings, no account.
 ## Where it works today
 
 :::note[Thula is not released yet]
-It works on Linux with [Omarchy](https://omarchy.org). Windows and macOS are being prepared. This documentation describes the version in development, and there is nothing to download for now.
+It works on Linux with [Omarchy](https://omarchy.org). Windows is nearly ready, and macOS is being prepared. This documentation describes the version in development, and there is nothing to download for now.
 :::
 
 ## Where to start

@@ -2,17 +2,18 @@
 
 Voice dictation, with the model of your choice: an online service with your own key, or a model that runs on your computer. In Old Norse, a thula is a spoken poem. The next one is yours.
 
-It works on Linux with Omarchy. Windows and macOS are being prepared.
+It works on Linux with Omarchy. Windows is nearly ready, and macOS is being prepared.
 
 ## The code
 
 | Folder | What is in it |
 |---|---|
 | `crates/thula-core` | Engines, vocabulary, settings, corrections. Nothing that belongs to one system |
-| `crates/thula` | The `thula` command, and the program kept in memory that records and pastes. What belongs to one system is in `src/linux` or `src/windows` |
+| `crates/thula` | The `thula` command, and the program kept in memory that records and pastes. What belongs to one system is in `src/linux`, `src/windows` or `src/macos`; what the last two share is in `src/shared` |
 | `crates/thula-window` | The window |
 | `plugin/` | The wave at the bottom of the window dictated into, for the bar of Omarchy |
 | `packaging/linux/` | The launcher entry, and the small command that Omarchy calls |
+| `packaging/windows/`, `packaging/macos/` | What makes the installer of each |
 | `site/` | The documentation |
 
 ## What happens when you dictate, on Omarchy
@@ -28,6 +29,14 @@ It works on Linux with Omarchy. Windows and macOS are being prepared.
 ```
 
 It builds Thula and copies it: working in this folder changes nothing to the one in use. Run it again for each new version. The previous one is kept in `~/.local/state/thula/previous`.
+
+## Build, on a Mac
+
+```bash
+packaging/macos/build.sh
+```
+
+It makes `target/macos/Thula.app` and a disk image, and needs Rust, CMake and the command line tools of Xcode. GitHub builds both kinds of Mac for each change of the `mac` branch: `.github/workflows/mac.yml`.
 
 ## The documentation
 

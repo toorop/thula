@@ -4,7 +4,7 @@ description: The settings, the words, the models, the logs and the keys, on Linu
 ---
 
 :::note
-Only the Linux version is in use today. The folders of Windows and macOS are those that are planned.
+Thula is not released yet. The version for macOS is the most recent one, and has hardly been tried.
 :::
 
 | What | Linux |
@@ -27,7 +27,7 @@ The variables `XDG_CONFIG_HOME`, `XDG_DATA_HOME` and `XDG_STATE_HOME` are respec
 | Logs | `%LOCALAPPDATA%\thula\` | `~/Library/Logs/thula/` |
 | Recordings that failed | `%LOCALAPPDATA%\thula\failed\` | `~/Library/Application Support/thula/failed/` |
 | Last good versions of both | `%LOCALAPPDATA%\thula\` | `~/Library/Application Support/thula/` |
-| Start with the computer | The registry: `Thula`, in `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run` | |
+| Start with the computer | The registry: `Thula`, in `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run` | `~/Library/LaunchAgents/com.dppst.thula.plist` |
 | Icon of the notifications | `%LOCALAPPDATA%\thula\icon.png` | |
 
 ## Models
@@ -60,7 +60,7 @@ There is one for each generation of processors, and Thula takes the right one ea
 
 ## Recordings
 
-While a dictation is being transcribed, its sound is in a folder in memory (`$XDG_RUNTIME_DIR/thula/`), or in `%LOCALAPPDATA%\thula\` on Windows. It is deleted once the text is pasted. If something fails, it goes to the folder of the recordings that failed, and stays there until you [try it again or delete it](/docs/dictating/#if-something-fails).
+While a dictation is being transcribed, its sound is in a folder in memory (`$XDG_RUNTIME_DIR/thula/`), in `%LOCALAPPDATA%\thula\` on Windows, or in `~/Library/Application Support/thula/run/` on macOS. It is deleted once the text is pasted. If something fails, it goes to the folder of the recordings that failed, and stays there until you [try it again or delete it](/docs/dictating/#if-something-fails).
 
 ## Save or move your settings
 

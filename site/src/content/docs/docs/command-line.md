@@ -16,6 +16,13 @@ Everything can be done from a terminal, a script or a shortcut. `thula` alone sh
 
 `start` and `toggle` launch Thula if it is not there.
 
+On a Mac, the command is inside the application. To type only `thula`, make a link to it once:
+
+```bash
+sudo mkdir -p /usr/local/bin
+sudo ln -s /Applications/Thula.app/Contents/MacOS/Thula /usr/local/bin/thula
+```
+
 ## The window
 
 | Command | What it does |

@@ -72,7 +72,11 @@ impl Listener {
         for stream in self.0.incoming() {
             let Ok(mut stream) = stream else { continue };
             // Nobody may block the keys by connecting and staying silent.
-            stream.set_read_timeout(Some(Duration::from_millis(500)))?;
+            // On a Mac, this fails for somebody who has already left.
+            let patience = Some(Duration::from_millis(500));
+            if stream.set_read_timeout(patience).is_err() {
+                continue;
+            }
             let mut command = String::new();
             if BufReader::new(&stream).read_line(&mut command).is_err() {
                 continue;
@@ -122,6 +126,10 @@ mod tests {
                 _ => bail!("unknown"),
             })
         });
+        // Somebody only looks whether it is there: it goes on.
+        for _ in 0..20 {
+            assert!(Link::open(&socket).unwrap().is_some());
+        }
         let ask = |command| Link::open(&socket).unwrap().unwrap().ask(command);
         assert_eq!(
             texts(&ask("history").unwrap()).unwrap()[0].text,

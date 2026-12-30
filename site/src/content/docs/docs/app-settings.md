@@ -14,9 +14,11 @@ Only the icon comes. The window opens when you ask for it.
 If you turn it off, it depends on your system:
 
 - **On Linux**, Thula starts at your first dictation. It records at once, but the text takes a little longer that time.
-- **On Windows**, open Thula yourself before you dictate: until then, the key does nothing.
+- **On Windows and macOS**, open Thula yourself before you dictate: until then, the key does nothing.
 
-Windows has its own list too, in its settings: **Apps**, **Startup**. If Thula is off there, it does not start, whatever Thula says.
+Windows has its own list too, in its settings: **Apps**, **Startup**. If Thula is off there, it does not start, whatever Thula says. So does macOS: **System Settings**, **General**, **Login Items**.
+
+On a Mac, Thula only starts with the session once it is in the **Applications** folder, or in another folder of yours: not from the disk image that it came in.
 
 ## Remember the last texts
 

@@ -22,10 +22,13 @@ If you copy something yourself while Thula pastes, your copy is kept.
 
 Dictated texts are marked as confidential, the way password managers do. A clipboard history that respects this mark, as the one of Omarchy does, does not keep them.
 
+On a Mac, they are not sent to your other Apple devices either, as what you copy yourself is.
+
 ## Where it does not work
 
-- **In the window of a virtual machine or of a remote desktop**, a `v` may be written instead of your text. The text is in the clipboard all the same: press Ctrl + V.
+- **On a Mac, without the permission** named [Accessibility](/docs/install-mac/#what-macos-asks): Thula cannot press the keys. A notification says so, and the text is in the clipboard.
+- **In the window of a virtual machine or of a remote desktop**, a `v` may be written instead of your text. The text is in the clipboard all the same: press Ctrl + V, or Cmd + V on a Mac.
 
 ## A process that stays
 
-After a dictation, you may see a small process named `thula paste`. This is normal. On Wayland, whoever copies something must stay there to hand it over, so Thula keeps your old clipboard available. It leaves when you copy something else.
+On Linux, after a dictation, you may see a small process named `thula paste`. This is normal. On Wayland, whoever copies something must stay there to hand it over, so Thula keeps your old clipboard available. It leaves when you copy something else.
