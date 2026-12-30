@@ -11,7 +11,12 @@ seen="$PWD/target/macos/check"
 log=~/Library/Logs/thula/thula.log
 agent=~/Library/LaunchAgents/com.dppst.thula.plist
 mkdir -p "$seen"
-trap 'cp "$log" "$seen/" 2>/dev/null; cp ~/Library/Logs/DiagnosticReports/*hula* "$seen/" 2>/dev/null; cat "$log"' EXIT
+keep() {
+  cp "$log" "$seen/" || true
+  cp ~/Library/Logs/DiagnosticReports/*hula* "$seen/" 2>/dev/null || true
+  cat "$log" || true
+}
+trap keep EXIT
 
 wait_for() {
   for _ in $(seq 50); do if "${@:2}" >/dev/null 2>&1; then echo "ok: $1"; return; fi; sleep 0.2; done
