@@ -109,6 +109,29 @@ fn about<'a>(models: &[&Model]) -> Option<Element<'a, Message>> {
     })
 }
 
+/// What will run them: it changes how long one waits for a text.
+fn runner(models: &[&Model]) -> Option<String> {
+    if !machine::looked() {
+        // In its place: what is below must not move under the mouse.
+        return Some("Looking for a graphics card…".into());
+    }
+    let machine = machine::known()?;
+    Some(if machine.graphics.is_none() {
+        "With the processor: no graphics card found".into()
+    } else if models.iter().any(|model| machine.on_graphics(model)) {
+        format!("With your graphics card: {}", described(machine))
+    } else {
+        "With the processor: the graphics card is too small".into()
+    })
+}
+
+/// When the others go to the graphics card.
+fn alone_on_the_processor(model: &Model, all: &[&Model]) -> Option<&'static str> {
+    let machine = machine::known()?;
+    let others = all.iter().any(|other| machine.on_graphics(other));
+    (others && !machine.on_graphics(model)).then_some("with the processor")
+}
+
 /// A few, with what has been begun among the others.
 pub(super) fn suggested<'a>() -> Element<'a, Message> {
     let few: Vec<_> = catalog::suggested().collect();
@@ -117,17 +140,18 @@ pub(super) fn suggested<'a>() -> Element<'a, Message> {
     let others = all.into_iter().filter(|model| begun(model));
     let others = others.filter(|model| few.iter().all(|(one, _)| one.id != model.id));
     let others: Vec<_> = others.map(|model| (model, note(model, None))).collect();
+    let advised: Vec<&Model> = few.iter().map(|(model, _)| *model).collect();
     let few = few.into_iter().map(|(model, why)| {
-        let words = [Some(why), against(model)];
+        let runs = alone_on_the_processor(model, &advised);
+        let words = [Some(why), runs, against(model)];
         let words: Vec<&str> = words.into_iter().flatten().collect();
         (model, words.join(", "))
     });
     let shown: Vec<_> = few.chain(others).collect();
     let models: Vec<&Model> = shown.iter().map(|(model, _)| *model).collect();
-    let mut rows: Vec<_> = shown
-        .into_iter()
-        .map(|(model, note)| line(model, note))
-        .collect();
+    let runner = runner(&advised).map(look::say);
+    let mut rows: Vec<_> = runner.into_iter().collect();
+    rows.extend(shown.into_iter().map(|(model, note)| line(model, note)));
     rows.extend(about(&models));
     let more = look::link(format!("All {count} models"), Message::Go(Place::Models));
     rows.push(container(more).padding([8, 12]).into());

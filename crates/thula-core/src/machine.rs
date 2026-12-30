@@ -38,6 +38,11 @@ pub fn known() -> Option<&'static Machine> {
     MACHINE.get()?.as_ref()
 }
 
+/// Even if nothing could be known.
+pub fn looked() -> bool {
+    MACHINE.get().is_some()
+}
+
 /// Wakes the graphics card up the first time: not to be done while a window waits.
 pub fn look() {
     MACHINE.get_or_init(find);
@@ -71,10 +76,20 @@ fn find() -> Option<Machine> {
     })
 }
 
+/// Measured on five models: the file, and 200 to 700 MB to work.
+fn needs(model: &Model) -> u64 {
+    model.file().size + model.file().size / 10 + 700 * MB
+}
+
 impl Machine {
+    /// Otherwise it is for the processor: there is no card, or it is too small.
+    pub fn on_graphics(&self, model: &Model) -> bool {
+        let card = self.graphics.as_ref();
+        card.is_some_and(|card| card.memory.is_none_or(|memory| needs(model) <= memory))
+    }
+
     pub fn runs(&self, model: &Model) -> Fit {
-        // Measured on five models: the file, and 200 to 700 MB to work.
-        let needs = model.file().size + model.file().size / 10 + 700 * MB;
+        let needs = needs(model);
         // What the rest of the computer keeps for itself.
         let fits = needs + 3000 * MB <= self.memory;
         let speed = match &self.graphics {
@@ -127,6 +142,29 @@ mod tests {
         // A small card does not prevent the processor from doing it.
         let card = Some(Some(2 * GB));
         assert_eq!(runs(card, 16 * GB, 16, "cohere-transcribe-2.0"), Fit::Well);
+    }
+
+    #[test]
+    fn a_model_goes_to_the_card_that_can_hold_it() {
+        let on_graphics = |graphics: Option<Option<u64>>, id: &str| {
+            let machine = Machine {
+                graphics: graphics.map(|memory| Graphics {
+                    name: "Card".into(),
+                    memory,
+                }),
+                memory: 16 * GB,
+                threads: 16,
+            };
+            let models = catalog::speaking(None);
+            machine.on_graphics(models.into_iter().find(|model| model.id == id).unwrap())
+        };
+        let (big, small) = ("cohere-transcribe-2.0", "cohere-transcribe-2.0-nano");
+        assert!(on_graphics(Some(Some(8 * GB)), big));
+        assert!(!on_graphics(Some(Some(2 * GB)), big));
+        assert!(on_graphics(Some(Some(2 * GB)), small));
+        // It shares the memory of the computer.
+        assert!(on_graphics(Some(None), big));
+        assert!(!on_graphics(None, small));
     }
 
     #[test]

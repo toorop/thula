@@ -50,7 +50,9 @@ Thula looks at your graphics card, your memory and your processor. It is an esti
 - **If the card is too small**, Thula uses the processor instead.
 - **Without a graphics card**, take a small model such as Cohere Transcribe 2 Nano.
 
-What Thula has found is in **All models**, under **Only what runs well on this computer**: the name of the card and its memory, or *No graphics card*.
+The page **Add an engine** says what will run the models that it suggests: **With your graphics card**, with its name and its memory, or **With the processor**. If only one of them is too big for the card, this is written next to it.
+
+What Thula has found is also in **All models**, under **Only what runs well on this computer**: the name of the card and its memory, or *No graphics card*.
 
 The card is used through **Vulkan**, which comes with the drivers of NVIDIA, AMD and Intel. There is nothing else to install. If your card is not found, update its driver, then quit Thula and start it again.
 
