@@ -6,6 +6,7 @@ pub mod catalog;
 pub mod choice;
 pub mod config;
 pub mod download;
+mod editor;
 pub mod engine;
 pub mod folders;
 pub mod history;

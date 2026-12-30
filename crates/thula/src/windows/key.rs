@@ -42,7 +42,7 @@ fn watch() {
         if SetWindowsHookExW(WH_KEYBOARD_LL, Some(seen), program, 0).is_null() {
             let why = std::io::Error::last_os_error();
             logs::error(format!("keys: {why}"));
-            desktop::notify("The keys cannot be watched", &why.to_string());
+            desktop::notify("The keys cannot be watched", &why.to_string(), None);
             return;
         }
         let mut message: MSG = std::mem::zeroed();
@@ -96,6 +96,6 @@ fn follow(moves: Receiver<Move>) {
 fn ask(command: &str) {
     if let Err(e) = daemon::send(command) {
         logs::error(format!("{command}: {e:#}"));
-        desktop::notify("Could not record", &format!("{e:#}"));
+        desktop::notify("Could not record", &format!("{e:#}"), None);
     }
 }

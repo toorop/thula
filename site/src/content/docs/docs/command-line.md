@@ -21,6 +21,8 @@ Everything can be done from a terminal, a script or a shortcut. `thula` alone sh
 | Command | What it does |
 |---|---|
 | `thula window` | Opens it, or brings it to the front |
+| `thula window vocabulary` | The same, on the page **Vocabulary** |
+| `thula window home` | The same, on the page **Home** |
 
 ## Engines and profiles
 

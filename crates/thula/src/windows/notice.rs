@@ -2,25 +2,30 @@
 //! goes wrong.
 
 use super::registry;
+use crate::window::{self, At};
 use anyhow::{Context, Result, anyhow, bail};
 use std::sync::OnceLock;
 use tauri_winrt_notification::Toast;
-use thula_core::folders;
+use thula_core::{folders, logs};
 
 /// The name of Thula for Windows. Its settings remember a user's choice by this.
 const ID: &str = "Thula";
 
-pub fn show(title: &str, text: &str) -> Result<()> {
+pub fn show(title: &str, text: &str, click: Option<At>) -> Result<()> {
     static KNOWN: OnceLock<Result<(), String>> = OnceLock::new();
     let known = KNOWN.get_or_init(|| introduce().map_err(|e| format!("{e:#}")));
     if let Err(why) = known {
         bail!("{why}");
     }
-    Toast::new(ID)
-        .title(title)
-        .text1(text)
-        .show()
-        .context("Windows refuses the notification")
+    let mut toast = Toast::new(ID).title(title).text1(text);
+    if let Some(at) = click {
+        toast = toast.on_activated(move |_| {
+            logs::detail(format!("a notification opens {}", at.name()));
+            window::open(Some(at));
+            Ok(())
+        });
+    }
+    toast.show().context("Windows refuses the notification")
 }
 
 /// Windows only shows the notifications of a program that it knows, under this name and with

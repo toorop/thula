@@ -2,6 +2,7 @@
 
 use crate::daemon::Phase;
 use crate::paths;
+use crate::window::At;
 use anyhow::{Context, Result, bail};
 use serde_json::Value;
 use std::process::{Command, Stdio};
@@ -123,11 +124,17 @@ pub fn press_paste() -> Result<()> {
     Ok(())
 }
 
-pub fn notify(title: &str, text: &str) {
-    let _ = Command::new("omarchy-notification-send")
-        .args([title, text])
-        .stdout(Stdio::null())
-        .status();
+/// A click opens the window at this page.
+pub fn notify(title: &str, text: &str, click: Option<At>) {
+    let mut command = Command::new("omarchy-notification-send");
+    command.args([title, text]);
+    if let (Some(at), Ok(program)) = (click, std::env::current_exe()) {
+        command
+            .arg("--exec")
+            .arg(program)
+            .args(["window", at.name()]);
+    }
+    let _ = command.stdout(Stdio::null()).status();
 }
 
 #[cfg(test)]

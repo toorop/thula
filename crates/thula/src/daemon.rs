@@ -7,6 +7,7 @@ use crate::paths;
 use crate::system::desktop;
 use crate::system::recorder::Recorder;
 use crate::system::{self, autostart, clipboard};
+use crate::window::At;
 use anyhow::{Context, Result, bail};
 use std::collections::HashMap;
 use std::fs::File;
@@ -266,6 +267,8 @@ impl Keys {
                 &format!(
                     "Microphone off after {minutes} min. The text comes when you end the dictation."
                 ),
+                // A window in front would receive the text.
+                None,
             );
         })?);
         let _ = self.jobs.send(Job::Prepare);
@@ -413,7 +416,7 @@ impl Worker {
             "It is in Thula, under Last texts."
         };
         std::fs::remove_file(&file)?;
-        desktop::notify(&title, &format!("{e:#}\n{then}"));
+        desktop::notify(&title, &format!("{e:#}\n{then}"), Some(At::Home));
         Err(e)
     }
 
@@ -434,7 +437,11 @@ impl Worker {
         }
         if !self.remembers(&text) {
             clipboard::copy(&text)?;
-            desktop::notify("Transcribed", "The text is in the clipboard.");
+            desktop::notify(
+                "Transcribed",
+                "The text is in the clipboard.",
+                Some(At::Home),
+            );
         }
         recording.delete()
     }
@@ -454,6 +461,7 @@ impl Worker {
             desktop::notify(
                 "A mistake in the vocabulary",
                 &format!("In the file, {mistake}.\n{meanwhile} Open Thula, Vocabulary."),
+                Some(At::Vocabulary),
             );
         }
         self.mistake = mistake;

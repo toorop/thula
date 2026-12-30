@@ -1,4 +1,4 @@
-use crate::{folders, logs, settings, typed};
+use crate::{editor, folders, logs, settings, typed};
 use anyhow::{Context, Result, anyhow, bail};
 use serde::Deserialize;
 use std::collections::{BTreeMap, HashMap};
@@ -134,9 +134,8 @@ impl Vocabulary {
         Ok(name)
     }
 
-    /// With the program of the system for this kind of file.
     pub fn open() -> Result<()> {
-        open::that_detached(Self::path()).context("cannot open the vocabulary")
+        editor::open(&Self::path()).context("cannot open the vocabulary")
     }
 
     /// Reads the file, changes it and writes it back at once: something else may have

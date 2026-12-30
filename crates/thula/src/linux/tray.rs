@@ -69,14 +69,14 @@ impl ksni::Tray for Icon {
     }
 
     fn activate(&mut self, _: i32, _: i32) {
-        window::open();
+        window::open(None);
     }
 
     /// For the right button, and for the bars that only know menus.
     fn menu(&self) -> Vec<MenuItem<Self>> {
         let open = StandardItem {
             label: "Open Thula".into(),
-            activate: Box::new(|_| window::open()),
+            activate: Box::new(|_| window::open(None)),
             ..Default::default()
         };
         vec![open.into()]

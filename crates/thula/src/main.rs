@@ -20,11 +20,13 @@ use system::{clipboard, recorder::Recorder};
 use thula_core::{
     Audio, Choice, Config, Vocabulary, config::EngineKind, engine, import, logs, openrouter,
 };
+use window::At;
 
 const USAGE: &str = "Usage:
   thula start|stop|toggle           dictate into the focused window
   thula quit                        stop the program kept in memory
   thula window                      open the window with the settings
+  thula window vocabulary           open it on this page; also: home
   thula history                     the last texts, the newest first
   thula history copy N              copy one of them, whole
   thula history clear               forget them all
@@ -53,7 +55,7 @@ fn run() -> i32 {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     // Those that nobody typed.
-    let stays = matches!(args[..], ["daemon"] | ["window"] | ["paste", _]);
+    let stays = matches!(args[..], ["daemon"] | ["window", ..] | ["paste", _]);
     if stays {
         logs::to_stderr();
     } else {
@@ -67,9 +69,10 @@ fn run() -> i32 {
     let done = match args[..] {
         // A double-click.
         #[cfg(windows)]
-        [] => daemon::wake().map(|()| window::open()),
+        [] => daemon::wake().map(|()| window::open(None)),
         [command @ ("start" | "stop" | "toggle" | "quit")] => daemon::send(command).map(drop),
-        ["window"] => window::run(),
+        ["window"] => window::run(None),
+        ["window", page] if let Some(at) = At::named(page) => window::run(Some(at)),
         ["history"] => history(),
         ["history", "copy", number] => copy(number),
         ["history", "clear"] => daemon::send("history clear").map(drop),
@@ -104,7 +107,7 @@ fn run() -> i32 {
             logs::error(format!("{e:#}"));
             #[cfg(windows)]
             if stays || args.is_empty() {
-                system::desktop::notify("Thula stopped", &format!("{e:#}"));
+                system::desktop::notify("Thula stopped", &format!("{e:#}"), None);
             }
             1
         }

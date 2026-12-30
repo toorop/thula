@@ -37,7 +37,7 @@ pub fn open() {
                 Err(_) if start.elapsed() < PATIENCE => std::thread::sleep(Duration::from_secs(1)),
                 Err(e) => {
                     logs::error(format!("icon: {e:#}"));
-                    return desktop::notify("No icon near the clock", &format!("{e:#}"));
+                    return desktop::notify("No icon near the clock", &format!("{e:#}"), None);
                 }
             }
         };
@@ -82,12 +82,12 @@ fn show() -> Result<TrayIcon> {
             ..
         } = event
         {
-            window::open();
+            window::open(None);
         }
     }));
     MenuEvent::set_event_handler(Some(Arc::new(|event: MenuEvent| {
         match event.id().as_ref() {
-            OPEN => window::open(),
+            OPEN => window::open(None),
             QUIT => quit(),
             _ => {}
         }
@@ -108,6 +108,6 @@ fn show() -> Result<TrayIcon> {
 fn quit() {
     match daemon::send(link::QUIT) {
         Ok(_) => desktop::close(),
-        Err(e) => desktop::notify("Thula does not quit yet", &format!("{e:#}")),
+        Err(e) => desktop::notify("Thula does not quit yet", &format!("{e:#}"), None),
     }
 }

@@ -64,7 +64,7 @@ The notification says why, and the recording is kept.
 | *no service named …* | The settings ask for a service that is not there. Select another profile |
 | *in …config.toml* | There is a mistake in the [settings file](/docs/settings-file/) |
 
-Then open Thula and click [**Try again**](/docs/dictating/#if-something-fails).
+Then click the notification, or open Thula, and click [**Try again**](/docs/dictating/#if-something-fails).
 
 ## "No credit left"
 

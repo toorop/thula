@@ -100,7 +100,7 @@ It can be large: with 50,000 words, reading and correcting still take less than 
 
 A missing comma does not stop you. Thula tells you once, with the number of the line, and goes on with the **last good version**.
 
-Then open **Vocabulary**:
+Click the notification, or open Thula and go to **Vocabulary**:
 
-- **Open the file** lets you correct it.
+- **Open the file** lets you correct it. On Windows, it opens in the program that you have chosen for `.toml` files, or else in Notepad.
 - **Use the last good version** goes back to it. The file with the mistake is kept next to it, as `vocabulary.mistake-1.toml`, because your last words may be in it.

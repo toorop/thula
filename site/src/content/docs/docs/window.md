@@ -6,6 +6,7 @@ description: A tour of the three pages of Thula, and how to open, move and close
 ## Open it
 
 - Click the icon of Thula in the bar. On Windows, it is near the clock.
+- Or click a **notification** that asks you to open Thula: the window opens on the right page, **Vocabulary** for a mistake in the vocabulary, **Home** for a dictation that failed. The one that says that a dictation has reached its [maximum length](/docs/dictating/#long-dictations) opens nothing: the window would take the place of the application that you are dictating into.
 - Or run `thula window`.
 
 There is only one window: opening it again brings it back to the front. You can close it at any time, dictation goes on without it.

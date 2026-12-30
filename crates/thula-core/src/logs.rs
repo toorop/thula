@@ -3,7 +3,7 @@
 //! The file is made to be sent to somebody else: never a text that was dictated, nor a
 //! key. Libraries do not write in it, since nobody can tell what they would say.
 
-use crate::{Config, folders};
+use crate::{Config, editor, folders};
 use anyhow::{Context, Result};
 use serde::Deserialize;
 use std::fmt::Display;
@@ -174,9 +174,8 @@ pub fn clear() -> Result<()> {
     Ok(())
 }
 
-/// In the editor of the user.
 pub fn open() -> Result<()> {
-    open::that_detached(file()).context("nothing here can open the logs")
+    editor::open(&file()).context("nothing here can open the logs")
 }
 
 #[cfg(test)]

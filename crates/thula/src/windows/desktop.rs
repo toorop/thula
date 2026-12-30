@@ -4,6 +4,7 @@ use super::notice;
 use super::pill::{self, Now};
 use super::recorder;
 use crate::daemon::Phase;
+use crate::window::At;
 use anyhow::{Context, Result};
 use std::path::Path;
 use std::ptr::null_mut;
@@ -126,8 +127,9 @@ unsafe extern "system" fn is_it(window: HWND, found: LPARAM) -> i32 {
     0
 }
 
-pub fn notify(title: &str, text: &str) {
-    if let Err(e) = notice::show(title, text) {
+/// A click opens the window at this page.
+pub fn notify(title: &str, text: &str, click: Option<At>) {
+    if let Err(e) = notice::show(title, text, click) {
         logs::error(format!("no notification: {e:#}"));
     }
 }

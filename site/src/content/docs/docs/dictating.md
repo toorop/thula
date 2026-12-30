@@ -69,7 +69,7 @@ The limit is `max_minutes` in the [settings file](/docs/settings-file/).
 
 No connection, no credit left, a key that has expired, a server that is down: a notification says what happened, and **the recording is kept**.
 
-Open Thula. In **Home**, the recording is under **Not transcribed**, with its time and its length:
+Click the notification, or open Thula. In **Home**, the recording is under **Not transcribed**, with its time and its length:
 
 | Button | What it does |
 |---|---|

@@ -15,9 +15,33 @@ use iced::{Element, Fill, Size, Subscription, Task, window};
 use std::time::Duration;
 use thula_core::{Entry, Error, Recording};
 
+/// A page that something else can ask for: a notification, a command.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum At {
+    Home,
+    Vocabulary,
+}
+
+impl At {
+    pub fn name(self) -> &'static str {
+        match self {
+            At::Home => "home",
+            At::Vocabulary => "vocabulary",
+        }
+    }
+
+    pub fn named(name: &str) -> Option<At> {
+        [At::Home, At::Vocabulary]
+            .into_iter()
+            .find(|at| at.name() == name)
+    }
+}
+
 /// What the window needs from the program in memory.
 #[derive(Clone, Copy)]
 pub struct Program {
+    /// The page asked for since the last time, if any. Asked every second.
+    pub wanted: fn() -> Option<At>,
     /// Called after each change of the settings.
     pub changed: fn(),
     /// The last texts, the newest first.
@@ -72,11 +96,12 @@ fn icon() -> Option<window::Icon> {
 }
 
 fn boot(program: Program) -> (Window, Task<Message>) {
-    let window = Window {
+    let mut window = Window {
         page: Page::Home(home::Page::open(program)),
         program,
     };
-    (window, Task::none())
+    let task = window.go();
+    (window, task)
 }
 
 struct Window {
@@ -111,6 +136,19 @@ enum Message {
 }
 
 impl Window {
+    /// To the page asked for. What is being typed there stays if it is already open.
+    fn go(&mut self) -> Task<Message> {
+        match ((self.program.wanted)(), &self.page) {
+            (Some(At::Home), Page::Settings(_) | Page::Vocabulary(_)) => {
+                self.update(Message::OpenHome)
+            }
+            (Some(At::Vocabulary), Page::Home(_) | Page::Settings(_)) => {
+                self.update(Message::OpenVocabulary)
+            }
+            _ => Task::none(),
+        }
+    }
+
     fn update(&mut self, message: Message) -> Task<Message> {
         match (message, &mut self.page) {
             (Message::OpenHome, _) => {
@@ -124,9 +162,20 @@ impl Window {
                 self.page = Page::Vocabulary(page);
                 return task.map(Message::Vocabulary);
             }
-            (Message::Read, Page::Home(page)) => page.read(),
-            (Message::Read, Page::Settings(page)) => return page.tick().map(Message::Settings),
-            (Message::Read, Page::Vocabulary(page)) => page.read(),
+            (Message::Read, page) => {
+                let read = match page {
+                    Page::Home(page) => {
+                        page.read();
+                        Task::none()
+                    }
+                    Page::Settings(page) => page.tick().map(Message::Settings),
+                    Page::Vocabulary(page) => {
+                        page.read();
+                        Task::none()
+                    }
+                };
+                return Task::batch([read, self.go()]);
+            }
             (Message::Home(message), Page::Home(page)) => {
                 return page.update(message).map(Message::Home);
             }
