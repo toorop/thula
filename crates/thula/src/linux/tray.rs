@@ -12,10 +12,12 @@ use ksni::menu::{MenuItem, StandardItem};
 use thula_core::logs;
 
 /// The rune ansuz, whose Old English descendant means "mouth". A name in `-symbolic`
-/// lets the bar paint it in the color of the theme. Its branches are longer and further
+/// lets the bar paint it in the color of the theme. What comes before has no dash and is not
+/// "thula": a bar that looks in its theme first would find the icon of the application there,
+/// and paint its whole square. Its branches are longer and further
 /// apart than in the large drawing: some bars give it only 13 pixels.
 const ICON: (&str, &str) = (
-    "thula-symbolic",
+    "thulabar-symbolic",
     r##"<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 24 24"><path d="M5.6 24V3.2l13.2 7.4M5.6 12l13.2 7.4" fill="none" stroke="#fff" stroke-width="3.5"/></svg>"##,
 );
 
@@ -80,5 +82,14 @@ impl ksni::Tray for Icon {
             ..Default::default()
         };
         vec![open.into()]
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn the_icon_of_the_application_is_not_taken_for_this_one() {
+        let name = super::ICON.0.strip_suffix("-symbolic").unwrap();
+        assert!(name != "thula" && !name.contains('-'));
     }
 }

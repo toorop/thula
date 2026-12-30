@@ -5,6 +5,7 @@
 
 mod home;
 mod look;
+mod mistake;
 mod settings;
 mod vocabulary;
 

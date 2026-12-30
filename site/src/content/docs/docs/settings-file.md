@@ -11,9 +11,16 @@ On Linux: `~/.config/thula/config.toml`. [The other systems](/docs/files/).
 - It is read again at each dictation: there is nothing to restart. Only the [dictation keys](/docs/dictation-keys/#in-the-settings-file) wait a little longer.
 - When the window changes something, your comments stay.
 
-:::caution
-A mistake in this file stops the dictations until it is corrected. A notification says what is wrong, and the recording is kept. An unknown name counts as a mistake, so that a typo does not go unnoticed.
-:::
+## A mistake in the file
+
+A typo does not stop you. Thula tells you once, with the number of the line, and goes on with the **last good version**: the file as it was the last time that it could be read. An unknown name counts as a mistake, so that a typo does not go unnoticed.
+
+Click the notification, or open Thula. Until the file is corrected, **Home** and **Settings** show two buttons:
+
+- **Open the file** lets you correct it. The window comes back by itself once it is.
+- **Use the last good version** goes back to it. The file with the mistake is kept next to it, as `config.mistake-1.toml`.
+
+If there is no good version yet, because the file was wrong from the start, dictations fail until it is corrected, and **what you said is kept**. Thula does not guess: with the wrong engine, your voice could be sent where you do not want it.
 
 ## Example
 

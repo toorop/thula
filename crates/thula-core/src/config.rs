@@ -1,3 +1,5 @@
+use crate::by_hand::{self, File, Mistake};
+use crate::editor;
 use crate::folders::{self, expand_home};
 use crate::hold::Hold;
 use crate::logs::{self, Logs};
@@ -8,10 +10,15 @@ use crate::settings::Change;
 use anyhow::{Context, Result, bail};
 use serde::Deserialize;
 use std::num::NonZeroU32;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 /// As a language: the engine guesses.
 pub const AUTO: &str = "auto";
+
+const FILE: File<Config> = File {
+    name: "config",
+    parse: Config::parse,
+};
 
 /// `config.toml`. Every line is optional.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -238,18 +245,50 @@ impl Config {
     }
 
     pub fn path() -> PathBuf {
-        folders::config().join("config.toml")
+        FILE.path()
     }
 
     pub fn load() -> Result<Config> {
-        let mut config: Config = read_toml(&Config::path())?;
-        config.tidy();
-        logs::set(config.logs);
-        Ok(config)
+        FILE.load().inspect(|config| logs::set(config.logs))
     }
 
-    pub(crate) fn parse(text: &str) -> Result<Config> {
-        let mut config: Config = toml::from_str(text)?;
+    /// The file may have been changed by hand.
+    pub fn check() -> Result<Config, Mistake> {
+        FILE.check().inspect(|config| logs::set(config.logs))
+    }
+
+    /// With a mistake in the file, its last good version. If there is none, an error: the
+    /// default engine is an online one, and a voice only goes where the user has said.
+    pub fn for_dictation() -> Result<(Config, Option<Mistake>)> {
+        match FILE.for_dictation() {
+            (Some(config), mistake) => {
+                logs::set(config.logs);
+                Ok((config, mistake))
+            }
+            (None, _) => bail!("{:#}", Config::load().err().context("try again")?),
+        }
+    }
+
+    /// Whether `restore` has something to give back.
+    pub fn has_last_good() -> bool {
+        FILE.has_last_good()
+    }
+
+    pub(crate) fn keep() {
+        FILE.keep();
+    }
+
+    /// The name of the version with the mistake is returned.
+    pub fn restore() -> Result<String> {
+        FILE.restore()
+    }
+
+    pub fn open() -> Result<()> {
+        editor::open(&Config::path()).context("cannot open the settings")
+    }
+
+    pub(crate) fn parse(text: &str) -> Result<Config, Mistake> {
+        let mut config: Config = by_hand::parse(text)?;
         config.tidy();
         Ok(config)
     }
@@ -258,15 +297,6 @@ impl Config {
         self.local.model = expand_home(&self.local.model);
         self.profiles.iter_mut().for_each(Profile::expand_home);
         self.language.take_if(|language| language == AUTO);
-    }
-}
-
-/// A missing file gives the default value.
-pub(crate) fn read_toml<T: Default + serde::de::DeserializeOwned>(path: &Path) -> Result<T> {
-    match std::fs::read_to_string(path) {
-        Ok(text) => toml::from_str(&text).with_context(|| format!("in {}", path.display())),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(T::default()),
-        Err(e) => Err(e).with_context(|| format!("cannot read {}", path.display())),
     }
 }
 
@@ -303,10 +333,7 @@ mod tests {
         let some = read("dictation_keys = [\"ctrl+windows\", \"F8\"]").unwrap();
         assert_eq!(some, [Hold::defaults()[0], Hold::F(8)]);
         let wrong = read("dictation_keys = [\"Space\"]").unwrap_err();
-        assert!(
-            format!("{wrong:#}").contains("\"Space\" is not a key"),
-            "{wrong:#}"
-        );
+        assert!(wrong.why.contains("\"Space\" is not a key"), "{wrong}");
         // What is around stays.
         let change = Change {
             dictation_keys: Some(some),
@@ -322,6 +349,9 @@ mod tests {
 
     #[test]
     fn a_typo_is_reported() {
-        assert!(toml::from_str::<Config>("engin = \"local\"").is_err());
+        let wrong = Config::parse("style = \"clean\"\nengin = \"local\"").unwrap_err();
+        assert_eq!(wrong.to_string(), "near line 2: unknown field `engin`");
+        let wrong = Config::parse("style = \"cleen\"").unwrap_err().why;
+        assert!(wrong.contains("verbatim"), "{wrong}");
     }
 }

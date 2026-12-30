@@ -80,7 +80,7 @@ The notification says why, and the recording is kept.
 | *HTTP 403* | The key is refused, or your connection is: some services refuse those that come through a [VPN](/docs/engines/another-service/#if-the-test-fails) |
 | *no local model at …* | The file is gone. Download it again |
 | *no service named …* | The settings ask for a service that is not there. Select another profile |
-| *in …config.toml* | There is a mistake in the [settings file](/docs/settings-file/) |
+| *in …config.toml* | There is a mistake in the [settings file](/docs/settings-file/#a-mistake-in-the-file), and Thula has no good version of it |
 
 Then click the notification, or open Thula, and click [**Try again**](/docs/dictating/#if-something-fails).
 
@@ -100,9 +100,9 @@ In both cases **what you said is kept**. Get its text later, or with another pro
 
 Thula only knows it when a dictation is refused: it cannot see how much is left.
 
-## "The settings cannot be read"
+## "A mistake in the settings", "A mistake in the vocabulary"
 
-There is a mistake in `config.toml`. The message gives the line. Correct it, and the window comes back by itself.
+One of the two files was changed by hand, and Thula cannot read it any more. The message gives the line. You can still dictate: the last good version is used meanwhile. See [the settings](/docs/settings-file/#a-mistake-in-the-file) or [the vocabulary](/docs/vocabulary/#a-mistake-in-the-file).
 
 ## I cannot delete an engine or a profile
 

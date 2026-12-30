@@ -56,7 +56,7 @@ thread_local! {
 pub fn obey() {
     let (send, acts) = channel();
     let _ = ACTS.set(send);
-    // Even with a mistake in the settings: the first dictation tells about it.
+    // Even with a mistake in the settings and no good version of them.
     *KEYS.lock().unwrap() = Hold::defaults();
     refresh();
     std::thread::spawn(watch);
@@ -65,7 +65,9 @@ pub fn obey() {
 
 /// Reads the keys again, in case others have been chosen.
 pub fn refresh() {
-    let Ok(config) = Config::load() else { return };
+    let Ok((config, _)) = Config::for_dictation() else {
+        return;
+    };
     let mut keys = KEYS.lock().unwrap();
     if *keys != config.dictation_keys {
         *keys = config.dictation_keys;

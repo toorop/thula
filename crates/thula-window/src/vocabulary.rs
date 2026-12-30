@@ -1,10 +1,11 @@
 //! The page with the words Thula must know, and what other applications know.
 
-use crate::look;
+use crate::{look, mistake};
 use iced::widget::{column, container, operation, row, space, text};
 use iced::{Element, Fill, Task};
+use thula_core::by_hand::Mistake;
 use thula_core::typed;
-use thula_core::vocabulary::{Entry, Mistake};
+use thula_core::vocabulary::Entry;
 use thula_core::{Vocabulary, import};
 
 const WORD: &str = "word";
@@ -244,7 +245,6 @@ impl Page {
     }
 }
 
-/// The file has been changed by hand, and cannot be read any more.
 fn corrections<'a>(mistake: &Mistake) -> Element<'a, Message> {
     let good = Vocabulary::has_last_good();
     let meanwhile = if good {
@@ -252,16 +252,9 @@ fn corrections<'a>(mistake: &Mistake) -> Element<'a, Message> {
     } else {
         "Dictations go on without it until the file is corrected."
     };
-    let back =
-        good.then(|| look::quiet_button("Use the last good version", Some(Message::Restore)));
-    let buttons = row![look::button("Open the file", Some(Message::Open))].push(back);
-    let content = column![
-        look::say(format!("In the file, {mistake}.")),
-        look::say(meanwhile),
-        buttons.spacing(10)
-    ];
     let title = "There is a mistake in the vocabulary";
-    look::panel(title, [content.spacing(12).into()])
+    let back = good.then_some(Message::Restore);
+    mistake::panel(title, mistake, meanwhile, Message::Open, back)
 }
 
 impl Other {

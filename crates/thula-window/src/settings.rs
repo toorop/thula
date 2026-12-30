@@ -9,13 +9,14 @@ mod service;
 
 pub use dictation::touched;
 
-use crate::{Program, look};
+use crate::{Program, look, mistake};
 use iced::futures::channel::oneshot;
 use iced::widget::{column, container, operation, row};
 use iced::{Element, Task};
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use thula_core::by_hand::Mistake;
 use thula_core::openrouter::Model;
 use thula_core::{
     Choice, Config, Hold, Keys, Logs, Microphone, Microphones, Profile, catalog, download, logs,
@@ -24,7 +25,7 @@ use thula_core::{
 
 pub struct Page {
     place: Place,
-    settings: Result<Settings, String>,
+    settings: Result<Settings, Mistake>,
     /// Why the last click changed nothing.
     refused: Option<String>,
     keys: Keys,
@@ -144,6 +145,9 @@ pub enum Message {
     Microphones(Microphones),
     /// None for the default one.
     Microphone(Option<Microphone>),
+    /// The file has a mistake.
+    OpenSettings,
+    RestoreSettings,
     Autostart(bool),
     History(bool),
     Logs(Logs),
@@ -207,7 +211,10 @@ impl Page {
     pub fn open(program: Program) -> Page {
         let mut page = Page {
             place: Place::Summary,
-            settings: Err(String::new()),
+            settings: Err(Mistake {
+                line: None,
+                why: String::new(),
+            }),
             refused: None,
             keys: Keys::default(),
             connecting: None,
@@ -259,16 +266,18 @@ impl Page {
     }
 
     pub fn read(&mut self) {
-        let read = || {
-            let config = Config::load()?;
-            let engines = Choice::ready(&config, &self.keys)?;
+        self.settings = Config::check().and_then(|config| {
+            let engines = Choice::ready(&config, &self.keys);
+            let engines = engines.map_err(|e| Mistake {
+                line: None,
+                why: look::reason(e),
+            })?;
             Ok(Settings {
                 config,
                 engines,
                 logs: logs::size(),
             })
-        };
-        self.settings = read().map_err(look::reason);
+        });
         // What the page is about may have gone.
         let Ok(settings) = &self.settings else { return };
         match &self.place {
@@ -365,6 +374,8 @@ impl Page {
                 // Each dictation reads it: the program in memory has nothing to do.
                 return Task::none();
             }
+            Message::OpenSettings => Config::open(),
+            Message::RestoreSettings => Config::restore().map(drop),
             Message::Autostart(on) => Config::save_autostart(on),
             Message::History(on) => Config::save_history(on),
             Message::Logs(logs) => Config::save_logs(logs),
@@ -612,7 +623,8 @@ impl Page {
         let settings = match &self.settings {
             Ok(settings) => settings,
             Err(why) => {
-                return look::scroll(page.push(look::warning("The settings cannot be read", why)));
+                let (open, restore) = (Message::OpenSettings, Message::RestoreSettings);
+                return look::scroll(page.push(mistake::in_the_settings(why, open, restore)));
             }
         };
         let page = look::scroll(match &self.place {

@@ -6,7 +6,7 @@ use crate::folders::shorten_home;
 use crate::hold::Hold;
 use crate::keys;
 use crate::logs;
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, anyhow, bail};
 use std::path::{Path, PathBuf};
 use toml_edit::{Array, ArrayOfTables, DocumentMut, Item, Table, TableLike, Value};
 
@@ -103,7 +103,8 @@ pub(crate) fn edit(change: impl FnOnce(&mut DocumentMut) -> Result<bool>) -> Res
     let mut new: DocumentMut = old.parse()?;
     let asks_engine = change(&mut new)?;
     let new = new.to_string();
-    let config = Config::parse(&new).with_context(|| format!("in {}", path.display()))?;
+    let config =
+        Config::parse(&new).map_err(|mistake| anyhow!("in {}, {mistake}", path.display()))?;
     match config.engine {
         _ if !asks_engine => {}
         EngineKind::Gemini => drop(keys::get(keys::GEMINI)?),
@@ -113,6 +114,7 @@ pub(crate) fn edit(change: impl FnOnce(&mut DocumentMut) -> Result<bool>) -> Res
         EngineKind::Local => bail!("no local model at {}", config.local.model.display()),
     }
     replace(&path, &new)?;
+    Config::keep();
     logs::detail("settings changed");
     Ok(())
 }

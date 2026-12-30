@@ -1,9 +1,9 @@
-use crate::{editor, folders, logs, settings, typed};
-use anyhow::{Context, Result, anyhow, bail};
+use crate::by_hand::{File, Mistake, parse};
+use crate::{editor, settings, typed};
+use anyhow::{Context, Result, bail};
 use serde::Deserialize;
 use std::collections::{BTreeMap, HashMap};
-use std::io::ErrorKind;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use toml_edit::{Array, DocumentMut, Item, RawString, TableLike, Value};
 
 /// `vocabulary.toml`, next to the settings.
@@ -25,113 +25,40 @@ pub struct Entry {
     pub heard: Vec<String>,
 }
 
-/// What is wrong in the file, for who wants to correct it.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Mistake {
-    /// Where the reading stopped. What is wrong may be just before.
-    pub line: Option<usize>,
-    pub why: String,
-}
-
-impl std::fmt::Display for Mistake {
-    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-        match self.line {
-            Some(line) => write!(f, "near line {line}: {}", self.why),
-            None => f.write_str(&self.why),
-        }
-    }
-}
-
-fn parse(text: &str) -> Result<Vocabulary, Mistake> {
-    toml::from_str(text).map_err(|e| Mistake {
-        line: e
-            .span()
-            .map(|at| text[..at.start.min(text.len())].matches('\n').count() + 1),
-        why: e.message().into(),
-    })
-}
-
-/// None if there is no file: it is not a mistake.
-fn read(path: &Path) -> Result<Option<String>, Mistake> {
-    match std::fs::read_to_string(path) {
-        Ok(text) => Ok(Some(text)),
-        Err(e) if e.kind() == ErrorKind::NotFound => Ok(None),
-        Err(e) => Err(Mistake {
-            line: None,
-            why: format!("cannot read {}: {e}", path.display()),
-        }),
-    }
-}
+const FILE: File<Vocabulary> = File {
+    name: "vocabulary",
+    parse,
+};
 
 impl Vocabulary {
     pub fn path() -> PathBuf {
-        folders::config().join("vocabulary.toml")
-    }
-
-    /// A copy of the file as it was when it could last be read.
-    fn last_good() -> PathBuf {
-        folders::state().join("vocabulary.good.toml")
+        FILE.path()
     }
 
     /// The file may have been changed by hand.
     pub fn check() -> Result<Vocabulary, Mistake> {
-        parse(&read(&Self::path())?.unwrap_or_default())
+        FILE.check()
     }
 
     pub fn load() -> Result<Vocabulary> {
-        Self::check().map_err(|mistake| anyhow!("in {}, {mistake}", Self::path().display()))
+        FILE.load()
     }
 
     /// A mistake in the file must not stop a dictation: the last good version takes its
     /// place, or nothing if there is none.
     pub fn for_dictation() -> (Vocabulary, Option<Mistake>) {
-        match Self::check() {
-            Ok(vocabulary) => {
-                Self::keep();
-                (vocabulary, None)
-            }
-            Err(mistake) => {
-                let good = read(&Self::last_good()).ok().flatten();
-                let good = good.and_then(|text| parse(&text).ok());
-                (good.unwrap_or_default(), Some(mistake))
-            }
-        }
+        let (vocabulary, mistake) = FILE.for_dictation();
+        (vocabulary.unwrap_or_default(), mistake)
     }
 
     /// Whether `restore` has something to give back.
     pub fn has_last_good() -> bool {
-        Self::last_good().is_file()
+        FILE.has_last_good()
     }
 
-    /// The file is good: a copy can be needed later. Without one, all the rest works.
-    fn keep() {
-        let copy = Self::last_good();
-        let Ok(text) = std::fs::read_to_string(Self::path()) else {
-            return;
-        };
-        // Read again: it may have been changed since it was checked.
-        if parse(&text).is_err() || std::fs::read_to_string(&copy).is_ok_and(|old| old == text) {
-            return;
-        }
-        if let Err(e) = settings::replace(&copy, &text) {
-            logs::error(format!("copy of the vocabulary: {e:#}"));
-        }
-    }
-
-    /// Goes back to the last good version. The other one is kept next to it, since it may
-    /// hold new words; its name is returned.
+    /// The name of the version with the mistake is returned: it may hold new words.
     pub fn restore() -> Result<String> {
-        let path = Self::path();
-        let good = std::fs::read_to_string(Self::last_good()).context("no good version kept")?;
-        let names = (1..).map(|n| format!("vocabulary.mistake-{n}.toml"));
-        let mut names = names.filter(|name| !path.with_file_name(name).exists());
-        let name = names.next().expect("numbers have no end");
-        std::fs::copy(&path, path.with_file_name(&name)).context("cannot keep the other one")?;
-        settings::replace(&path, &good)?;
-        logs::info(format!(
-            "vocabulary: back to the last good version, the other is {name}"
-        ));
-        Ok(name)
+        FILE.restore()
     }
 
     pub fn open() -> Result<()> {
@@ -157,7 +84,7 @@ impl Vocabulary {
             text => text.with_context(|| format!("cannot read {}", path.display()))?,
         };
         settings::replace(&path, &self.write(&old)?)?;
-        Self::keep();
+        FILE.keep();
         Ok(())
     }
 
@@ -571,12 +498,12 @@ mod tests {
 
     #[test]
     fn a_mistake_says_where_it_is() {
-        let line = |text: &str| parse(text).unwrap_err().line;
+        let line = |text: &str| parse::<Vocabulary>(text).unwrap_err().line;
         assert_eq!(line("words = [\n  \"é\"\n  \"b\",\n]\n"), Some(3));
         assert_eq!(line("word = [\"a\"]\n"), Some(1));
         assert_eq!(line("[heard]\na = [\"x\"]\n\na = [\"y\"]\n"), Some(4));
         assert_eq!(line("[heard]\nSkali = \"scali\"\n"), Some(2));
-        assert!(parse("words = [\"a\"").is_err());
+        assert!(parse::<Vocabulary>("words = [\"a\"").is_err());
     }
 
     #[test]

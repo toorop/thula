@@ -19,13 +19,13 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use thula_core::{
     Audio, Choice, Config, History, Vocabulary,
     audio::RATE,
+    by_hand::Mistake,
     engine,
     engine::Engine,
     history::Entry,
     kept::{self, Recording, State},
     link::{self, Link, Listener},
     logs, text,
-    vocabulary::Mistake,
 };
 
 /// Sends a command to the program in memory. `start`, `toggle` and `retry` launch it first
@@ -133,7 +133,8 @@ pub fn run() -> Result<()> {
         history: history.clone(),
         tries: tries.clone(),
         engine: None,
-        mistake: None,
+        in_settings: None,
+        in_vocabulary: None,
     };
     let worker = std::thread::spawn(move || worker.run(queue));
     let mut keys = Keys {
@@ -270,8 +271,8 @@ impl Keys {
         {
             logs::error(format!("{e:#}"));
         }
-        // A mistake in the settings is reported by the worker, with the sound kept.
-        let config = Config::load().unwrap_or_default();
+        // A mistake in the settings is reported by the worker.
+        let config = Config::for_dictation().map_or_else(|_| Config::default(), |(good, _)| good);
         let minutes = config.max_minutes;
         self.recorder = Some(Recorder::start(
             config.microphone.as_ref(),
@@ -330,13 +331,29 @@ impl Keys {
     }
 }
 
+/// Says once what is wrong in a file.
+fn tell(known: &mut Option<Mistake>, new: Option<Mistake>, file: &str, meanwhile: &str, at: At) {
+    if let Some(mistake) = &new
+        && known.as_ref() != Some(mistake)
+    {
+        logs::error(format!("{file}, {mistake}"));
+        desktop::notify(
+            &format!("A mistake in the {file}"),
+            &format!("In the file, {mistake}.\n{meanwhile} Open Thula to correct it."),
+            Some(at),
+        );
+    }
+    *known = new;
+}
+
 struct Worker {
     status: Arc<Mutex<Status>>,
     history: Arc<Mutex<History>>,
     tries: Tries,
     engine: Option<(Config, Box<dyn Engine>)>,
-    /// The one of the vocabulary that the user knows about.
-    mistake: Option<Mistake>,
+    /// Those that the user knows about.
+    in_settings: Option<Mistake>,
+    in_vocabulary: Option<Mistake>,
 }
 
 impl Worker {
@@ -382,7 +399,15 @@ impl Worker {
 
     /// Opens the engine again only if the settings have changed.
     fn prepare(&mut self) -> Result<()> {
-        let config = Config::load()?;
+        let (config, mistake) = Config::for_dictation()?;
+        let meanwhile = "Until it is corrected, its last good version is used.";
+        tell(
+            &mut self.in_settings,
+            mistake,
+            "settings",
+            meanwhile,
+            At::Home,
+        );
         if let Some((used, _)) = &mut self.engine
             && used.same_engine(&config)
         {
@@ -439,7 +464,7 @@ impl Worker {
                 }
             }
             Err(e) => {
-                if Config::load().is_ok_and(|config| Choice::none_ready(&config)) {
+                if Config::for_dictation().is_ok_and(|(config, _)| Choice::none_ready(&config)) {
                     // Otherwise it would be about the key of a service that nobody chose.
                     let why = anyhow!("Thula needs one to turn your voice into text.");
                     ("No engine yet".into(), why)
@@ -486,25 +511,15 @@ impl Worker {
         recording.delete()
     }
 
-    /// Says once what is wrong in the file, and goes on.
     fn vocabulary(&mut self) -> Vocabulary {
         let (vocabulary, mistake) = Vocabulary::for_dictation();
-        if let Some(mistake) = &mistake
-            && self.mistake.as_ref() != Some(mistake)
-        {
-            logs::error(format!("vocabulary, {mistake}"));
-            let meanwhile = if Vocabulary::has_last_good() {
-                "Until it is corrected, its last good version is used."
-            } else {
-                "Until it is corrected, dictations go on without it."
-            };
-            desktop::notify(
-                "A mistake in the vocabulary",
-                &format!("In the file, {mistake}.\n{meanwhile} Open Thula, Vocabulary."),
-                Some(At::Vocabulary),
-            );
-        }
-        self.mistake = mistake;
+        let meanwhile = if Vocabulary::has_last_good() {
+            "Until it is corrected, its last good version is used."
+        } else {
+            "Until it is corrected, dictations go on without it."
+        };
+        let known = &mut self.in_vocabulary;
+        tell(known, mistake, "vocabulary", meanwhile, At::Vocabulary);
         vocabulary
     }
 

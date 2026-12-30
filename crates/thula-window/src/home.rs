@@ -1,9 +1,9 @@
 //! The first page: what is used every day. What is set once is in the settings.
 
-use crate::{Program, look};
+use crate::{Program, look, mistake};
 use iced::widget::{column, row};
 use iced::{Element, Task, window};
-use thula_core::{Choice, Config, Entry, Profile, Recording, kept::State};
+use thula_core::{Choice, Config, Entry, Profile, Recording, by_hand::Mistake, kept::State};
 
 /// What is shown of the texts at first: this many, cut at this length.
 const LAST: usize = 3;
@@ -16,7 +16,7 @@ pub struct Page {
     texts: Vec<Entry>,
     /// All the texts are shown, whole.
     every_text: bool,
-    config: Result<Config, String>,
+    config: Result<Config, Mistake>,
     /// There is nothing to dictate with yet.
     no_engine: bool,
     /// Why the last click changed nothing.
@@ -38,11 +38,14 @@ pub enum Message {
     Delete(Recording),
     ReallyDelete,
     Keep,
+    /// The settings have a mistake.
+    OpenSettings,
+    RestoreSettings,
 }
 
 impl Page {
     pub fn open(program: Program) -> Page {
-        let config = Config::load().map_err(look::reason);
+        let config = Config::check();
         Page {
             kept: (program.kept)(),
             deleting: None,
@@ -58,7 +61,7 @@ impl Page {
     pub fn read(&mut self) {
         self.kept = (self.program.kept)();
         self.texts = (self.program.texts)();
-        self.config = Config::load().map_err(look::reason);
+        self.config = Config::check();
         // It may arrive from elsewhere. The other way round, one would be on another page.
         self.no_engine = self.no_engine && self.config.as_ref().is_ok_and(Choice::none_ready);
     }
@@ -94,6 +97,8 @@ impl Page {
                 self.read();
                 return Task::none();
             }
+            Message::OpenSettings => Config::open(),
+            Message::RestoreSettings => Config::restore().map(drop),
             Message::Profile(profile) => profile.save(),
         };
         self.refused = done.err().map(look::reason);
@@ -107,6 +112,10 @@ impl Page {
         if let Some(why) = &self.refused {
             page = page.push(look::warning("Nothing changed", why));
         }
+        if let Err(why) = &self.config {
+            let (open, restore) = (Message::OpenSettings, Message::RestoreSettings);
+            page = page.push(mistake::in_the_settings(why, open, restore));
+        }
         if self.no_engine {
             page = page.push(needs_engine());
         }
@@ -117,7 +126,7 @@ impl Page {
         }
         page = match &self.config {
             Ok(config) => page.push(profiles(config)),
-            Err(why) => page.push(look::warning("The settings cannot be read", why)),
+            Err(_) => page,
         };
         look::scroll(page)
     }

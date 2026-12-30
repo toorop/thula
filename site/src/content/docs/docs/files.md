@@ -14,7 +14,7 @@ Only the Linux version is in use today. The folders of Windows and macOS are tho
 | Local models | `~/.local/share/thula/models/` |
 | Logs | `~/.local/state/thula/thula.log` |
 | Recordings that failed | `~/.local/state/thula/failed/` |
-| Last good version of the vocabulary | `~/.local/state/thula/vocabulary.good.toml` |
+| Last good versions of the settings and of the vocabulary | `~/.local/state/thula/config.good.toml` and `vocabulary.good.toml` |
 | Start with the computer | `~/.config/autostart/thula.desktop` |
 | Previous version of the program, kept by `install.sh` | `~/.local/state/thula/previous` |
 
@@ -26,6 +26,7 @@ The variables `XDG_CONFIG_HOME`, `XDG_DATA_HOME` and `XDG_STATE_HOME` are respec
 | Local models | `%LOCALAPPDATA%\thula\models\` | `~/Library/Application Support/thula/models/` |
 | Logs | `%LOCALAPPDATA%\thula\` | `~/Library/Logs/thula/` |
 | Recordings that failed | `%LOCALAPPDATA%\thula\failed\` | `~/Library/Application Support/thula/failed/` |
+| Last good versions of both | `%LOCALAPPDATA%\thula\` | `~/Library/Application Support/thula/` |
 | Start with the computer | The registry: `Thula`, in `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run` | |
 | Icon of the notifications | `%LOCALAPPDATA%\thula\icon.png` | |
 
