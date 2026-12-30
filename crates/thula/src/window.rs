@@ -27,6 +27,7 @@ pub fn run(at: Option<At>) -> Result<()> {
     let program = thula_window::Program {
         wanted,
         keys: system::KEYS,
+        blocked: system::blocked,
         microphones: recorder::microphones,
         changed,
         texts,

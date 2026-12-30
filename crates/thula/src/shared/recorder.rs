@@ -31,6 +31,14 @@ impl Ear {
     }
 }
 
+#[cfg(test)]
+impl Ear {
+    /// Of a microphone that gives nothing.
+    pub fn deaf() -> Ear {
+        Ear(Arc::default())
+    }
+}
+
 /// The one of the last microphone opened, for the wave.
 static EAR: Mutex<Option<Ear>> = Mutex::new(None);
 

@@ -29,6 +29,7 @@ To start Thula again, open the program as you did the first time. If it already 
 
 What you need every day:
 
+- **Allow the dictation key**: only on a Mac, as long as macOS does not let Thula see the keys. The button opens the [right list](/docs/install-mac/#what-macos-asks) of its settings, and this part goes away once Thula is on.
 - **Choose an engine to start**: only as long as there is none. The button leads to the [engines](/docs/engines/) that you can add.
 - **Not transcribed**: the dictations that failed, to [try again or delete](/docs/dictating/#if-something-fails). This part only appears when there is one.
 - **Last texts**: a click copies one of them and closes the window. See [Last texts](/docs/last-texts/).

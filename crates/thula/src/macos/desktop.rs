@@ -54,10 +54,16 @@ pub fn front() -> isize {
         return 0;
     };
     let mine = application.processIdentifier() as i64;
-    windows()
-        .into_iter()
-        .find(|window| window.process == mine)
-        .map_or(0, |window| window.number)
+    let mut windows = windows();
+    windows.retain(|window| window.process == mine);
+    let front = windows.iter().find(|window| !is_strip(window.frame));
+    front.or(windows.first()).map_or(0, |window| window.number)
+}
+
+/// In full screen, macOS puts the title and the tools of an application in a window of their
+/// own, above the one dictated into: as wide as the screen, and very low.
+fn is_strip(frame: CGRect) -> bool {
+    frame.size.width > 8.0 * frame.size.height
 }
 
 /// The one that has the keyboard.
@@ -139,5 +145,24 @@ fn opened() -> Option<Retained<NSRunningApplication>> {
 pub fn notify(title: &str, text: &str, click: Option<At>) {
     if let Err(e) = notice::show(title, text, click) {
         logs::error(format!("no notification: {e:#}"));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use objc2_core_foundation::{CGPoint, CGSize};
+
+    #[test]
+    fn the_bar_of_an_application_in_full_screen_is_not_its_window() {
+        let is_strip =
+            |width, height| super::is_strip(CGRect::new(CGPoint::ZERO, CGSize::new(width, height)));
+        // Those of a MacBook Pro of 16 inches, then the bar of a browser with its tabs.
+        assert!(is_strip(1792.0, 30.0));
+        assert!(is_strip(1792.0, 120.0));
+        assert!(!is_strip(1792.0, 1090.0));
+        // Half of a screen, and a small terminal.
+        assert!(!is_strip(1792.0, 545.0));
+        assert!(!is_strip(570.0, 100.0));
     }
 }

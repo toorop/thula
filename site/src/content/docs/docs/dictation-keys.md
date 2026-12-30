@@ -71,7 +71,7 @@ Some mice have a program to choose what each button sends. Give **F13** to **F24
 
 With Ctrl, Alt, Shift or Windows, it does what it always did: **Alt + F4** still closes a window, even if you dictate with F4.
 
-**Control keys still work.** Ctrl + Windows, Right Ctrl and Right Cmd begin shortcuts too. If another key comes within the first second, as in **Ctrl + Windows + D**, it is a shortcut: Thula forgets what it began to record, and nothing is written. You may see the wave for a moment.
+**Control keys still work.** Ctrl + Windows, Right Ctrl and Right Cmd begin shortcuts too. If another key comes within the first second, as in **Ctrl + Windows + D**, it is a shortcut: Thula forgets what it began to record, and nothing is written. The wave only comes after a fifth of a second, so a quick shortcut does not show it. If you wait before the second key, you see it for a moment. The microphone listens from the start: nothing that you say is lost.
 
 After one second, another key changes nothing: what you are saying is not lost because of a finger in the wrong place.
 

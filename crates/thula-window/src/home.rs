@@ -1,6 +1,6 @@
 //! The first page: what is used every day. What is set once is in the settings.
 
-use crate::{Program, look, mistake};
+use crate::{Blocked, Program, look, mistake};
 use iced::widget::{column, row};
 use iced::{Element, Task, window};
 use thula_core::{Choice, Config, Entry, Profile, Recording, by_hand::Mistake, kept::State};
@@ -10,6 +10,8 @@ const LAST: usize = 3;
 const LENGTH: usize = 140;
 
 pub struct Page {
+    /// Nothing works until its user has allowed this.
+    blocked: Option<Blocked>,
     kept: Vec<Recording>,
     /// The recording that a click would delete for good.
     deleting: Option<Recording>,
@@ -26,6 +28,8 @@ pub struct Page {
 
 #[derive(Debug, Clone)]
 pub enum Message {
+    /// Opens the settings of the system.
+    Allow,
     /// Opens another page: the window sees to it.
     AddEngine,
     /// Copies the text and closes the window: there is nothing left to do but paste.
@@ -47,6 +51,7 @@ impl Page {
     pub fn open(program: Program) -> Page {
         let config = Config::check();
         Page {
+            blocked: (program.blocked)(),
             kept: (program.kept)(),
             deleting: None,
             texts: (program.texts)(),
@@ -59,6 +64,7 @@ impl Page {
     }
 
     pub fn read(&mut self) {
+        self.blocked = (self.program.blocked)();
         self.kept = (self.program.kept)();
         self.texts = (self.program.texts)();
         self.config = Config::check();
@@ -69,6 +75,11 @@ impl Page {
     pub fn update(&mut self, message: Message) -> Task<Message> {
         let done = match message {
             Message::AddEngine => return Task::none(),
+            Message::Allow => {
+                let done = self.blocked.map_or(Ok(()), |blocked| (blocked.allow)());
+                self.refused = done.err().map(look::reason);
+                return Task::none();
+            }
             Message::EveryText => {
                 self.every_text = !self.every_text;
                 return Task::none();
@@ -116,6 +127,7 @@ impl Page {
             let (open, restore) = (Message::OpenSettings, Message::RestoreSettings);
             page = page.push(mistake::in_the_settings(why, open, restore));
         }
+        page = page.push(self.blocked.map(needs_permission));
         if self.no_engine {
             page = page.push(needs_engine());
         }
@@ -197,6 +209,14 @@ impl Page {
         });
         look::passages("Last texts: click to copy", more, rows)
     }
+}
+
+fn needs_permission<'a>(blocked: Blocked) -> Element<'a, Message> {
+    let content = column![
+        look::say(blocked.why),
+        look::button(blocked.button, Some(Message::Allow)),
+    ];
+    look::panel(blocked.title, [content.spacing(12).into()])
 }
 
 fn needs_engine<'a>() -> Element<'a, Message> {

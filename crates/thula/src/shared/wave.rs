@@ -2,8 +2,12 @@
 
 use super::recorder::Ear;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 use thula_core::wave::{DEAF, MARK, MOMENT, Sight, Wave};
+
+/// The wave waits that long, and the microphone does not. A shortcut such as Cmd + C begins with
+/// the same key: most often, it is over by then.
+const LATE: Duration = Duration::from_millis(200);
 
 /// Between the wave and the bottom of the window, at 100 %.
 pub const ABOVE: f32 = 16.0;
@@ -41,6 +45,8 @@ fn run<P: Pill>(news: Receiver<Now>) {
     let mut began = Instant::now();
     let mut heard = false;
     let mut pill: Option<P> = None;
+    // The window where the wave is not shown yet.
+    let mut place = None;
     loop {
         // Nothing to show: nothing to do either, until the next key.
         let new = match (&listening, working) {
@@ -64,7 +70,7 @@ fn run<P: Pill>(news: Receiver<Now>) {
             Some(Now::Listening(window, ear)) => {
                 wave.begin();
                 heard = false;
-                pill = P::new(window);
+                place = Some(window);
                 listening = Some((ear, Instant::now()));
             }
             Some(Now::Working) => {
@@ -73,10 +79,17 @@ fn run<P: Pill>(news: Receiver<Now>) {
                 }
                 listening = None;
                 working = true;
+                // Before that, a shortcut: the marks of the last dictation stay where they are.
+                if let Some(window) = place.take()
+                    && pill.is_none()
+                {
+                    pill = P::new(window);
+                }
             }
             Some(Now::Idle) => {
                 listening = None;
                 working = false;
+                place = None;
             }
             None => {
                 if let Some((ear, _)) = &listening
@@ -85,6 +98,14 @@ fn run<P: Pill>(news: Receiver<Now>) {
                     heard = true;
                     wave.hear(loudest);
                 }
+            }
+        }
+        if let Some((_, since)) = &listening {
+            if since.elapsed() < LATE {
+                continue;
+            }
+            if let Some(window) = place.take() {
+                pill = P::new(window);
             }
         }
         let sight = match &listening {
@@ -99,5 +120,42 @@ fn run<P: Pill>(news: Receiver<Now>) {
         if let Some(pill) = &mut pill {
             pill.draw(&sight);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    static SEEN: AtomicBool = AtomicBool::new(false);
+
+    struct Paper;
+
+    impl Pill for Paper {
+        fn new(_: isize) -> Option<Paper> {
+            Some(Paper)
+        }
+
+        fn draw(&mut self, _: &Sight) {
+            SEEN.store(true, Ordering::SeqCst);
+        }
+    }
+
+    #[test]
+    fn a_quick_shortcut_does_not_show_the_wave() {
+        let pill = start::<Paper>();
+        let say = |now, wait| {
+            pill.send(now).unwrap();
+            std::thread::sleep(wait);
+            SEEN.swap(false, Ordering::SeqCst)
+        };
+        assert!(!say(Now::Listening(1, Ear::deaf()), LATE / 4));
+        assert!(!say(Now::Idle, LATE * 2));
+        assert!(say(Now::Listening(1, Ear::deaf()), LATE * 4));
+        // Let go: the marks, then nothing.
+        assert!(say(Now::Working, LATE * 2));
+        say(Now::Idle, LATE);
+        assert!(!SEEN.load(Ordering::SeqCst));
     }
 }

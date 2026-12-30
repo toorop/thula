@@ -31,6 +31,19 @@ pub fn keys() -> bool {
     unsafe { AXIsProcessTrusted() }
 }
 
+/// Opens the settings of macOS on the list where Thula must be on.
+pub fn open_keys() -> Result<()> {
+    const LIST: &str =
+        "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility";
+    let done = std::process::Command::new("/usr/bin/open")
+        .arg(LIST)
+        .status();
+    if !done.context("cannot open the settings of macOS")?.success() {
+        bail!("macOS does not open its settings: go to Privacy & Security, Accessibility");
+    }
+    Ok(())
+}
+
 /// Fails with what to do, if Thula may not listen.
 pub fn microphone() -> Result<()> {
     match unsafe { AVCaptureDevice::authorizationStatusForMediaType(sound()?) } {

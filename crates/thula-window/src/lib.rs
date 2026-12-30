@@ -48,12 +48,24 @@ pub enum KeysOf {
     Desktop(&'static str),
 }
 
+/// What the system does not let Thula do yet, and how its user can allow it.
+#[derive(Clone, Copy)]
+pub struct Blocked {
+    pub title: &'static str,
+    pub why: &'static str,
+    /// The name of the button that calls `allow`.
+    pub button: &'static str,
+    pub allow: fn() -> Result<(), Error>,
+}
+
 /// What the window needs from the program in memory.
 #[derive(Clone, Copy)]
 pub struct Program {
     /// The page asked for since the last time, if any. Asked every second.
     pub wanted: fn() -> Option<At>,
     pub keys: KeysOf,
+    /// None if Thula can dictate. Asked every second: the answer may come from elsewhere.
+    pub blocked: fn() -> Option<Blocked>,
     /// Those that are connected now. May take a moment.
     pub microphones: fn() -> Microphones,
     /// Called after each change of the settings.

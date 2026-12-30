@@ -17,7 +17,7 @@ pub use key::{pause, refresh};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use thula_core::folders;
-use thula_window::KeysOf;
+use thula_window::{Blocked, KeysOf};
 use windows_sys::Win32::System::Console::{ATTACH_PARENT_PROCESS, AttachConsole};
 
 pub fn name() -> String {
@@ -49,6 +49,11 @@ pub fn daemon() -> Result<Command> {
 
 /// The page of the settings lets the user choose them.
 pub const KEYS: KeysOf = KeysOf::Thula(keys::hush);
+
+/// Nothing to allow first on this system.
+pub fn blocked() -> Option<Blocked> {
+    None
+}
 
 /// Runs the program that stays in memory.
 pub fn hold(work: fn() -> Result<()>) -> Result<()> {

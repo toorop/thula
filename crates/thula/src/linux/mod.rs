@@ -12,7 +12,7 @@ use std::os::unix::fs::DirBuilderExt;
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use thula_window::KeysOf;
+use thula_window::{Blocked, KeysOf};
 
 /// The name this program was started with. A copy under another name is a separate
 /// program in memory: tests run next to the one in use.
@@ -66,6 +66,11 @@ pub const KEYS: KeysOf = KeysOf::Desktop(
      press Alt + Space once to start and once to stop. To use another key, or a button of the \
      mouse, bind it to Thula in the settings of Hyprland.",
 );
+
+/// Nothing to allow first on this system.
+pub fn blocked() -> Option<Blocked> {
+    None
+}
 
 /// Runs the program that stays in memory.
 pub fn hold(work: fn() -> Result<()>) -> Result<()> {

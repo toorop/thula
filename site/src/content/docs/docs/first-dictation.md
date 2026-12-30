@@ -9,7 +9,7 @@ Click the icon of Thula in the bar: a rune, **ᚨ**. If the icon is not there ye
 
 On Windows, the window opens at the end of the [installation](/docs/install-windows/). Later, click the icon near the clock, or open Thula from the Start menu.
 
-On a Mac, open Thula from the Applications folder. It first needs [two permissions](/docs/install-mac/#what-macos-asks).
+On a Mac, open Thula from the Applications folder. It first needs [two permissions](/docs/install-mac/#what-macos-asks): if the one for the key is missing, **Home** says so, with a button to allow it.
 
 ## 2. Add an engine
 

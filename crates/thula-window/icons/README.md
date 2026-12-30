@@ -20,4 +20,4 @@ magick /tmp/{16,20,24,32,40,48,64,128,256}.png app.ico
 
 - `packaging/macos/Thula.icns`: the same two drawings for macOS, with the margin that it wants around them.
 
-The icon in the bar has one color and is in `crates/thula/src/linux/tray.rs`. `bar.rgba` is the same drawing in black, 36 by 36, for macOS, which paints it itself.
+The icon in the bar has one color and is in `crates/thula/src/linux/tray.rs`. `bar.rgba` is the same drawing in black, 32 by 32, for macOS, which paints it itself and shows it half as large.

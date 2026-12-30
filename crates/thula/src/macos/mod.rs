@@ -24,7 +24,7 @@ use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use thula_core::folders;
-use thula_window::KeysOf;
+use thula_window::{Blocked, KeysOf};
 
 pub fn name() -> String {
     "thula".into()
@@ -66,6 +66,16 @@ pub fn daemon() -> Result<Command> {
 
 /// The page of the settings lets the user choose them.
 pub const KEYS: KeysOf = KeysOf::Thula(keys::hush);
+
+/// The question of macOS is easily missed, and the key then does nothing, without a word.
+pub fn blocked() -> Option<Blocked> {
+    (!permission::keys()).then_some(Blocked {
+        title: "Allow the dictation key",
+        why: "macOS does not let Thula see your key yet, nor paste your text. In the list that opens, turn Thula on.",
+        button: "Open the settings of macOS",
+        allow: permission::open_keys,
+    })
+}
 
 /// What stays there as long as the program in memory: the icon, and the keys. macOS asks the
 /// user for what it needs.

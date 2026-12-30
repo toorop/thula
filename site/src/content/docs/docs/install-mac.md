@@ -32,7 +32,9 @@ macOS says this about a program that Apple does not know yet. If your copy comes
 | **Microphone** | To hear you | Nothing can be dictated |
 | **Notifications**, the first time that something goes wrong | To tell you | The reason is only in the [logs](/docs/app-settings/#logs) |
 
-For **Accessibility**, macOS opens its settings: turn **Thula** on in the list. The key works a second later, there is nothing to restart.
+For **Accessibility**, macOS opens its settings: turn **Thula** on in the list. macOS may ask for your password. The key works a second later, there is nothing to restart.
+
+If you have missed that question, open the window of Thula. As long as the permission is missing, **Home** shows **Allow the dictation key**, with a button that opens the right list. If Thula is not in the list, click **+** and choose it in the Applications folder.
 
 What Thula does with the keys that it sees is in [Privacy](/docs/privacy/#the-keyboard).
 

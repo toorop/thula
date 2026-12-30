@@ -15,7 +15,7 @@ On Windows:
 On a Mac:
 
 1. Look at the icon of Thula at the top of the screen. If it is not there, open Thula.
-2. In **System Settings**, **Privacy & Security**, **Accessibility**, Thula must be on. If it is on and nothing happens, take it off the list with **−**, then open Thula again: it was the permission of an older version.
+2. Open the window of Thula. If **Home** shows **Allow the dictation key**, click its button, and turn **Thula** on in the list that opens. It is in **System Settings**, **Privacy & Security**, **Accessibility**. If it is on and nothing happens, take it off the list with **−**, then open Thula again: it was the permission of an older version.
 3. By default, the key is **Cmd**, the one on the **right** of the space bar.
 4. If a password is being typed somewhere, macOS hides the keys from Thula. A window that asks for one may be behind the others.
 

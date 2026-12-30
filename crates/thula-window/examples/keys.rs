@@ -2,15 +2,29 @@
 //! that chooses them, without Windows. It writes the settings for good, so give it others:
 //!
 //!   XDG_CONFIG_HOME=/tmp/thula-keys cargo run --release --example keys
+//!
+//! With `-- blocked`, "Home" is as on a Mac that does not let Thula see the keys yet.
 
 use std::path::PathBuf;
 use thula_core::{Microphone, Microphones};
-use thula_window::{KeysOf, Program};
+use thula_window::{Blocked, KeysOf, Program};
 
 fn main() -> iced::Result {
     let program = Program {
         wanted: || None,
         keys: KeysOf::Thula(|quiet| println!("keys {}", if quiet { "off" } else { "on" })),
+        blocked: || {
+            let wanted = std::env::args().any(|word| word == "blocked");
+            wanted.then_some(Blocked {
+                title: "Allow the dictation key",
+                why: "macOS does not let Thula see your key yet, nor paste your text. In the list that opens, turn Thula on.",
+                button: "Open the settings of macOS",
+                allow: || {
+                    println!("allow");
+                    Ok(())
+                },
+            })
+        },
         microphones: || {
             let one = |id: &str, name: &str| Microphone {
                 id: id.into(),

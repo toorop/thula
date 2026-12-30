@@ -7,9 +7,10 @@ use std::cell::RefCell;
 use thula_core::logs;
 use tray_icon::{Icon, TrayIcon, TrayIconBuilder};
 
-/// The same drawing as in the bar of Linux, twice as large as it is seen. macOS paints it in
-/// the color of its own icons.
-const SIDE: u32 = 36;
+/// The same drawing as in the bar of Linux. macOS paints it in the color of its own icons.
+const SIDE: u32 = 32;
+/// Pixels for one point: 16 points high, as Apple asks. Without this, it would fill the bar.
+const SCALE: f64 = 2.0;
 const DRAWING: &[u8] = include_bytes!("../../../thula-window/icons/bar.rgba");
 
 thread_local! {
@@ -30,6 +31,6 @@ pub fn close() {
 }
 
 fn show() -> Result<TrayIcon> {
-    let icon = Icon::from_rgba(DRAWING.to_vec(), SIDE, SIDE)?;
+    let icon = Icon::from_rgba_with_scale(DRAWING.to_vec(), SIDE, SIDE, SCALE)?;
     tray::show(TrayIconBuilder::new().with_icon_templated(icon))
 }
