@@ -1,9 +1,10 @@
 //! The windows of the other applications and the one of Thula, the wave, the notifications.
 
 use super::notice;
-use super::pill::{self, Now};
-use super::recorder;
+use super::pill::Pill;
 use crate::daemon::Phase;
+use crate::shared::recorder;
+use crate::shared::wave::{self, Now};
 use crate::window::At;
 use anyhow::{Context, Result};
 use std::path::Path;
@@ -32,7 +33,7 @@ pub fn show(phase: Phase, window: Option<&str>) -> Result<()> {
             _ => return Ok(()),
         },
     };
-    let pill = PILL.get_or_init(pill::start);
+    let pill = PILL.get_or_init(wave::start::<Pill>);
     pill.send(now).ok().context("the wave has stopped")
 }
 

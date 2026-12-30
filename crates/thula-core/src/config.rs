@@ -330,8 +330,8 @@ mod tests {
         let read = |text: &str| Config::parse(text).map(|config| config.dictation_keys);
         assert_eq!(read("").unwrap(), Hold::defaults());
         assert_eq!(read("dictation_keys = []").unwrap(), []);
-        let some = read("dictation_keys = [\"ctrl+windows\", \"F8\"]").unwrap();
-        assert_eq!(some, [Hold::defaults()[0], Hold::F(8)]);
+        let some = read("dictation_keys = [\"right ctrl\", \"F8\"]").unwrap();
+        assert_eq!(some, [Hold::RightCtrl, Hold::F(8)]);
         let wrong = read("dictation_keys = [\"Space\"]").unwrap_err();
         assert!(wrong.why.contains("\"Space\" is not a key"), "{wrong}");
         // What is around stays.
@@ -343,7 +343,7 @@ mod tests {
             change
                 .write("# mine\ndictation_keys = [] # here\n")
                 .unwrap(),
-            "# mine\ndictation_keys = [\"Ctrl + Windows\", \"F8\"] # here\n"
+            "# mine\ndictation_keys = [\"Right Ctrl\", \"F8\"] # here\n"
         );
     }
 

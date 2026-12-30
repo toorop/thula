@@ -67,6 +67,11 @@ pub const KEYS: KeysOf = KeysOf::Desktop(
      mouse, bind it to Thula in the settings of Hyprland.",
 );
 
+/// Runs the program that stays in memory.
+pub fn hold(work: fn() -> Result<()>) -> Result<()> {
+    work()
+}
+
 /// What stays there as long as the program in memory: the icon. The keys belong to Hyprland,
 /// which runs the commands.
 pub fn start() {

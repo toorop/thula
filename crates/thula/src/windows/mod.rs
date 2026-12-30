@@ -7,10 +7,11 @@ pub mod desktop;
 mod key;
 mod notice;
 mod pill;
-pub mod recorder;
 mod registry;
 mod tray;
 
+use crate::shared::keys;
+pub use crate::shared::recorder;
 use anyhow::Result;
 pub use key::{pause, refresh};
 use std::path::{Path, PathBuf};
@@ -47,7 +48,12 @@ pub fn daemon() -> Result<Command> {
 }
 
 /// The page of the settings lets the user choose them.
-pub const KEYS: KeysOf = KeysOf::Thula(key::hush);
+pub const KEYS: KeysOf = KeysOf::Thula(keys::hush);
+
+/// Runs the program that stays in memory.
+pub fn hold(work: fn() -> Result<()>) -> Result<()> {
+    work()
+}
 
 /// What stays there as long as the program in memory: the icon, and the keys.
 pub fn start() {

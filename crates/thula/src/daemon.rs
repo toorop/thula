@@ -72,7 +72,7 @@ pub fn history() -> Result<Vec<Entry>> {
 }
 
 /// Launches the program in memory if it is not there.
-#[cfg(windows)]
+#[cfg(not(target_os = "linux"))]
 pub fn wake() -> Result<()> {
     let path = paths::runtime_dir()?.join("socket");
     if Link::open(&path)?.is_none() {
@@ -235,9 +235,9 @@ impl Keys {
                 let _ = self.jobs.send(Job::Forget);
                 system::refresh();
             }
-            #[cfg(windows)]
+            #[cfg(not(target_os = "linux"))]
             "keys off" => system::pause(true),
-            #[cfg(windows)]
+            #[cfg(not(target_os = "linux"))]
             "keys on" => system::pause(false),
             "quit" if self.recorder.is_some() || self.status.lock().unwrap().waiting > 0 => {
                 bail!("busy, try again after this dictation")

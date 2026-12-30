@@ -3,9 +3,21 @@
 use anyhow::Result;
 use std::path::Path;
 
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "macos")))]
 pub fn open(path: &Path) -> Result<()> {
     Ok(open::that_detached(path)?)
+}
+
+/// In the program chosen for texts, most often TextEdit: macOS has none for the settings, whose
+/// name ends in `.toml`.
+#[cfg(target_os = "macos")]
+pub fn open(path: &Path) -> Result<()> {
+    let done = std::process::Command::new("/usr/bin/open")
+        .arg("-t")
+        .arg(path)
+        .status()?;
+    anyhow::ensure!(done.success(), "macOS did not open {}", path.display());
+    Ok(())
 }
 
 /// The program chosen for this kind of file, or Notepad: without one, Windows would ask,

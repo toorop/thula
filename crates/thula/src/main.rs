@@ -3,8 +3,13 @@
 
 mod daemon;
 mod paths;
+#[cfg(not(target_os = "linux"))]
+mod shared;
 #[cfg(target_os = "linux")]
 #[path = "linux/mod.rs"]
+mod system;
+#[cfg(target_os = "macos")]
+#[path = "macos/mod.rs"]
 mod system;
 #[cfg(windows)]
 #[path = "windows/mod.rs"]
@@ -70,6 +75,9 @@ fn run() -> i32 {
         // A double-click.
         #[cfg(windows)]
         [] => daemon::wake().map(|()| window::open(None)),
+        // The one that macOS has just started is the one it brings to the front.
+        #[cfg(target_os = "macos")]
+        [] => daemon::wake().and_then(|()| window::run(None)),
         [command @ ("start" | "stop" | "toggle" | "quit")] => daemon::send(command).map(drop),
         ["window"] => window::run(None),
         ["window", page] if let Some(at) = At::named(page) => window::run(Some(at)),
@@ -81,7 +89,7 @@ fn run() -> i32 {
         ["connect"] => connect(),
         ["profile"] => profiles(),
         ["profile", name] => use_profile(name),
-        ["daemon"] => daemon::run(),
+        ["daemon"] => system::hold(daemon::run),
         #[cfg(target_os = "linux")]
         ["paste", window] => clipboard::run(Some(window)),
         #[cfg(target_os = "linux")]

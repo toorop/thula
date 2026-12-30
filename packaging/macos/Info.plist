@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- `build.sh` writes the version. -->
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key>
+  <string>Thula</string>
+  <key>CFBundleDisplayName</key>
+  <string>Thula</string>
+  <!-- Never to change: macOS keeps the permissions of the user under this name. It is also in
+       crates/thula/src/macos/autostart.rs. -->
+  <key>CFBundleIdentifier</key>
+  <string>com.dppst.thula</string>
+  <key>CFBundleVersion</key>
+  <string>@VERSION@</string>
+  <key>CFBundleShortVersionString</key>
+  <string>@VERSION@</string>
+  <key>CFBundlePackageType</key>
+  <string>APPL</string>
+  <key>CFBundleExecutable</key>
+  <string>Thula</string>
+  <key>CFBundleIconFile</key>
+  <string>Thula</string>
+  <key>LSMinimumSystemVersion</key>
+  <string>@MINIMUM@</string>
+  <key>LSApplicationCategoryType</key>
+  <string>public.app-category.productivity</string>
+  <key>NSHighResolutionCapable</key>
+  <true/>
+  <!-- The keys must be seen at once, even when Thula has done nothing for hours. -->
+  <key>LSAppNapIsDisabled</key>
+  <true/>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>Thula listens while you hold your dictation key, and turns what you say into text.</string>
+</dict>
+</plist>

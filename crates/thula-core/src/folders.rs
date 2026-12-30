@@ -43,6 +43,12 @@ pub fn autostart() -> PathBuf {
     base(places::CONFIG).join("autostart")
 }
 
+/// Where macOS looks for them.
+#[cfg(target_os = "macos")]
+pub fn autostart() -> PathBuf {
+    home().join("Library/LaunchAgents")
+}
+
 /// Downloaded models.
 pub fn models() -> PathBuf {
     folder(places::DATA).join("models")

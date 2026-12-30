@@ -4,11 +4,13 @@ use super::{Message, Page, Place, Settings, background};
 use crate::{KeysOf, look};
 use iced::event::{Event, Status};
 use iced::keyboard::{self, Key, key::Code, key::Named, key::Physical};
-use iced::widget::{column, container};
+use iced::widget::{column, container, row};
 use iced::{Element, Task};
 use iced::{mouse, window};
 use thula_core::hold::{Choosing, Pressed};
 use thula_core::{Hold, Microphone};
+
+const MAC: bool = cfg!(target_os = "macos");
 
 /// What is done while a key is being chosen.
 #[derive(Debug, Clone, Copy)]
@@ -64,6 +66,7 @@ fn pressed(key: Physical) -> Pressed {
         Code::AltLeft => Pressed::LeftAlt,
         Code::AltRight => Pressed::RightAlt,
         Code::ShiftLeft | Code::ShiftRight => Pressed::Shift,
+        Code::SuperRight if MAC => Pressed::Key(Hold::RightCmd),
         Code::SuperLeft | Code::SuperRight => Pressed::Windows,
         Code::Pause => Pressed::Key(Hold::Pause),
         Code::ScrollLock => Pressed::Key(Hold::ScrollLock),
@@ -203,13 +206,25 @@ impl Page {
                     "" => "Press the key to hold".into(),
                     down => format!("{down}…"),
                 };
-                let why = choice.refused.unwrap_or(
-                    "A key from F1 to F24, Right Ctrl, a button on the side of the mouse, or \
-                     Windows with Ctrl, Alt or Shift.",
-                );
+                let why = choice.refused.unwrap_or(match MAC {
+                    true => {
+                        "Right Cmd, a key from F1 to F20, a button on the side of the mouse, or \
+                         Cmd with Ctrl, Option or Shift."
+                    }
+                    false => {
+                        "A key from F1 to F24, Right Ctrl, a button on the side of the mouse, or \
+                         Windows with Ctrl, Alt or Shift."
+                    }
+                });
+                let mut below = row![].spacing(12);
+                if MAC {
+                    // macOS does not tell a window that this one is pressed.
+                    let press = Message::Touch(Touch::Press(Pressed::Key(Hold::Fn)));
+                    below = below.push(look::quiet_button("Use Fn", Some(press)));
+                }
                 let cancel = look::quiet_button("Cancel", Some(Message::ChooseKey(false)));
-                let cancel = container(cancel).padding(iced::Padding::ZERO.top(8));
-                look::panel(title, [column![look::say(why), cancel].into()])
+                let below = container(below.push(cancel)).padding(iced::Padding::ZERO.top(8));
+                look::panel(title, [column![look::say(why), below].into()])
             }
         };
         vec![look::panel("Keys", rows), below]

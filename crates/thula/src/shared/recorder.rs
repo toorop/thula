@@ -1,4 +1,4 @@
-//! The microphone, recorded into memory. Nothing here is only for Windows.
+//! The microphone, recorded into memory.
 
 use anyhow::{Context, Result, bail};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
@@ -56,6 +56,9 @@ impl Recorder {
         minutes: NonZeroU32,
         at_limit: impl FnOnce() + Send + 'static,
     ) -> Result<Recorder> {
+        // Otherwise macOS gives a silence, without a word.
+        #[cfg(target_os = "macos")]
+        crate::system::permission::microphone()?;
         let asked = Instant::now();
         let host = cpal::default_host();
         let found = chosen.and_then(|one| {

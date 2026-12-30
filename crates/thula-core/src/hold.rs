@@ -7,12 +7,23 @@ use std::fmt::{self, Display};
 use std::str::FromStr;
 use std::time::{Duration, Instant};
 
+/// Its keyboard has other names, and other keys to hold.
+const MAC: bool = cfg!(target_os = "macos");
+
+/// Ctrl, Alt, Shift and Windows, as they are called on this system.
+const NAMES: [&str; 4] = if MAC {
+    ["Ctrl", "Option", "Shift", "Cmd"]
+} else {
+    ["Ctrl", "Alt", "Shift", "Windows"]
+};
+
 /// The control keys that are down, on the left or on the right.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Controls {
     pub ctrl: bool,
     pub alt: bool,
     pub shift: bool,
+    /// Cmd on a Mac.
     pub windows: bool,
 }
 
@@ -47,13 +58,9 @@ impl Controls {
 
     /// In the order in which everybody writes them.
     fn names(self) -> Vec<&'static str> {
-        let all = [
-            (self.ctrl, "Ctrl"),
-            (self.alt, "Alt"),
-            (self.shift, "Shift"),
-            (self.windows, "Windows"),
-        ];
-        all.into_iter()
+        let all = [self.ctrl, self.alt, self.shift, self.windows];
+        let named = all.into_iter().zip(NAMES);
+        named
             .filter_map(|(down, name)| down.then_some(name))
             .collect()
     }
@@ -66,6 +73,10 @@ pub enum Hold {
     /// From 1 to 24.
     F(u8),
     RightCtrl,
+    /// Only on a Mac: on a PC, it opens the Start menu.
+    RightCmd,
+    /// Only on a Mac: a PC keeps it for itself.
+    Fn,
     Pause,
     ScrollLock,
     Insert,
@@ -78,8 +89,10 @@ pub enum Hold {
 }
 
 impl Hold {
-    const OTHERS: [Hold; 7] = [
+    const OTHERS: [Hold; 9] = [
         Hold::RightCtrl,
+        Hold::RightCmd,
+        Hold::Fn,
         Hold::Pause,
         Hold::ScrollLock,
         Hold::Insert,
@@ -88,14 +101,21 @@ impl Hold {
         Hold::MouseForward,
     ];
 
-    /// Those of a new installation. Wispr Flow has the same.
+    /// Those of a new installation. Wispr Flow has the same on Windows. On a Mac it takes Fn,
+    /// which not every keyboard has, and which already does something else.
     pub fn defaults() -> Vec<Hold> {
-        vec![Hold::Together(Controls::CTRL.and(Controls::WINDOWS))]
+        match MAC {
+            true => vec![Hold::RightCmd],
+            false => vec![Hold::Together(Controls::CTRL.and(Controls::WINDOWS))],
+        }
     }
 
     /// It still reaches the applications: their shortcuts need it.
     fn is_control(self) -> bool {
-        matches!(self, Hold::RightCtrl | Hold::Together(_))
+        matches!(
+            self,
+            Hold::RightCtrl | Hold::RightCmd | Hold::Fn | Hold::Together(_)
+        )
     }
 
     /// It does nothing else any more: Thula keeps it for itself.
@@ -114,6 +134,8 @@ impl Display for Hold {
             Hold::F(number) => return write!(f, "F{number}"),
             Hold::Together(controls) => return f.write_str(&controls.names().join(" + ")),
             Hold::RightCtrl => "Right Ctrl",
+            Hold::RightCmd => "Right Cmd",
+            Hold::Fn => "Fn",
             Hold::Pause => "Pause",
             Hold::ScrollLock => "Scroll Lock",
             Hold::Insert => "Insert",
@@ -139,9 +161,9 @@ impl FromStr for Hold {
         for name in wanted.split('+') {
             controls = controls.and(match name {
                 "ctrl" => Controls::CTRL,
-                "alt" => Controls::ALT,
+                "alt" | "option" => Controls::ALT,
                 "shift" => Controls::SHIFT,
-                "windows" => Controls::WINDOWS,
+                "windows" | "cmd" => Controls::WINDOWS,
                 _ => bail!("\"{text}\" is not a key that can be held to dictate"),
             });
         }
@@ -160,7 +182,11 @@ impl TryFrom<String> for Hold {
     }
 }
 
-const ALONE: &str = "Thula takes one key alone, or Windows with Ctrl, Alt or Shift.";
+const ALONE: &str = if MAC {
+    "Thula takes one key alone, or Cmd with Ctrl, Option or Shift."
+} else {
+    "Thula takes one key alone, or Windows with Ctrl, Alt or Shift."
+};
 
 /// What is pressed while a key is being chosen.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -185,7 +211,7 @@ impl Pressed {
             Pressed::Key(Hold::RightCtrl) | Pressed::LeftCtrl => Controls::CTRL,
             Pressed::LeftAlt | Pressed::RightAlt => Controls::ALT,
             Pressed::Shift => Controls::SHIFT,
-            Pressed::Windows => Controls::WINDOWS,
+            Pressed::Key(Hold::RightCmd) | Pressed::Windows => Controls::WINDOWS,
             _ => return None,
         })
     }
@@ -218,6 +244,7 @@ impl Choosing {
             Pressed::Key(hold) => Ok(hold),
             Pressed::Writes => Err("This key writes. Choose one that you never need in a text."),
             Pressed::Button => Err("Only the two buttons on the side of a mouse can be held."),
+            _ if MAC => Err("This key cannot be held to dictate. Try Right Cmd."),
             _ => Err("This key cannot be held to dictate. Try one from F1 to F24."),
         })
     }
@@ -239,14 +266,18 @@ impl Choosing {
         let controls = self.controls();
         match self.down.as_slice() {
             [Pressed::Key(hold)] => Ok(*hold),
+            [Pressed::Windows] if MAC => {
+                Err("Too many shortcuts begin with this key. Take the Cmd key on the right.")
+            }
             [Pressed::Windows] => {
                 Err("Windows alone opens the Start menu. Hold Ctrl, Alt or Shift with it.")
             }
             _ if controls.windows => Ok(Hold::Together(controls)),
             // Windows says that AltGr is Ctrl and Alt.
-            all if all.contains(&Pressed::RightAlt) => {
+            all if all.contains(&Pressed::RightAlt) && !MAC => {
                 Err("Right Alt writes characters such as @ on many keyboards.")
             }
+            [_] if MAC => Err("This key serves to write or in shortcuts. Hold Cmd with it."),
             [_] => Err("Too many shortcuts begin with this key. Hold Windows with it."),
             _ => Err(ALONE),
         }
@@ -347,6 +378,7 @@ impl Watcher {
         let found = self.keys.iter().copied().find(|hold| match hold {
             Hold::Together(controls) => one.control.is_some() && *controls == one.with,
             Hold::RightCtrl => one.key == Some(*hold) && one.with == Controls::CTRL,
+            Hold::RightCmd => one.key == Some(*hold) && one.with == Controls::WINDOWS,
             // With a control key, it is a shortcut: Alt + F4 must still close a window.
             _ => one.key == Some(*hold) && one.with == Controls::NONE,
         });
@@ -359,8 +391,9 @@ impl Watcher {
                 Some(place) if one.down => self.down[place].1,
                 Some(place) => self.down.swap_remove(place).1,
                 None if one.down => {
-                    self.down.push((key, found.is_some()));
-                    found.is_some()
+                    let take = found.is_some_and(Hold::is_taken);
+                    self.down.push((key, take));
+                    take
                 }
                 None => false,
             },
@@ -435,6 +468,10 @@ mod tests {
         name.parse().unwrap()
     }
 
+    fn shown() -> String {
+        format!("Ctrl + {}", NAMES[3])
+    }
+
     #[test]
     fn a_name_is_read_as_it_is_written() {
         let all = (1..=24).map(Hold::F).chain(Hold::OTHERS);
@@ -442,7 +479,9 @@ mod tests {
         for one in all.chain(Hold::defaults()) {
             assert_eq!(hold(&one.to_string()), one);
         }
-        assert_eq!(hold("windows+CTRL").to_string(), "Ctrl + Windows");
+        assert_eq!(hold("windows+CTRL").to_string(), shown());
+        // The settings of a PC still work on a Mac, and the other way round.
+        assert_eq!(hold("Option + Cmd"), hold("Alt + Windows"));
         assert_eq!(hold(" scrolllock"), Hold::ScrollLock);
         for no in [
             "",
@@ -469,7 +508,7 @@ mod tests {
         for keys in [[LeftCtrl, Windows], [Windows, LeftCtrl]] {
             assert_eq!(keys.map(|key| choosing.press(key)), [None, None]);
             assert_eq!(choosing.press(keys[1]), None, "repeated");
-            assert_eq!(choosing.shown(), "Ctrl + Windows");
+            assert_eq!(choosing.shown(), shown());
             let both = Some(Ok(hold("Ctrl + Windows")));
             assert_eq!(choosing.release(keys[0]), both);
             assert_eq!(choosing.release(keys[1]), None);
@@ -477,6 +516,10 @@ mod tests {
         assert_eq!(choosing.press(Key(Hold::RightCtrl)), None);
         let right = Some(Ok(Hold::RightCtrl));
         assert_eq!(choosing.release(Key(Hold::RightCtrl)), right);
+        assert_eq!(choosing.press(Key(Hold::RightCmd)), None);
+        let right = Some(Ok(Hold::RightCmd));
+        assert_eq!(choosing.release(Key(Hold::RightCmd)), right);
+        assert_eq!(choosing.press(Key(Hold::Fn)), Some(Ok(Hold::Fn)));
 
         for keys in [
             &[LeftCtrl][..],
@@ -530,7 +573,7 @@ mod tests {
                 "ctrl" | "right ctrl" => Some(Controls::CTRL),
                 "alt" => Some(Controls::ALT),
                 "shift" => Some(Controls::SHIFT),
-                "windows" => Some(Controls::WINDOWS),
+                "windows" | "right cmd" => Some(Controls::WINDOWS),
                 _ => None,
             };
             if let Some(key) = control {
@@ -632,6 +675,25 @@ mod tests {
         assert_eq!(desk.acts("+ctrl, +windows"), [Start]);
         desk.now += EARLY;
         assert_eq!(desk.acts("+d, -d, -windows, -ctrl"), [Stop]);
+    }
+
+    #[test]
+    fn the_keys_of_a_mac() {
+        let mut desk = Desk::new(&["Right Cmd", "Fn"]);
+        assert_eq!(desk.acts("+right cmd, -right cmd"), [Start, Stop]);
+        assert_eq!(desk.acts("+right cmd, +c, -c, -right cmd"), [Start, Cancel]);
+        // The other one is for the shortcuts.
+        assert_eq!(desk.acts("+windows, +c, -c, -windows"), []);
+        // It still reaches the applications: Fn and an arrow turn the pages.
+        assert_eq!(
+            desk.see("+fn"),
+            Answer {
+                act: Some(Start),
+                ..Answer::default()
+            }
+        );
+        assert_eq!(desk.acts("+down, -down, -fn"), [Cancel]);
+        assert_eq!(desk.acts("+fn, -fn"), [Start, Stop]);
     }
 
     #[test]

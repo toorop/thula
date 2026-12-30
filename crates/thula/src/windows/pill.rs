@@ -1,13 +1,9 @@
-//! The wave, at the bottom of the window that one dictates into. It lies above everything,
-//! lets the clicks go through, and never takes the place of that window: the text would go
-//! to the wrong one.
+//! The wave, at the bottom of the window that one dictates into.
 
-use super::recorder::Ear;
+use crate::shared::wave::{self, ABOVE};
 use std::ptr::{null, null_mut};
-use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
-use std::time::Instant;
 use thula_core::logs;
-use thula_core::wave::{DEAF, MARK, MOMENT, Picture, Sight, Wave};
+use thula_core::wave::{Picture, Sight};
 use windows_sys::Win32::Foundation::{HWND, POINT, RECT, SIZE};
 use windows_sys::Win32::Graphics::Dwm::{DWMWA_EXTENDED_FRAME_BOUNDS, DwmGetWindowAttribute};
 use windows_sys::Win32::Graphics::Gdi::{
@@ -27,97 +23,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     WS_POPUP,
 };
 
-/// Between the wave and the bottom of the window, at 100 %.
-const ABOVE: f32 = 16.0;
-
-pub enum Now {
-    /// Into this window, with this microphone.
-    Listening(isize, Ear),
-    /// Nothing is recorded any more, and a text is on its way.
-    Working,
-    /// Nothing to wait for.
-    Idle,
-}
-
-/// To call once.
-pub fn start() -> Sender<Now> {
-    let (send, news) = channel();
-    std::thread::spawn(move || run(news));
-    send
-}
-
-fn run(news: Receiver<Now>) {
-    // Otherwise Windows would stretch the picture, and the squares would be blurred.
-    unsafe { SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
-    let class = class();
-    let mut wave = Wave::default();
-    let mut listening: Option<(Ear, Instant)> = None;
-    let mut working = false;
-    let mut began = Instant::now();
-    let mut heard = false;
-    let mut pill: Option<Pill> = None;
-    loop {
-        // Nothing to show: nothing to do either, until the next key.
-        let new = match (&listening, working) {
-            (None, false) => {
-                pill = None;
-                match news.recv() {
-                    Ok(new) => Some(new),
-                    Err(_) => return,
-                }
-            }
-            (listening, _) => {
-                let pace = if listening.is_some() { MOMENT } else { MARK };
-                match news.recv_timeout(pace) {
-                    Ok(new) => Some(new),
-                    Err(RecvTimeoutError::Timeout) => None,
-                    Err(RecvTimeoutError::Disconnected) => return,
-                }
-            }
-        };
-        match new {
-            Some(Now::Listening(window, ear)) => {
-                wave.begin();
-                heard = false;
-                pill = Pill::new(&class, window as HWND);
-                listening = Some((ear, Instant::now()));
-            }
-            Some(Now::Working) => {
-                if !working || listening.is_some() {
-                    began = Instant::now();
-                }
-                listening = None;
-                working = true;
-            }
-            Some(Now::Idle) => {
-                listening = None;
-                working = false;
-            }
-            None => {
-                if let Some((ear, _)) = &listening
-                    && let Some(loudest) = ear.loudest()
-                {
-                    heard = true;
-                    wave.hear(loudest);
-                }
-            }
-        }
-        let sight = match &listening {
-            Some((_, since)) if !heard && since.elapsed() > DEAF => Sight::Deaf,
-            Some(_) => Sight::Voice(&wave),
-            None if !working => continue,
-            None => {
-                let marks = began.elapsed().as_millis() / MARK.as_millis();
-                Sight::Working((marks % 3) as usize)
-            }
-        };
-        if let Some(pill) = &mut pill {
-            pill.draw(&sight);
-        }
-    }
-}
-
-struct Pill {
+pub struct Pill {
     window: HWND,
     /// The window dictated into, and its screen, in pixels.
     into: RECT,
@@ -126,11 +32,12 @@ struct Pill {
     visible: bool,
 }
 
-impl Pill {
-    /// It is only on the screen once it is drawn. None if Windows refuses: one can dictate
-    /// without it.
-    fn new(class: &[u16], into: HWND) -> Option<Pill> {
-        let (into, screen, scale) = place(into)?;
+impl wave::Pill for Pill {
+    fn new(window: isize) -> Option<Pill> {
+        // Otherwise Windows would stretch the picture, and the squares would be blurred.
+        unsafe { SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
+        let class = class();
+        let (into, screen, scale) = place(window as HWND)?;
         let window = unsafe {
             CreateWindowExW(
                 WS_EX_LAYERED
@@ -289,6 +196,7 @@ fn answer() {
     }
 }
 
+/// Windows keeps the first one.
 fn class() -> Vec<u16> {
     let name: Vec<u16> = "thula-wave".encode_utf16().chain([0]).collect();
     unsafe {

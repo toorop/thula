@@ -2,13 +2,12 @@
 //! about all the keys: `Watcher` says which ones matter, and nothing is kept of the others.
 
 use super::desktop;
-use crate::daemon;
+use crate::shared::keys::{self, pass};
 use std::cell::RefCell;
 use std::ptr::null_mut;
-use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Mutex, OnceLock};
-use std::time::{Duration, Instant};
-use thula_core::hold::{Act, Controls, Move, Watcher};
+use std::time::Instant;
+use thula_core::hold::{Controls, Move, Watcher};
 use thula_core::{Config, Hold, logs};
 use windows_sys::Win32::Foundation::{LPARAM, LRESULT, WPARAM};
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
@@ -27,8 +26,6 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     XBUTTON2,
 };
 
-/// A finger does not go up and down again that fast.
-const REPEAT: Duration = Duration::from_millis(60);
 /// The window says every second that a key is being chosen. Without news, it has gone.
 const PAUSE: u32 = 3000;
 
@@ -44,7 +41,6 @@ pub const NOTHING: [(u16, bool); 2] = [(0xE8, true), (0xE8, false)];
 
 /// Those of the settings.
 static KEYS: Mutex<Vec<Hold>> = Mutex::new(vec![]);
-static ACTS: OnceLock<Sender<Act>> = OnceLock::new();
 /// The one that watches, once it can be told something.
 static THREAD: OnceLock<u32> = OnceLock::new();
 
@@ -54,13 +50,11 @@ thread_local! {
 
 /// Dictates as long as a key is held. To call once.
 pub fn obey() {
-    let (send, acts) = channel();
-    let _ = ACTS.set(send);
     // Even with a mistake in the settings and no good version of them.
     *KEYS.lock().unwrap() = Hold::defaults();
     refresh();
+    keys::obey(refresh);
     std::thread::spawn(watch);
-    std::thread::spawn(move || follow(acts));
 }
 
 /// Reads the keys again, in case others have been chosen.
@@ -79,13 +73,6 @@ pub fn refresh() {
 /// None of the keys starts a dictation until it is called with false, or for a few seconds.
 pub fn pause(on: bool) {
     tell(PAUSED, on.into());
-}
-
-/// The same, asked by the window.
-pub fn hush(on: bool) {
-    if let Err(e) = daemon::send(if on { "keys off" } else { "keys on" }) {
-        logs::error(format!("keys: {e:#}"));
-    }
 }
 
 fn tell(what: u32, value: usize) {
@@ -277,38 +264,4 @@ fn see(key: Option<Hold>, number: Option<u16>, down: bool) -> bool {
         press(&NOTHING);
     }
     answer.take
-}
-
-fn pass(act: Option<Act>) {
-    if let (Some(act), Some(acts)) = (act, ACTS.get()) {
-        let _ = acts.send(act);
-    }
-}
-
-fn follow(acts: Receiver<Act>) {
-    while let Ok(act) = acts.recv() {
-        match act {
-            Act::Start => {
-                ask("start");
-                continue;
-            }
-            Act::Cancel => ask("cancel"),
-            // Some keyboards repeat a key that is held by letting it go each time.
-            Act::Stop => match acts.recv_timeout(REPEAT) {
-                Ok(Act::Start) => continue,
-                _ => ask("stop"),
-            },
-        }
-        // They may have been changed in the file, where nobody says so. Not before the end:
-        // a key that is gone would cut what is being said.
-        refresh();
-    }
-}
-
-/// The same way as the keys of Linux, which run a command.
-fn ask(command: &str) {
-    if let Err(e) = daemon::send(command) {
-        logs::error(format!("{command}: {e:#}"));
-        desktop::notify("Could not record", &format!("{e:#}"), None);
-    }
 }
