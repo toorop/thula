@@ -26,6 +26,7 @@ pub fn run(at: Option<At>) -> Result<()> {
     desktop::no_title_bar(&system::name());
     let program = thula_window::Program {
         wanted,
+        keys: system::KEYS,
         changed,
         texts,
         copy: clipboard::copy,

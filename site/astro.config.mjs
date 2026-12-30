@@ -38,7 +38,7 @@ export default defineConfig({
 				},
 				{
 					label: 'Every day',
-					items: ['docs/dictating', 'docs/profiles', 'docs/language-and-style', 'docs/vocabulary', 'docs/last-texts', 'docs/pasting'],
+					items: ['docs/dictating', 'docs/dictation-keys', 'docs/profiles', 'docs/language-and-style', 'docs/vocabulary', 'docs/last-texts', 'docs/pasting'],
 				},
 				{
 					label: 'Settings and files',

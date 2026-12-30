@@ -42,6 +42,12 @@ With a local model, a dictation needs no connection at all.
 
 Your text goes through it for a moment. It is [marked as confidential](/docs/pasting/#clipboard-histories), so that clipboard histories do not keep it.
 
+## The keyboard
+
+On Windows, a program that waits for a key is told about all of them. Thula looks for [your dictation keys](/docs/dictation-keys/), and only remembers for a moment that another key came, not which one. Nothing of it is written, not even in the logs, nor sent.
+
+With Omarchy, Thula does not see your keys at all: Hyprland calls it.
+
 ## The microphone
 
 It is open only while you dictate.

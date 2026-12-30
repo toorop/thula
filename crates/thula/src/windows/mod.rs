@@ -12,9 +12,11 @@ mod registry;
 mod tray;
 
 use anyhow::Result;
+pub use key::{pause, refresh};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use thula_core::folders;
+use thula_window::KeysOf;
 use windows_sys::Win32::System::Console::{ATTACH_PARENT_PROCESS, AttachConsole};
 
 pub fn name() -> String {
@@ -43,6 +45,9 @@ pub fn daemon() -> Result<Command> {
     command.arg(autostart::QUIET);
     Ok(command)
 }
+
+/// The page of the settings lets the user choose them.
+pub const KEYS: KeysOf = KeysOf::Thula(key::hush);
 
 /// What stays there as long as the program in memory: the icon, and the keys.
 pub fn start() {

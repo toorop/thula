@@ -223,6 +223,7 @@ impl Keys {
         match command {
             "start" => self.start()?,
             "stop" => self.stop()?,
+            "cancel" => self.cancel()?,
             "toggle" if self.recorder.is_some() => self.stop()?,
             "toggle" => self.start()?,
             "history" => return Ok(serde_json::to_string(&*self.history.lock().unwrap())?),
@@ -231,7 +232,12 @@ impl Keys {
             "refresh" => {
                 // The key may have changed, which the settings do not show.
                 let _ = self.jobs.send(Job::Forget);
+                system::refresh();
             }
+            #[cfg(windows)]
+            "keys off" => system::pause(true),
+            #[cfg(windows)]
+            "keys on" => system::pause(false),
             "quit" if self.recorder.is_some() || self.status.lock().unwrap().waiting > 0 => {
                 bail!("busy, try again after this dictation")
             }
@@ -285,6 +291,15 @@ impl Keys {
         status.recording = true;
         status.show(place.as_deref());
         Ok(())
+    }
+
+    /// Forgets what was recorded: the key was the beginning of a shortcut.
+    fn cancel(&mut self) -> Result<()> {
+        let stopped = self.recorder.take().map(Recorder::stop).transpose();
+        let mut status = self.status.lock().unwrap();
+        status.recording = false;
+        status.show(None);
+        stopped.map(drop)
     }
 
     fn stop(&mut self) -> Result<()> {

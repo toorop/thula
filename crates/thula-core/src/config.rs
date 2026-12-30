@@ -1,4 +1,5 @@
 use crate::folders::{self, expand_home};
+use crate::hold::Hold;
 use crate::logs::{self, Logs};
 use crate::profile::Profile;
 use crate::service::Service;
@@ -25,6 +26,9 @@ pub struct Config {
     pub final_space: bool,
     /// A dictation ends by itself after this, if it was forgotten.
     pub max_minutes: NonZeroU32,
+    /// Each of them is held to dictate. Not used where the desktop has the keys, as with
+    /// Omarchy.
+    pub dictation_keys: Vec<Hold>,
     /// Remembers the last texts, in memory only.
     pub history: bool,
     /// Starts with the session, to be ready at the first key press.
@@ -119,6 +123,7 @@ impl Default for Config {
             service: String::new(),
             final_space: true,
             max_minutes: NonZeroU32::new(10).expect("not zero"),
+            dictation_keys: Hold::defaults(),
             history: true,
             autostart: true,
             logs: Logs::default(),
@@ -169,6 +174,14 @@ impl Config {
         .save()
     }
 
+    pub fn save_dictation_keys(keys: Vec<Hold>) -> Result<()> {
+        Change {
+            dictation_keys: Some(keys),
+            ..Default::default()
+        }
+        .save()
+    }
+
     pub fn save_history(on: bool) -> Result<()> {
         Change {
             history: Some(on),
@@ -189,6 +202,7 @@ impl Config {
     pub fn same_engine(&self, other: &Config) -> bool {
         let part = |config: &Config| Config {
             final_space: true,
+            dictation_keys: vec![],
             history: true,
             autostart: true,
             logs: Logs::default(),
@@ -266,6 +280,7 @@ mod tests {
     fn only_what_matters_opens_the_engine_again() {
         let read = |text: &str| Config::parse(text).unwrap();
         let old = read("history = false\n[openrouter]\nfavorites = [\"a/b\"]");
+        assert!(old.same_engine(&read("dictation_keys = [\"F8\"]")));
         assert!(old.same_engine(&read("language = \"auto\"\n[[profiles]]\nname = \"a\"")));
         assert!(!old.same_engine(&read("language = \"fr\"")));
         assert!(!old.same_engine(&read("[openrouter]\nmodel = \"a/b\"")));
@@ -273,6 +288,31 @@ mod tests {
         assert!(old.same_engine(&read(service)));
         let used = format!("engine = \"service\"\nservice = \"a\"\n{service}");
         assert!(!read(&used).same_engine(&read(&used.replace("http", "https"))));
+    }
+
+    #[test]
+    fn keys_to_dictate() {
+        let read = |text: &str| Config::parse(text).map(|config| config.dictation_keys);
+        assert_eq!(read("").unwrap(), Hold::defaults());
+        assert_eq!(read("dictation_keys = []").unwrap(), []);
+        let some = read("dictation_keys = [\"ctrl+windows\", \"F8\"]").unwrap();
+        assert_eq!(some, [Hold::defaults()[0], Hold::F(8)]);
+        let wrong = read("dictation_keys = [\"Space\"]").unwrap_err();
+        assert!(
+            format!("{wrong:#}").contains("\"Space\" is not a key"),
+            "{wrong:#}"
+        );
+        // What is around stays.
+        let change = Change {
+            dictation_keys: Some(some),
+            ..Default::default()
+        };
+        assert_eq!(
+            change
+                .write("# mine\ndictation_keys = [] # here\n")
+                .unwrap(),
+            "# mine\ndictation_keys = [\"Ctrl + Windows\", \"F8\"] # here\n"
+        );
     }
 
     #[test]

@@ -3,11 +3,12 @@
 
 use crate::config::{Config, EngineKind};
 use crate::folders::shorten_home;
+use crate::hold::Hold;
 use crate::keys;
 use crate::logs;
 use anyhow::{Context, Result, bail};
 use std::path::{Path, PathBuf};
-use toml_edit::{ArrayOfTables, DocumentMut, Item, Table, TableLike, Value};
+use toml_edit::{Array, ArrayOfTables, DocumentMut, Item, Table, TableLike, Value};
 
 /// What to change. `None` leaves the value alone.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -22,6 +23,7 @@ pub(crate) struct Change {
     pub service_model: Option<String>,
     pub style: Option<&'static str>,
     pub language: Option<String>,
+    pub dictation_keys: Option<Vec<Hold>>,
     pub autostart: Option<bool>,
     pub history: Option<bool>,
     pub logs: Option<&'static str>,
@@ -66,6 +68,10 @@ impl Change {
         }
         if let Some(language) = &self.language {
             set(settings.as_table_mut(), "language", language);
+        }
+        if let Some(keys) = &self.dictation_keys {
+            let names = Array::from_iter(keys.iter().map(Hold::to_string));
+            set(settings.as_table_mut(), "dictation_keys", names);
         }
         if let Some(on) = self.autostart {
             set(settings.as_table_mut(), "autostart", on);

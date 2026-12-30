@@ -1,0 +1,208 @@
+//! The keys that are held to dictate. One is chosen by pressing it.
+
+use super::{Message, Page, Settings};
+use crate::{KeysOf, look};
+use iced::Element;
+use iced::event::{Event, Status};
+use iced::keyboard::{self, Key, key::Code, key::Named, key::Physical};
+use iced::widget::{column, container};
+use iced::{mouse, window};
+use thula_core::Hold;
+use thula_core::hold::{Choosing, Pressed};
+
+/// What is done while a key is being chosen.
+#[derive(Debug, Clone, Copy)]
+pub enum Touch {
+    Press(Pressed),
+    Release(Pressed),
+    /// Another window has taken the keyboard.
+    Lost,
+}
+
+/// A key as it is chosen, and why the last one was refused.
+#[derive(Default)]
+pub(super) struct Choice {
+    keys: Choosing,
+    refused: Option<&'static str>,
+}
+
+/// Listened to only while a key is being chosen.
+pub fn touched(event: Event, _: Status, _: window::Id) -> Option<Message> {
+    let touch = match event {
+        Event::Keyboard(keyboard::Event::KeyPressed {
+            key: Key::Named(Named::Escape),
+            ..
+        }) => return Some(Message::ChooseKey(false)),
+        Event::Keyboard(keyboard::Event::KeyPressed { repeat: true, .. }) => return None,
+        Event::Keyboard(keyboard::Event::KeyPressed { physical_key, .. }) => {
+            Touch::Press(pressed(physical_key))
+        }
+        Event::Keyboard(keyboard::Event::KeyReleased { physical_key, .. }) => {
+            Touch::Release(pressed(physical_key))
+        }
+        Event::Mouse(mouse::Event::ButtonPressed(button)) => Touch::Press(match button {
+            // They click in the window.
+            mouse::Button::Left | mouse::Button::Right => return None,
+            mouse::Button::Back => Pressed::Key(Hold::MouseBack),
+            mouse::Button::Forward => Pressed::Key(Hold::MouseForward),
+            _ => Pressed::Button,
+        }),
+        Event::Window(window::Event::Unfocused) => Touch::Lost,
+        _ => return None,
+    };
+    Some(Message::Touch(touch))
+}
+
+/// By its place on the keyboard, whatever is written on it.
+fn pressed(key: Physical) -> Pressed {
+    let Physical::Code(code) = key else {
+        return Pressed::Other;
+    };
+    match code {
+        Code::ControlLeft => Pressed::LeftCtrl,
+        Code::ControlRight => Pressed::Key(Hold::RightCtrl),
+        Code::AltLeft => Pressed::LeftAlt,
+        Code::AltRight => Pressed::RightAlt,
+        Code::ShiftLeft | Code::ShiftRight => Pressed::Shift,
+        Code::SuperLeft | Code::SuperRight => Pressed::Windows,
+        Code::Pause => Pressed::Key(Hold::Pause),
+        Code::ScrollLock => Pressed::Key(Hold::ScrollLock),
+        Code::Insert => Pressed::Key(Hold::Insert),
+        Code::ContextMenu => Pressed::Key(Hold::Menu),
+        Code::Space | Code::Enter | Code::Tab | Code::Backspace | Code::Delete => Pressed::Writes,
+        Code::Backquote | Code::Minus | Code::Equal | Code::Comma | Code::Period => Pressed::Writes,
+        Code::BracketLeft | Code::BracketRight | Code::Backslash => Pressed::Writes,
+        Code::Semicolon | Code::Quote | Code::Slash => Pressed::Writes,
+        Code::IntlBackslash | Code::IntlRo | Code::IntlYen => Pressed::Writes,
+        // The others have a name that says it all: "KeyA", "Digit1", "Numpad1", "F8".
+        code => {
+            let name = format!("{code:?}");
+            let number = name.strip_prefix('F').and_then(|n| n.parse().ok());
+            let writes = ["Key", "Digit", "Numpad"];
+            match number {
+                Some(number @ 1..=24) => Pressed::Key(Hold::F(number)),
+                _ if writes.iter().any(|start| name.starts_with(start)) => Pressed::Writes,
+                _ => Pressed::Other,
+            }
+        }
+    }
+}
+
+impl Page {
+    /// The keys in use would start a dictation: they wait meanwhile. To say again every
+    /// second, so that they come back even if the window disappears.
+    pub(super) fn hush(&self) {
+        if let (Some(_), KeysOf::Thula(hush)) = (&self.choosing, self.program.keys) {
+            hush(true);
+        }
+    }
+
+    pub(super) fn stop_choosing(&mut self) {
+        if let (Some(_), KeysOf::Thula(hush)) = (self.choosing.take(), self.program.keys) {
+            hush(false);
+        }
+    }
+
+    /// The new list, once a key that can be used has been pressed.
+    pub(super) fn touch(&mut self, touch: Touch) -> Option<Vec<Hold>> {
+        let choice = self.choosing.as_mut()?;
+        let chosen = match touch {
+            Touch::Press(key) => {
+                choice.refused = None;
+                choice.keys.press(key)
+            }
+            Touch::Release(key) => choice.keys.release(key),
+            Touch::Lost => {
+                choice.keys.forget();
+                None
+            }
+        }?;
+        let mut all = match &self.settings {
+            Ok(settings) => settings.config.dictation_keys.clone(),
+            Err(_) => return None,
+        };
+        match chosen {
+            Err(why) => choice.refused = Some(why),
+            Ok(new) if all.contains(&new) => choice.refused = Some("This key is already there."),
+            Ok(new) => {
+                all.push(new);
+                return Some(all);
+            }
+        }
+        None
+    }
+
+    pub(super) fn dictation<'a>(&'a self, settings: &'a Settings) -> Vec<Element<'a, Message>> {
+        let keys = &settings.config.dictation_keys;
+        if let KeysOf::Desktop(about) = self.program.keys {
+            return vec![look::panel("Keys", [look::say(about)])];
+        }
+        let about = match keys.as_slice() {
+            [] => "None: nothing starts a dictation. Add one.",
+            [_] => "Hold it while you talk, then let go.",
+            _ => "Hold any of them while you talk, then let go.",
+        };
+        let mut rows = vec![look::say(about)];
+        rows.extend(keys.iter().map(|hold| {
+            let remove = look::small_button("Remove", Message::RemoveKey(*hold), false);
+            look::item(false, hold.to_string(), None, remove)
+        }));
+        let taken = keys.iter().filter(|hold| hold.is_taken());
+        let taken: Vec<_> = taken.map(Hold::to_string).collect();
+        if !taken.is_empty() {
+            let about = format!("Only for Thula, when pressed alone: {}.", taken.join(", "));
+            rows.push(look::say(about));
+        }
+        let below = match &self.choosing {
+            None => look::button("Add a key", Some(Message::ChooseKey(true))),
+            Some(choice) => {
+                let down = choice.keys.shown();
+                let title = match down.as_str() {
+                    "" => "Press the key to hold".into(),
+                    down => format!("{down}…"),
+                };
+                let why = choice.refused.unwrap_or(
+                    "A key from F1 to F24, Right Ctrl, a button on the side of the mouse, or \
+                     Windows with Ctrl, Alt or Shift.",
+                );
+                let cancel = look::quiet_button("Cancel", Some(Message::ChooseKey(false)));
+                let cancel = container(cancel).padding(iced::Padding::ZERO.top(8));
+                look::panel(title, [column![look::say(why), cancel].into()])
+            }
+        };
+        vec![look::panel("Keys", rows), below]
+    }
+}
+
+impl Settings {
+    pub(super) fn dictation_line(&self, keys: KeysOf) -> String {
+        let names: Vec<_> = self
+            .config
+            .dictation_keys
+            .iter()
+            .map(Hold::to_string)
+            .collect();
+        match keys {
+            KeysOf::Desktop(_) => "The keys are those of your desktop".into(),
+            KeysOf::Thula(_) if names.is_empty() => "No key yet".into(),
+            KeysOf::Thula(_) => format!("Hold {}", names.join(" or ")),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_key_is_known_by_its_place() {
+        let key = |code| pressed(Physical::Code(code));
+        assert_eq!(key(Code::F1), Pressed::Key(Hold::F(1)));
+        assert_eq!(key(Code::F24), Pressed::Key(Hold::F(24)));
+        assert_eq!(key(Code::F25), Pressed::Other);
+        assert_eq!(key(Code::Fn), Pressed::Other);
+        for writes in [Code::KeyA, Code::Digit1, Code::Numpad0, Code::NumpadEnter] {
+            assert_eq!(key(writes), Pressed::Writes, "{writes:?}");
+        }
+    }
+}

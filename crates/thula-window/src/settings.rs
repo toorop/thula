@@ -1,10 +1,13 @@
 //! What is set once. The first page says how each thing is set now; a click opens the page
 //! that changes it.
 
+mod dictation;
 mod engines;
 mod local;
 mod profiles;
 mod service;
+
+pub use dictation::touched;
 
 use crate::{Program, look};
 use iced::futures::channel::oneshot;
@@ -14,7 +17,9 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use thula_core::openrouter::Model;
-use thula_core::{Choice, Config, Keys, Logs, Profile, catalog, download, logs, machine, typed};
+use thula_core::{
+    Choice, Config, Hold, Keys, Logs, Profile, catalog, download, logs, machine, typed,
+};
 
 pub struct Page {
     place: Place,
@@ -40,12 +45,15 @@ pub struct Page {
     asked: Option<Asked>,
     /// The list that is shown, to choose from it.
     open: Option<List>,
+    /// A key to dictate, about to be pressed.
+    choosing: Option<dictation::Choice>,
     program: Program,
 }
 
 impl Drop for Page {
     fn drop(&mut self) {
         self.stop_waiting();
+        self.stop_choosing();
     }
 }
 
@@ -77,6 +85,7 @@ pub enum Place {
         /// Its name as long as none is typed.
         name: String,
     },
+    Dictation,
     App,
 }
 
@@ -125,6 +134,10 @@ pub enum Message {
     Typed(String),
     /// Show or hide a list.
     List(List),
+    /// Wait for a key to add, or give up.
+    ChooseKey(bool),
+    Touch(dictation::Touch),
+    RemoveKey(Hold),
     Autostart(bool),
     History(bool),
     Logs(Logs),
@@ -179,6 +192,11 @@ impl Message {
 }
 
 impl Page {
+    /// Every key pressed matters.
+    pub fn waits_for_a_key(&self) -> bool {
+        self.choosing.is_some()
+    }
+
     pub fn open(program: Program) -> Page {
         let mut page = Page {
             place: Place::Summary,
@@ -194,6 +212,7 @@ impl Page {
             offered: Vec::new(),
             asked: None,
             open: None,
+            choosing: None,
             program,
         };
         page.look_for_keys();
@@ -212,6 +231,7 @@ impl Page {
     /// Done every second.
     pub fn tick(&mut self) -> Task<Message> {
         self.read();
+        self.hush();
         match download::arrived() {
             // Whoever is still here waits for it. The others are left where they are.
             Some(engine)
@@ -256,6 +276,7 @@ impl Page {
 
     fn go(&mut self, place: Place) -> Task<Message> {
         self.stop_waiting();
+        self.stop_choosing();
         self.typed.clear();
         self.test = Test::NotYet;
         self.offered.clear();
@@ -300,6 +321,29 @@ impl Page {
             Message::List(list) => {
                 self.open = (open != Some(list)).then_some(list);
                 return Task::none();
+            }
+            Message::ChooseKey(on) => {
+                self.stop_choosing();
+                self.refused = None;
+                self.choosing = on.then(dictation::Choice::default);
+                self.hush();
+                return look::to_the_end();
+            }
+            Message::Touch(touch) => match self.touch(touch) {
+                Some(keys) => {
+                    let saved = Config::save_dictation_keys(keys);
+                    self.stop_choosing();
+                    saved
+                }
+                None => return Task::none(),
+            },
+            Message::RemoveKey(hold) => {
+                let Ok(settings) = &self.settings else {
+                    return Task::none();
+                };
+                let mut keys = settings.config.dictation_keys.clone();
+                keys.retain(|key| *key != hold);
+                Config::save_dictation_keys(keys)
             }
             Message::Autostart(on) => Config::save_autostart(on),
             Message::History(on) => Config::save_history(on),
@@ -537,7 +581,7 @@ impl Page {
                 Some(("Back to Add an engine", Place::Add))
             }
             Place::Profile { .. } => Some(("Back to Profiles", Place::Profiles)),
-            Place::Engines | Place::Profiles | Place::App => {
+            Place::Engines | Place::Profiles | Place::Dictation | Place::App => {
                 Some(("Back to Settings", Place::Summary))
             }
         };
@@ -552,7 +596,7 @@ impl Page {
             }
         };
         let page = look::scroll(match &self.place {
-            Place::Summary => page.push(settings.summary()),
+            Place::Summary => page.push(settings.summary(self.program.keys)),
             Place::Engines => page.extend(self.engines(settings)),
             Place::Engine(engine) => page.extend(self.engine(settings, engine)),
             Place::Add => page.extend(self.add()),
@@ -561,6 +605,7 @@ impl Page {
             Place::Service(draft) => page.extend(self.service(draft)),
             Place::Profiles => page.extend(self.profiles(settings)),
             Place::Profile { new, name, .. } => page.extend(self.profile(settings, new, name)),
+            Place::Dictation => page.extend(self.dictation(settings)),
             Place::App => page.push(settings.app()).push(settings.logs()),
         });
         let actions = match &self.place {
@@ -573,7 +618,7 @@ impl Page {
 
 impl Settings {
     /// Each line says how things are set: often there is nothing to open.
-    fn summary(&self) -> Element<'_, Message> {
+    fn summary(&self, keys: crate::KeysOf) -> Element<'_, Message> {
         let config = &self.config;
         let engines: Vec<String> = self
             .engines
@@ -600,6 +645,7 @@ impl Settings {
         look::card(column![
             line("Engines", engines, Place::Engines),
             line("Profiles", used, Place::Profiles),
+            line("Dictation", self.dictation_line(keys), Place::Dictation),
             line("App", app.into(), Place::App),
         ])
     }

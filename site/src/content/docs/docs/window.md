@@ -42,6 +42,7 @@ What you set once. Each line says how things are set now, and a click opens its 
 |---|---|
 | **Engines** | What you have: [add, see or remove engines](/docs/engines/) |
 | **Profiles** | What you use: [an engine, a language and a style](/docs/profiles/) under one name |
+| **Dictation** | [The keys that you hold to dictate](/docs/dictation-keys/) |
 | **App** | [Start with the computer, last texts, logs](/docs/app-settings/) |
 
 ## Vocabulary
@@ -54,7 +55,7 @@ The words that Thula must write correctly. See [Vocabulary](/docs/vocabulary/).
 |---|---|
 | **Tab**, **Shift + Tab** | Next field, previous field |
 | **Enter** | Does what the page is for: add, save or test |
-| **Escape** | In **Vocabulary**, clears the fields |
+| **Escape** | In **Vocabulary**, clears the fields. In **Dictation**, gives up adding a key |
 
 ## Changes made elsewhere
 

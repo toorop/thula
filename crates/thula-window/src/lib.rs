@@ -37,11 +37,22 @@ impl At {
     }
 }
 
+/// Who sees the keys that start a dictation.
+#[derive(Clone, Copy)]
+pub enum KeysOf {
+    /// Thula. Called with true, every second, while the user chooses one: until false comes,
+    /// or for a few seconds, none of them starts anything.
+    Thula(fn(bool)),
+    /// The desktop: nothing to choose here, but this to say.
+    Desktop(&'static str),
+}
+
 /// What the window needs from the program in memory.
 #[derive(Clone, Copy)]
 pub struct Program {
     /// The page asked for since the last time, if any. Asked every second.
     pub wanted: fn() -> Option<At>,
+    pub keys: KeysOf,
     /// Called after each change of the settings.
     pub changed: fn(),
     /// The last texts, the newest first.
@@ -209,6 +220,12 @@ impl Window {
         Subscription::batch([
             iced::time::every(Duration::from_secs(1)).map(|_| Message::Read),
             event::listen_with(key),
+            match &self.page {
+                Page::Settings(page) if page.waits_for_a_key() => {
+                    event::listen_with(settings::touched).map(Message::Settings)
+                }
+                _ => Subscription::none(),
+            },
         ])
     }
 

@@ -5,22 +5,13 @@ description: The key, the wave, long dictations, and what happens to your voice 
 
 ## The key
 
-On Omarchy, dictation has its keys already, and Thula answers to them:
+| System | Key | How |
+|---|---|---|
+| **Windows** | **Ctrl + Windows** | Hold both, talk, let go |
+| **Linux with Omarchy** | **Right Alt** | Hold it, talk, let go |
+| | **Alt + Space** | Once to start, once to stop |
 
-| Key | How |
-|---|---|
-| **Right Alt** | Hold it, talk, let go |
-| **Alt + Space** | Once to start, once to stop |
-
-If your keyboard uses right Alt to write characters such as `@` or `€`, it starts to record only when it is held alone for a moment.
-
-To use another key, or a button of your mouse, bind it to these commands in the settings of Hyprland:
-
-```bash
-omarchy-dictation start    # when the key goes down
-omarchy-dictation stop     # when it goes up
-omarchy-dictation toggle   # or one key for both
-```
+You can use others, or a button of your mouse: see [Dictation keys](/docs/dictation-keys/).
 
 Thula records at once, even if its model is still loading. A tap shorter than 0.3 seconds is ignored.
 

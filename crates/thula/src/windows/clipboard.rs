@@ -5,6 +5,7 @@
 //! it. So one knows when it is read and, most often, by which application.
 
 use super::desktop::{front, name_of, number, process};
+use super::key;
 use anyhow::{Error, Result, bail};
 use std::cell::{OnceCell, RefCell};
 use std::ptr::{null, null_mut};
@@ -20,9 +21,8 @@ use windows_sys::Win32::System::Memory::{
     GMEM_MOVEABLE, GlobalAlloc, GlobalLock, GlobalSize, GlobalUnlock,
 };
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
-    GetAsyncKeyState, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, MAPVK_VK_TO_VSC,
-    MapVirtualKeyW, SendInput, VK_CONTROL, VK_F8, VK_LCONTROL, VK_LWIN, VK_MENU, VK_RWIN, VK_SHIFT,
-    VK_V,
+    VK_CONTROL, VK_LCONTROL, VK_LMENU, VK_LSHIFT, VK_LWIN, VK_MENU, VK_RMENU, VK_RSHIFT, VK_RWIN,
+    VK_SHIFT, VK_V,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DispatchMessageW, HWND_MESSAGE, MSG, PM_REMOVE, PeekMessageW,
@@ -356,12 +356,8 @@ fn around() -> String {
         (VK_MENU, "Alt"),
         (VK_LWIN, "Windows"),
         (VK_RWIN, "right Windows"),
-        (VK_F8, "F8"),
     ];
-    let down = keys.iter().filter(|(key, _)| {
-        // The first bit: it is down now.
-        unsafe { GetAsyncKeyState((*key).into()) < 0 }
-    });
+    let down = keys.iter().filter(|(key, _)| key::is_down(*key));
     let mut all: Vec<String> = down.map(|(_, name)| format!("{name} is down")).collect();
     let reader = unsafe { GetOpenClipboardWindow() };
     if !reader.is_null() {
@@ -374,29 +370,26 @@ fn around() -> String {
     }
 }
 
-/// Ctrl + V, with the numbers of the real keys: a remote desktop only passes these on.
+/// Ctrl + V. The next dictation may have begun, with Windows held: this would be another
+/// shortcut, so what is down goes up first. When the finger lifts, nothing more happens.
 fn press() -> Result<()> {
-    let input = |key: u16, flags| INPUT {
-        r#type: INPUT_KEYBOARD,
-        Anonymous: INPUT_0 {
-            ki: KEYBDINPUT {
-                wVk: key,
-                wScan: unsafe { MapVirtualKeyW(key.into(), MAPVK_VK_TO_VSC) } as u16,
-                dwFlags: flags,
-                time: 0,
-                dwExtraInfo: 0,
-            },
-        },
-    };
-    let keys = [
-        input(VK_LCONTROL, 0),
-        input(VK_V, 0),
-        input(VK_V, KEYEVENTF_KEYUP),
-        input(VK_LCONTROL, KEYEVENTF_KEYUP),
-    ];
-    let size = std::mem::size_of::<INPUT>() as i32;
-    let sent = unsafe { SendInput(keys.len() as u32, keys.as_ptr(), size) };
-    if sent != keys.len() as u32 {
+    let others = [VK_LWIN, VK_RWIN, VK_LMENU, VK_RMENU, VK_LSHIFT, VK_RSHIFT];
+    let others: Vec<u16> = others
+        .into_iter()
+        .filter(|key| key::is_down(*key))
+        .collect();
+    let mut keys = vec![];
+    if !others.is_empty() {
+        keys.extend(key::NOTHING);
+    }
+    keys.extend(others.into_iter().map(|key| (key, false)));
+    keys.extend([
+        (VK_LCONTROL, true),
+        (VK_V, true),
+        (VK_V, false),
+        (VK_LCONTROL, false),
+    ]);
+    if !key::press(&keys) {
         bail!("Windows refused the keys");
     }
     Ok(())

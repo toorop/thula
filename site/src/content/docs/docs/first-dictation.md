@@ -30,7 +30,10 @@ The first engine that you add is used at once, and Thula creates a profile named
 2. **Hold the dictation key** and talk normally. A small wave at the bottom of the window shows that Thula hears you.
 3. **Let go.** The text is written at your cursor.
 
-With Omarchy, the key is **right Alt**, held while you talk. **Alt + Space** works too: once to start, once to stop. See [Dictating](/docs/dictating/) for the details.
+- **On Windows**, the key is **Ctrl + Windows**: hold both while you talk.
+- **With Omarchy**, it is **Right Alt**. **Alt + Space** works too: once to start, once to stop.
+
+You can [choose another one](/docs/dictation-keys/). See [Dictating](/docs/dictating/) for the details.
 
 ## 4. Choose your language
 

@@ -8,7 +8,7 @@ description: Every line of config.toml, for those who prefer a file, for scripts
 On Linux: `~/.config/thula/config.toml`. [The other systems](/docs/files/).
 
 - Every line is optional.
-- It is read again at each dictation: there is nothing to restart.
+- It is read again at each dictation: there is nothing to restart. Only the [dictation keys](/docs/dictation-keys/#in-the-settings-file) wait a little longer.
 - When the window changes something, your comments stay.
 
 :::caution
@@ -51,6 +51,7 @@ model = "~/.local/share/thula/models/cohere-transcribe-2.0-Q8_0.gguf"
 | `style` | `"clean"`, `"verbatim"` | `"clean"` |
 | `final_space` | Adds a space after the end of a sentence | `true` |
 | `max_minutes` | How long a dictation can last | `10` |
+| `dictation_keys` | The [keys to hold](/docs/dictation-keys/), as `["Ctrl + Windows", "F8"]`. Not used with Omarchy, where Hyprland has the keys | `["Ctrl + Windows"]` |
 | `history` | Remembers the last texts, in memory | `true` |
 | `autostart` | Starts with the computer | `true` |
 | `logs` | `"off"`, `"normal"`, `"detailed"` | `"normal"` |
