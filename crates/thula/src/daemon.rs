@@ -109,6 +109,12 @@ pub fn run() -> Result<()> {
     let socket = dir.join("socket");
     let listener = Listener::open(&socket)?;
     logs::info(concat!("Thula ", env!("CARGO_PKG_VERSION"), " starts"));
+    // Which trial it is: they all have the same version.
+    #[cfg(feature = "trial")]
+    logs::info(format!(
+        "built at {}",
+        option_env!("THULA_BUILT").unwrap_or("?")
+    ));
     // After a crash, the bar still shows the wave.
     if let Err(e) = desktop::show(Phase::Idle, None) {
         logs::error(format!("{e:#}"));
@@ -378,6 +384,14 @@ impl Worker {
         let time = SystemTime::now().duration_since(UNIX_EPOCH)?.as_millis();
         let file = paths::runtime_dir()?.join(format!("{time}.wav"));
         std::fs::write(&file, audio.to_wav())?;
+        // To hear what an engine was given, when words are missing from its text.
+        #[cfg(feature = "trial")]
+        if let Ok(program) = std::env::current_exe() {
+            let copy = program.with_extension("wav");
+            if let Err(e) = std::fs::copy(&file, &copy) {
+                logs::error(format!("{}: {e}", copy.display()));
+            }
+        }
         let start = Instant::now();
         let mut lost = true;
         let (title, e) = match self.transcribe(audio) {

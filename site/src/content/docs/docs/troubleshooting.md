@@ -49,6 +49,7 @@ With Gemini and the style **Clean**, what seems useless is left out, sometimes t
 - **Only the first time**: the model is loading, or your graphics card prepares for it. Keep **Start with the computer** on.
 - **Every time, with a local model**: it is too heavy for this computer. Take a [smaller one](/docs/engines/local/).
 - **Every time, online**: try another model. `thula compare` shows how long each engine takes.
+- **On Windows, with a graphics card**: look in [**All models**](/docs/engines/local/#what-your-computer-can-run) if Thula has found it. If not, update its driver.
 
 ## "Could not transcribe"
 

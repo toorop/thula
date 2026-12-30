@@ -5,10 +5,11 @@ edition.workspace = true
 
 [features]
 default = ["local"]
-# The engine that runs on this computer. Not built for Windows yet.
+# The engine that runs on this computer.
 local = ["thula-core/local"]
-# Writes all the logs next to the program too: the one of a virtual machine is in a folder
-# shared with the computer that builds it. Not for a real version.
+# Writes all the logs next to the program too, and the sound of the last dictation: the one of
+# a virtual machine is in a folder shared with the computer that builds it. Not for a real
+# version.
 trial = []
 
 [dependencies]

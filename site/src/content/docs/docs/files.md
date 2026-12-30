@@ -51,6 +51,12 @@ A keyring is only as closed as your system makes it. On Omarchy, the default one
 
 For Gemini and OpenRouter, an environment variable wins over the keyring: `GEMINI_API_KEY` and `OPENROUTER_API_KEY`. Thula uses such a key, but never changes it.
 
+## Next to the program, on Windows
+
+`Thula.exe` comes with about twenty files that end with `.dll`: the engine of the [local models](/docs/engines/local/). **Keep them in the same folder** as the program: without them, it does not start.
+
+There is one for each generation of processors, and Thula takes the right one each time it starts. `ggml-vulkan.dll` is the one for the graphics card.
+
 ## Recordings
 
 While a dictation is being transcribed, its sound is in a folder in memory (`$XDG_RUNTIME_DIR/thula/`), or in `%LOCALAPPDATA%\thula\` on Windows. It is deleted once the text is pasted. If something fails, it goes to the folder of the recordings that failed, and stays there until you [try it again or delete it](/docs/dictating/#if-something-fails).

@@ -23,11 +23,18 @@ serde_json = "1"
 sha2 = "0.11"
 toml = "1.2"
 toml_edit = "0.25"
-transcribe-cpp = { version = "0.6.0", optional = true, default-features = false, features = ["vulkan"] }
+transcribe-cpp = { version = "0.6.0", optional = true, default-features = false }
 ureq = { version = "3.6", features = ["json"] }
 
-# The standard library only has them for Unix.
+[target.'cfg(not(windows))'.dependencies]
+transcribe-cpp = { version = "0.6.0", optional = true, default-features = false, features = ["vulkan"] }
+
 [target.'cfg(windows)'.dependencies]
+# Built on one computer for all the others: libraries next to the program, and the engine
+# takes at each start the one made for this processor. Without a driver for Vulkan, the one
+# of the graphics card is left out; linked in, it would prevent Thula from starting.
+transcribe-cpp = { version = "0.6.0", optional = true, default-features = false, features = ["vulkan", "dynamic-backends"] }
+# The standard library only has them for Unix.
 uds_windows = "1.2.1"
 windows-sys = { version = "0.61", features = [
     "Win32_Foundation",
