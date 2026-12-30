@@ -4,6 +4,8 @@ Voice dictation, with the model of your choice: an online service with your own 
 
 It works on Linux with Omarchy, on Windows and on macOS. The first public version is being prepared: `CHANGELOG.md` tells what it does so far.
 
+The documentation is on [thula.dppst.com](https://thula.dppst.com/docs/). Something does not work, or you have an idea? See [CONTRIBUTING.md](CONTRIBUTING.md), before you write any code.
+
 ## The code
 
 | Folder | What is in it |
@@ -62,3 +64,7 @@ rm ~/.local/share/icons/hicolor/scalable/apps/thula.svg
 ```
 
 Your settings, your words and your models stay in `~/.config/thula`, `~/.local/share/thula` and `~/.local/state/thula`. Your keys stay in the keyring of the system.
+
+## Licence
+
+[GPL v3](LICENSE). What Thula contains from others keeps its own licence: see the [credits](https://thula.dppst.com/docs/credits/). `packaging/licences.sh` gathers their texts for the installers.

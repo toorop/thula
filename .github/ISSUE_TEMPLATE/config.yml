@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Troubleshooting
+    url: https://thula.dppst.com/docs/troubleshooting/
+    about: Your problem may already be there, with its answer.
+  - name: A security problem, or something private
+    url: https://thula.dppst.com/docs/get-help/
+    about: Write to us by e-mail.

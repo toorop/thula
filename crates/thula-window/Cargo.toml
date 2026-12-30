@@ -2,6 +2,8 @@
 name = "thula-window"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
+repository.workspace = true
 
 [dependencies]
 thula-core = { path = "../thula-core", default-features = false }

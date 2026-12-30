@@ -18,6 +18,8 @@ ask: solve a problem with Thula
 
 One person answers, so it can take a little time.
 
+You would like to add something to Thula? [Ask before you write any code](https://github.com/toorop/thula/blob/main/CONTRIBUTING.md): the answer is often no, and it would be a pity to work for nothing.
+
 ## What to write
 
 - **Your system**: Windows 11, macOS 26, Omarchy, and so on.

@@ -6,7 +6,8 @@
 	* { box-sizing: border-box; margin: 0; }
 	body { width: 1200px; height: 630px; overflow: hidden; background: #a9e6bd; color: #1e1e1e; font-family: Archivo; position: relative; }
 	canvas { position: absolute; left: 0; top: 0; }
-	h1 { position: absolute; left: 60px; top: 330px; font-size: 111px; font-weight: 780; font-stretch: 118%; letter-spacing: -0.045em; line-height: 1; white-space: nowrap; }
+	/* As wide as the line below it: see the end. */
+	h1 { position: absolute; left: 64px; top: 326px; font-size: 100px; font-weight: 780; font-stretch: 118%; letter-spacing: -0.045em; line-height: 1; white-space: nowrap; }
 	footer { position: absolute; left: 64px; right: 64px; bottom: 56px; display: flex; justify-content: space-between; align-items: center; font-size: 32px; font-weight: 500; }
 	b { display: flex; align-items: center; gap: 16px; font-size: 40px; font-weight: 780; font-stretch: 118%; letter-spacing: -0.04em; }
 </style>
@@ -17,6 +18,13 @@
 	<span>Free and open source voice dictation</span>
 </footer>
 <script>
+	document.fonts.load('780 100px Archivo').then(() => {
+		const title = document.querySelector('h1');
+		// The width of the box counts the empty space after the last letter.
+		const size = (100 * 1072) / (title.offsetWidth - 4);
+		title.style.fontSize = `${size}px`;
+		title.style.marginLeft = `${-size * 0.02}px`;
+	});
 	// The wave of the home page, stopped.
 	const BAYER = [0,32,8,40,2,34,10,42,48,16,56,24,50,18,58,26,12,44,4,36,14,46,6,38,60,28,52,20,62,30,54,22,3,35,11,43,1,33,9,41,51,19,59,27,49,17,57,25,15,47,7,39,13,45,5,37,63,31,55,23,61,29,53,21];
 	const pen = document.querySelector('canvas').getContext('2d'), pitch = 8, cols = 150, rows = 40;

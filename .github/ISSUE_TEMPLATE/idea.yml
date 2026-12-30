@@ -1,0 +1,24 @@
+name: An idea
+description: Ask here before you write any code.
+labels: [idea]
+body:
+  - type: markdown
+    attributes:
+      value: Thula does one thing, and wants to stay small. The answer will often be no, even to a good idea. Please wait for a yes before you start to write code.
+  - type: textarea
+    id: need
+    attributes:
+      label: What is difficult today
+      description: The problem, rather than the solution. When does it happen to you?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help
+  - type: checkboxes
+    id: code
+    attributes:
+      label: Would you write it yourself?
+      options:
+        - label: Yes, if the answer is yes

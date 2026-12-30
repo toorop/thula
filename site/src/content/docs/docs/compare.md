@@ -1,7 +1,7 @@
 ---
 title: Thula and the others
 searchTitle: Thula vs Handy, VoxType, OpenWhispr, Superwhisper
-description: Thula, Handy, VoxType, OpenWhispr, Spokenly and Superwhisper side by side. What each does, what is open source, what is free, and which one to take.
+description: Thula, Handy, VoxType, hyprwhspr, OpenWhispr, Spokenly and Superwhisper side by side. What each does, what is open source, what is free, and which one to take.
 ---
 
 All of these turn your voice into text where you type. What changes is who chooses the model, what else they do, and whether you can read their code.
@@ -15,6 +15,7 @@ All of these turn your voice into text where you type. What changes is who choos
 | **Thula** | Yes | All of it | Yes | Yes, any service made like OpenAI or Gemini |
 | [**Handy**](#handy) | Yes | All of it | Yes | No, by choice |
 | [**VoxType**](#voxtype) | Yes | All but its own cloud, beyond a limit | Yes | Yes, five services, or a Whisper server |
+| [**hyprwhspr**](#hyprwhspr) | Yes | All of it | Yes | Yes, many services, or your server |
 | [**OpenWhispr**](#openwhispr) | Yes | With local models or your own keys | Yes | Yes, many services, or your server |
 | [**Spokenly**](#spokenly) | No | With local models or your own keys | Yes | Yes, many services, or your server |
 | [**Superwhisper**](#superwhisper) | No | With local Whisper models | Yes, some in the paid plan | In the paid plan |
@@ -26,6 +27,7 @@ All of these turn your voice into text where you type. What changes is who choos
 | **Thula** | No | Linux with Omarchy. Windows and Mac are being prepared | No |
 | **Handy** | No | Linux, Windows, Mac | No |
 | **VoxType** | Meetings | Linux, Mac | No |
+| **hyprwhspr** | Long recordings, files | Linux | No |
 | **OpenWhispr** | Meetings, notes, assistant | Linux, Windows, Mac | Yes |
 | **Spokenly** | Meetings on Mac, files, assistant | Linux, Windows, Mac | Yes |
 | **Superwhisper** | Meetings on Mac, files, AI modes | Linux, Windows, Mac | Yes |
@@ -45,6 +47,14 @@ The closest to Thula in spirit: free, open source, one job. It works entirely on
 **Take VoxType** if you are on Linux and like the terminal and settings files, or if Thula does not work on your desktop yet.
 
 **Take Thula** if you prefer to set everything in a window, or if you want an online service that VoxType does not have.
+
+## hyprwhspr
+
+[hyprwhspr](https://hyprwhspr.com) is made for Linux, and at home on Omarchy. Free and open source, with local models and online ones, Gemini included. It goes deep into the settings: five ways to record, live typing, rules for each application.
+
+**Take hyprwhspr** if you are on Linux and like to adjust everything, in a terminal and a settings file.
+
+**Take Thula** if you prefer a window with fewer choices, or the same application on Windows and Mac.
 
 ## OpenWhispr
 
@@ -68,7 +78,7 @@ Polished, with modes that rewrite what you say. The free plan has the Whisper mo
 
 - It is not released yet, and it is young.
 - It is not signed yet: [macOS](/docs/install-mac/#the-first-time-macos-refuses-to-open-it) and [Windows](/docs/install-windows/#windows-protected-your-pc) will warn you the first time.
-- On Linux, it only works with [Omarchy](/docs/install-linux/) for now. Handy and VoxType work on many more desktops.
+- On Linux, it only works with [Omarchy](/docs/install-linux/) for now. Handy, VoxType and hyprwhspr work on many more desktops.
 - There is no application for the phone, and none is planned for now.
 - The text comes when you let go of the key, not while you talk.
 

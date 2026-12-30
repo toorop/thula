@@ -55,4 +55,4 @@ It is open only while you dictate.
 
 ## This website
 
-No cookie, no statistics. See the [legal notice](/legal/).
+The site counts its visits, without cookies and without knowing who you are: see the [legal notice](/legal/). The application counts nothing.

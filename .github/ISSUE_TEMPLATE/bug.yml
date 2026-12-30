@@ -1,0 +1,35 @@
+name: Something does not work
+description: A bug, a crash, a wrong message, a page that is not clear.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens
+      description: What you did, what you expected, and what happened. If Thula showed a message, copy it word for word.
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: Your system
+      options: [Linux with Omarchy, Another Linux, Windows, Mac with an Apple chip, Mac with an Intel processor]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: The version of Thula
+    validations:
+      required: true
+  - type: input
+    id: engine
+    attributes:
+      label: The engine that you use
+      placeholder: Cohere Transcribe 2, Gemini, OpenRouter...
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: "How to get them: https://thula.dppst.com/docs/get-help/#send-your-logs. They never hold what you dictate, nor your keys."
+      render: text
