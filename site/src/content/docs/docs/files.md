@@ -53,7 +53,7 @@ For Gemini and OpenRouter, an environment variable wins over the keyring: `GEMIN
 
 ## Next to the program, on Windows
 
-`Thula.exe` comes with about twenty files that end with `.dll`: the engine of the [local models](/docs/engines/local/). **Keep them in the same folder** as the program: without them, it does not start.
+The [installer](/docs/install-windows/) puts the program in `%LOCALAPPDATA%\Programs\Thula`. `Thula.exe` comes with about twenty files that end with `.dll`: the engine of the [local models](/docs/engines/local/). **Keep them in the same folder** as the program: without them, it does not start.
 
 There is one for each generation of processors, and Thula takes the right one each time it starts. `ggml-vulkan.dll` is the one for the graphics card.
 

@@ -4,7 +4,7 @@
 use anyhow::{Context, Result};
 use windows_sys::Win32::Foundation::{ERROR_FILE_NOT_FOUND, ERROR_PATH_NOT_FOUND};
 use windows_sys::Win32::System::Registry::{
-    HKEY_CURRENT_USER, REG_SZ, RegDeleteKeyValueW, RegSetKeyValueW,
+    HKEY_CURRENT_USER, REG_SZ, RRF_RT_REG_SZ, RegDeleteKeyValueW, RegGetValueW, RegSetKeyValueW,
 };
 
 pub fn write(folder: &str, name: &str, value: &str) -> Result<()> {
@@ -20,6 +20,26 @@ pub fn write(folder: &str, name: &str, value: &str) -> Result<()> {
         )
     };
     check(error).with_context(|| format!("cannot write {name} in the registry"))
+}
+
+/// None if it is not there, or longer than any path that Thula writes.
+pub fn read(folder: &str, name: &str) -> Option<String> {
+    let (path, wide_name) = (wide(folder), wide(name));
+    let mut value = [0u16; 1024];
+    let mut size = size_of_val(&value) as u32;
+    let error = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            path.as_ptr(),
+            wide_name.as_ptr(),
+            RRF_RT_REG_SZ,
+            std::ptr::null_mut(),
+            value.as_mut_ptr().cast(),
+            &mut size,
+        )
+    };
+    let text = value.split(|letter| *letter == 0).next()?;
+    (error == 0).then(|| String::from_utf16_lossy(text))
 }
 
 /// Nothing to do if it is not there.

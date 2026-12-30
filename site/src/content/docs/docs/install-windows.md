@@ -1,0 +1,40 @@
+---
+title: Install on Windows
+description: Install Thula on Windows, get a new version, and remove it.
+---
+
+:::note[Thula is not released yet]
+There is nothing to download for now. This page describes the installer in development.
+:::
+
+## Install
+
+1. Open **Thula-Setup.exe**.
+2. Leave the folder as it is, and click **Install**.
+3. Click **Finish**: the window of Thula opens.
+
+Then [add an engine](/docs/first-dictation/#2-add-an-engine).
+
+No administrator is needed: Thula is installed for you only, in `%LOCALAPPDATA%\Programs\Thula`. It needs a 64-bit Windows. It is then in the Start menu, its icon is near the clock, sometimes behind the small arrow, and [it starts with your session](/docs/app-settings/).
+
+### "Windows protected your PC"
+
+Windows shows this for a program that it does not know yet. If your copy comes from us, click **More info**, then **Run anyway**.
+
+Near the end, the antivirus of Windows may also say that it has to scan Thula. It takes a few seconds: there is nothing to do.
+
+If your antivirus says that Thula is dangerous, do not turn the antivirus off, and do not make an exception: tell us what it says.
+
+## Get a new version
+
+Open the new **Thula-Setup.exe**. It stops Thula, closes its window, and puts the new version in place of the old one. Your settings, vocabulary and models stay. Your [last texts](/docs/last-texts/), which are in memory only, are forgotten.
+
+If it says that Thula is still running, wait for the end of the dictation, then click **Retry**.
+
+## Remove Thula
+
+1. If you gave keys to Thula, remove their engines first, in **Settings**, **Engines**: the keys are kept by Windows, and stay there otherwise.
+2. In the settings of Windows, open **Apps**, **Installed apps**, then **Thula**, and click **Uninstall**.
+3. Thula asks whether to delete your settings, your vocabulary, the recordings that failed and the downloaded models too. Without an answer, they stay, and a new installation finds them again.
+
+What it leaves is listed in [Where things are](/docs/files/).

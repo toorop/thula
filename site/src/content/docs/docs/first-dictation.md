@@ -7,6 +7,8 @@ description: Add an engine, hold the key, talk, let go. The four steps to a firs
 
 Click the icon of Thula in the bar: a rune, **ᚨ**. If the icon is not there yet, run `thula window` in a terminal.
 
+On Windows, the window opens at the end of the [installation](/docs/install-windows/). Later, click the icon near the clock, or open Thula from the Start menu.
+
 ## 2. Add an engine
 
 Thula has none at first, so it cannot write anything yet.

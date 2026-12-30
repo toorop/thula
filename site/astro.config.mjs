@@ -24,7 +24,7 @@ export default defineConfig({
 			sidebar: [
 				{
 					label: 'Getting started',
-					items: [{ label: 'What Thula is', slug: 'docs' }, 'docs/first-dictation', 'docs/window'],
+					items: [{ label: 'What Thula is', slug: 'docs' }, 'docs/install-windows', 'docs/first-dictation', 'docs/window'],
 				},
 				{
 					label: 'Engines',
