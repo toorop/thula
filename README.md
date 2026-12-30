@@ -14,7 +14,7 @@ It works on Linux with Omarchy. Windows is nearly ready, and macOS is being prep
 | `plugin/` | The wave at the bottom of the window dictated into, for the bar of Omarchy |
 | `packaging/linux/` | The launcher entry, and the small command that Omarchy calls |
 | `packaging/windows/`, `packaging/macos/` | What makes the installer of each |
-| `site/` | The documentation |
+| `site/` | The site: the home page, and the documentation |
 
 ## What happens when you dictate, on Omarchy
 
@@ -38,7 +38,7 @@ packaging/macos/build.sh
 
 It makes `target/macos/Thula.app` and a disk image, and needs Rust, CMake and the command line tools of Xcode. GitHub builds both kinds of Mac for each change of the `mac` branch: `.github/workflows/mac.yml`.
 
-## The documentation
+## The site
 
 ```bash
 cd site && npm install && npm run dev

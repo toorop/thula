@@ -1,6 +1,7 @@
 ---
 title: Install on a Mac
 description: Install Thula on macOS, allow the microphone and the keys, get a new version, and remove it.
+ask: install Thula on my Mac
 ---
 
 :::note[Thula is not released yet]

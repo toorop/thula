@@ -1,0 +1,290 @@
+---
+import Base from '../layouts/Base.astro';
+
+const title = 'Thula: open source voice dictation for Linux, Windows and Mac';
+const description =
+	'Hold a key, talk, let go: Thula writes what you say where your cursor is. Free and open source voice dictation, with a model on your computer or online.';
+
+const site = 'https://thula.dppst.com/';
+const author = { '@type': 'Person', '@id': `${site}#author`, name: 'Stéphane Depierrepont', url: 'https://dppst.com/' };
+const jsonLd = [
+	{ '@context': 'https://schema.org', '@type': 'WebSite', '@id': `${site}#website`, name: 'Thula', url: site, description, publisher: author },
+	{
+		'@context': 'https://schema.org',
+		'@type': 'SoftwareApplication',
+		'@id': `${site}#software`,
+		name: 'Thula',
+		url: site,
+		description,
+		applicationCategory: 'UtilitiesApplication',
+		applicationSubCategory: 'Voice dictation',
+		operatingSystem: 'Linux, Windows, macOS',
+		offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+		author,
+	},
+];
+
+// Short, so that each fits on one line in a narrow column.
+const models = [
+	['Cohere 2', 'Local, 2.4 GB'],
+	['Cohere 2 Nano', 'Local, 528 MB'],
+	['Parakeet Ultra', 'Local, 740 MB'],
+	['Gemini', 'Online, your key'],
+	['OpenRouter', 'Online, one account'],
+	['Groq', 'Online, your key'],
+	['Whisper', 'Local'],
+	['Voxtral', 'Local'],
+	['Canary', 'Local'],
+	['Qwen3-ASR', 'Local'],
+];
+---
+
+<Base {title} {description} {jsonLd}>
+	<div class="hero">
+		<canvas id="voice" role="img" aria-label="A sound wave made of square dots, settling into the word hello"></canvas>
+		<div class="wrap open">
+			<h1>You talk. It types.</h1>
+			<p>Thula is voice dictation for your computer. Hold a key, say what you mean, let go: the text is where your cursor is.</p>
+			<div class="get">
+				<span>Free and open source.<br />The first version is coming soon.</span>
+				<a href="/docs/">See how it works</a>
+			</div>
+		</div>
+	</div>
+
+	<section class="wrap three">
+		<h2>Your app, your rules.</h2>
+		<p class="intro">Thula gives advice. It never decides for you which model you may use.</p>
+		<div class="level">
+			<div class="shelf">
+				<div class="app">
+					<h3 class="app-title">On this computer</h3>
+					<button type="button" class="app-row" aria-pressed="true"><b>Cohere 2</b><small>Recommended</small></button>
+					<button type="button" class="app-row" aria-pressed="false"><b>Cohere 2 Nano</b><small>Small and fast</small></button>
+					<button type="button" class="app-row" aria-pressed="false"><b>Parakeet Ultra</b><small>More languages</small></button>
+				</div>
+			</div>
+			<div><h3>Take the one we recommend</h3><p>Thula looks at what your computer can run and recommends a model. If you have never dictated before, you can stop here.</p></div>
+		</div>
+		<div class="level">
+			<div class="shelf">
+				<div class="app">
+					<h3 class="app-title">All models</h3>
+					<div class="app-scroll" tabindex="0" role="group" aria-label="Some of the models">
+						{models.map(([name, where], i) => (
+							<button type="button" class="app-row" aria-pressed={i === 1 ? 'true' : 'false'}><b>{name}</b><small>{where}</small></button>
+						))}
+					</div>
+				</div>
+			</div>
+			<div><h3>Pick another</h3><p>Run a model on your computer and your voice never leaves it: there are 78 to choose from. Or use an online service, with your own key.</p></div>
+		</div>
+		<div class="level">
+			<div class="shelf">
+				<div class="app" id="own">
+					<h3 class="app-title">Your own model</h3>
+					<button type="button" class="app-row" aria-pressed="true" value="server"><b>A server</b></button>
+					<button type="button" class="app-row" aria-pressed="false" value="file"><b>A file</b><small>Coming soon</small></button>
+					<div data-own="server"><p class="app-field">localhost:8000/v1</p><p>✓ This server answers</p></div>
+					<div data-own="file" hidden><p class="app-field">my-model.gguf</p><p>For now, put it in the models folder.</p></div>
+				</div>
+			</div>
+			<div><h3>Bring your own</h3><p>Point Thula at a server of yours, at home or at work. Opening a model file that you already have is coming soon.</p></div>
+		</div>
+	</section>
+
+	<section class="wrap three tinted">
+		<div><h2>Open source.</h2><p>See what Thula does with your voice, change it, build it yourself. You do not have to take our word for it.</p></div>
+		<div><h2>No account.</h2><p>There is nothing to sign up for with us, and Thula never asks who you are. Choose a model and start talking.</p></div>
+		<div><h2>No tracking.</h2><p>Thula does not count what you do. Even your clipboard comes back as you left it.</p></div>
+	</section>
+
+	<section class="wrap three">
+		<h2 class="whole">It dictates. That is all.</h2>
+		<div><h3>Why I made it</h3><p>I wanted online models that my dictation application did not have, such as the latest Gemini at the time. So I made one where you choose, online or on your computer. And it does one job: no meetings, no notes, no screenshots.</p></div>
+		<div><h3>Free, and yours</h3><p>No subscription and no locked features. With a model on your computer, dictating costs nothing. With an online one, you pay the service directly, and we take nothing.</p></div>
+		<div><h3>And Handy?</h3><p><a href="https://handy.computer">Handy</a> is free, open source, and very good. It runs models on your computer only: that is the choice of its author, and we respect it. I also wanted the online ones, so Thula has both. It owes Handy <a href="/docs/credits/">a lot</a>.</p></div>
+	</section>
+
+	<section class="wrap three rune" id="get">
+		<div class="title"><h2>Say something.</h2><p>In Old Norse, a thula is a spoken poem. The next one is yours.</p></div>
+		<canvas id="rune" role="img" aria-label="The rune ansuz, drawn in square dots"></canvas>
+		<a class="key" href="/docs/install-linux/">Linux<small>With Omarchy for now. Others will follow.</small></a>
+		<a class="key" href="/docs/install-windows/">Windows<small>Coming soon</small></a>
+		<a class="key" href="/docs/install-mac/">Mac<small>Coming soon, for Apple chips and Intel</small></a>
+	</section>
+</Base>
+
+<script>
+	for (const app of document.querySelectorAll('.app')) {
+		app.addEventListener('click', (e) => {
+			const row = (e.target as Element).closest('.app-row');
+			if (!row) return;
+			for (const other of app.querySelectorAll('.app-row')) other.setAttribute('aria-pressed', String(other === row));
+			if (app.id === 'own')
+				for (const part of app.querySelectorAll<HTMLElement>('[data-own]')) part.hidden = part.dataset.own !== (row as HTMLButtonElement).value;
+		});
+	}
+
+	// Every picture on the page goes through the same sieve: a darkness from 0 to 1 becomes square dots.
+	type Darkness = (x: number, y: number) => number;
+	const BAYER = [0,32,8,40,2,34,10,42,48,16,56,24,50,18,58,26,12,44,4,36,14,46,6,38,60,28,52,20,62,30,54,22,3,35,11,43,1,33,9,41,51,19,59,27,49,17,57,25,15,47,7,39,13,45,5,37,63,31,55,23,61,29,53,21];
+	const hash = (x: number, y: number) => { const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n); };
+	const sieve = (x: number, y: number) => ((BAYER[(y % 8) * 8 + (x % 8)] + 0.5) / 64) * 0.75 + hash(x, y) * 0.25;
+	const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+	const style = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+	function dots(canvas: HTMLCanvasElement, pitch: number) {
+		const scale = devicePixelRatio || 1, box = canvas.getBoundingClientRect();
+		canvas.width = box.width * scale;
+		canvas.height = box.height * scale;
+		const pen = canvas.getContext('2d')!;
+		pen.scale(scale, scale);
+		const cols = Math.ceil(box.width / pitch), rows = Math.floor(box.height / pitch);
+		return { cols, rows, draw(darkness: Darkness) {
+			pen.clearRect(0, 0, box.width, box.height);
+			pen.fillStyle = getComputedStyle(canvas).color;
+			for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++)
+				if (darkness(x, y) > sieve(x, y)) pen.fillRect(x * pitch, y * pitch, pitch - 1.5, pitch - 1.5);
+		} };
+	}
+	function mask(cols: number, rows: number, paint: (pen: CanvasRenderingContext2D) => void): Darkness {
+		const sheet = Object.assign(document.createElement('canvas'), { width: cols, height: rows });
+		const pen = sheet.getContext('2d', { willReadFrequently: true })!;
+		paint(pen);
+		const data = pen.getImageData(0, 0, cols, rows).data;
+		return (x, y) => data[(y * cols + x) * 4 + 3] / 255;
+	}
+
+	const voice = document.getElementById('voice') as HTMLCanvasElement;
+	const stone = document.getElementById('rune') as HTMLCanvasElement;
+	let sheet: ReturnType<typeof dots> | undefined, word: Darkness, narrow = false, pointer = -1, seen = true;
+	function prepare() {
+		narrow = innerWidth < 760;
+		sheet = dots(voice, narrow ? 5 : 7);
+		const { cols, rows } = sheet;
+		word = mask(cols, rows, (pen) => {
+			let size = 100;
+			const font = () => (pen.font = `${style('--title')} ${size}px ${style('--font')}`);
+			font();
+			size *= (cols * (narrow ? 0.86 : 0.42)) / pen.measureText('hello').width;
+			size = Math.min(size, rows * (narrow ? 0.55 : 0.95));
+			font();
+			pen.textBaseline = 'alphabetic';
+			pen.fillText('hello', narrow ? cols * 0.07 : cols * 0.53, (narrow ? rows * 0.76 : rows * 0.5) + size * 0.33);
+		});
+		const r = dots(stone, 7);
+		const cut = mask(r.cols, r.rows, (pen) => {
+			const h = r.rows, left = r.cols * 0.5 - h * 0.2;
+			pen.lineWidth = h * 0.13;
+			pen.beginPath();
+			pen.moveTo(left, h); pen.lineTo(left, h * 0.16); pen.lineTo(left + h * 0.42, h * 0.42);
+			pen.moveTo(left, h * 0.43); pen.lineTo(left + h * 0.42, h * 0.69);
+			pen.stroke();
+		});
+		r.draw((x, y) => cut(x, y) * (1.05 - (0.75 * y) / r.rows));
+	}
+	function wave(time: number) {
+		if (!sheet) return;
+		const { cols, rows } = sheet, middle = narrow ? 0.24 : 0.5, reach = narrow ? 0.23 : 0.47;
+		const heights = Array.from({ length: cols }, (_, x) => {
+			const u = x / cols, end = narrow ? 1 : 0.53;
+			const window = smooth(0, 0.12, u) * (1 - smooth(end * 0.72, end, u));
+			const near = pointer < 0 ? 0 : Math.exp(-(((u - pointer) / 0.07) ** 2)) * 0.4;
+			const syllables = Math.abs(Math.sin(u * 23 - time * 1.1) * 0.6 + Math.sin(u * 51 + time * 0.7) * 0.3 + Math.sin(u * 9 - time * 0.5) * 0.4);
+			return Math.min(1, 0.12 + syllables * 0.85 + near) * window;
+		});
+		sheet.draw((x, y) => {
+			const far = Math.abs(y / rows - middle) / reach, high = heights[x];
+			return Math.max(high > 0.01 ? Math.max(0, 1 - far / high) ** 0.7 : 0, word(x, y) > 0.5 ? 1 : 0);
+		});
+	}
+	const redraw = () => { prepare(); wave(performance.now() / 1000); };
+	document.fonts.load(`${style('--title')} 100px ${style('--font')}`).then(redraw, redraw);
+	addEventListener('resize', redraw);
+
+	let last = 0;
+	const tick = (now: number) => { if (seen && now - last > 60) { last = now; wave(now / 1000); } requestAnimationFrame(tick); };
+	if (!matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(tick);
+	new IntersectionObserver(([e]) => (seen = e.isIntersecting)).observe(voice);
+	voice.addEventListener('pointermove', (e) => (pointer = e.offsetX / voice.clientWidth));
+	voice.addEventListener('pointerleave', () => (pointer = -1));
+</script>
+
+<style>
+	.hero, .rune { background: var(--field); }
+	.hero { padding-bottom: clamp(2.5rem, 5vw, 5rem); }
+	/* On one line, from edge to edge; on two lines on a phone, from edge to edge too. */
+	h1 { font-size: min(9.7vw, 12rem); }
+	.whole { font-size: min(7.5vw, 9.2rem); }
+	#voice { height: clamp(260px, 38vh, 480px); }
+	.open { display: grid; grid-template-columns: 1fr auto; gap: 2.5rem 4rem; align-items: end; padding-top: 2rem; }
+	.open h1 { grid-column: 1 / -1; }
+	.open p { font-size: clamp(1.25rem, 1.8vw, 1.6rem); line-height: 1.4; max-width: 36ch; }
+	.get { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; }
+	.get a { background: var(--ink); color: var(--paper); text-decoration: none; font-weight: 650; padding: 1rem 1.5rem; }
+	.get a:hover { background: none; box-shadow: inset 0 0 0 2px var(--ink); color: var(--ink); }
+
+	section { padding-block: clamp(3.5rem, 5.5vw, 6rem); }
+	.three { --gap: clamp(1.25rem, 2.5vw, 2.5rem); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(2rem, 4vw, 4rem) var(--gap); }
+	.three > h2, .three > .title { grid-column: span 2; }
+	.three > .whole { grid-column: 1 / -1; }
+	.three > .intro { align-self: end; font-size: 1.25rem; line-height: 1.45; }
+	h3 + p { margin-top: 0.7rem; color: var(--soft); }
+	/* A piece of the app on a tone of green, its text below. The pieces share one row, so the texts start level. */
+	.level { display: grid; grid-row: span 2; grid-template-rows: subgrid; row-gap: 1.75rem; }
+	.shelf { display: grid; align-items: center; padding: clamp(1rem, 2.2vw, 2.5rem); background: var(--pale); }
+	.level:nth-of-type(2) .shelf { background: var(--mid); }
+	.level:nth-of-type(3) .shelf { background: var(--field); }
+	/* Three short titles, each as wide as its column. */
+	.tinted { background: var(--mid); }
+	.tinted h2 { font-size: min(3.85vw, 4.75rem); white-space: nowrap; }
+	.tinted p { font-size: 1.25rem; line-height: 1.45; margin-top: 1.25rem; }
+	.rune .title p { font-size: 1.25rem; max-width: 40ch; margin-top: 1.75rem; }
+	.rune canvas { height: clamp(240px, 26vw, 460px); }
+	.key { background: var(--ink); color: var(--paper); text-decoration: none; font: var(--title) clamp(1.5rem, 2.6vw, 2.75rem) / 1 var(--font), sans-serif; font-stretch: 118%; letter-spacing: -0.03em; padding: 1.6rem 1.5rem; border: 2px solid var(--ink); }
+	.key small { display: block; min-height: 2.6em; margin-top: 1rem; font: 400 1.05rem/1.3 var(--font), sans-serif; letter-spacing: 0; }
+	.key:hover { background: none; color: var(--ink); }
+
+	.app { background: var(--paper); border: 2px solid var(--ink); min-width: 0; padding: 1.25rem; font-size: 0.94rem; line-height: 1.35; }
+	.app button { font: inherit; color: inherit; background: none; border: 0; text-align: left; cursor: pointer; }
+	.app small { display: block; font-size: 0.82rem; color: var(--soft); }
+	.app-title { font-size: 0.94rem; letter-spacing: 0; margin-bottom: 0.6rem; }
+	.app-row { white-space: nowrap; display: block; width: 100%; padding: 0.65rem 0.75rem 0.65rem 2.4rem !important; position: relative; }
+	.app .app-row[aria-pressed='true'] { background-color: var(--field); font-weight: 600; }
+	.app-row[aria-pressed='true'] small { color: inherit; }
+	.app .app-row:not([aria-pressed='true']):hover { background-color: var(--mid); }
+	.app-row::before { content: ''; position: absolute; left: 0.75rem; top: 0.9rem; width: 13px; height: 13px;
+		background: conic-gradient(var(--ink) 25%, transparent 0 50%, var(--ink) 0 75%, transparent 0) 0 0 / 5.2px 5.2px; opacity: 0.55; }
+	.app-row[aria-pressed='true']::before { background: var(--ink); opacity: 1; }
+	/* Cut in the middle of a row, with a bar that never hides: there is more below. */
+	.app-scroll { height: 16.6rem; overflow-y: scroll; padding-right: 0.6rem; }
+	.app-scroll::-webkit-scrollbar { width: 16px; }
+	.app-scroll::-webkit-scrollbar-track { border: 2px solid var(--ink); }
+	.app-scroll::-webkit-scrollbar-thumb { background: var(--ink); border: 4px solid transparent; background-clip: padding-box; }
+	@supports not selector(::-webkit-scrollbar) { .app-scroll { scrollbar-color: var(--ink) transparent; } }
+	.app-field { border: 2px solid var(--ink); padding: 0.6rem 0.75rem; margin: 1rem 0 0.5rem; overflow-wrap: anywhere; }
+
+	/* Between a phone and a large window: rows, a picture or a title on the left, its text on the right. */
+	@media (max-width: 1000px) {
+		.open { grid-template-columns: 1fr 1fr; gap: 2rem var(--gap); --gap: clamp(1.25rem, 2.5vw, 2.5rem); align-items: start; }
+		.get { flex-direction: column; align-items: flex-start; }
+		.level, .tinted > div, .three > .whole ~ div { grid-column: 1 / -1; display: grid; grid-template: auto / 1fr 1fr; gap: 0 var(--gap); }
+		.level { grid-row: auto; align-items: center; }
+		.tinted h2 { font-size: 6vw; }
+		.tinted p, .whole ~ div p { margin-top: 0; }
+		.three:has(.whole), .tinted { row-gap: 2.5rem; }
+	}
+	@media (max-width: 600px) {
+		.hero { padding-bottom: 3rem; }
+		h1 { font-size: 17.5vw; }
+		h2 { font-size: 11.5vw; }
+		.whole { font-size: 13vw; }
+		.tinted h2 { font-size: 12.5vw; }
+		.open, .three { grid-template-columns: minmax(0, 1fr); }
+		.three > h2, .three > .title { grid-column: auto; }
+		.level, .tinted > div, .three > .whole ~ div { grid-template-columns: minmax(0, 1fr); row-gap: 1rem; }
+		.whole ~ div { row-gap: 0.5rem !important; }
+		.key small { min-height: 0; }
+	}
+</style>

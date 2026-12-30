@@ -1,6 +1,7 @@
 ---
 title: Troubleshooting
 description: Nothing is written, the wrong words, a slow text, a refused key. What to look at, case by case.
+ask: solve a problem with Thula
 ---
 
 ## Nothing happens when I press the key

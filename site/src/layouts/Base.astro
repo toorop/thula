@@ -1,0 +1,59 @@
+---
+// The pages outside of the documentation, which has Starlight.
+import '@fontsource-variable/archivo/wdth.css';
+import '../styles/site.css';
+import font from '@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2?url';
+import Links from '../components/Links.astro';
+import { PUBLIC } from '../lib/launch.mjs';
+
+interface Props {
+	title: string;
+	description: string;
+	/** What the page is about, for the search engines (schema.org). */
+	jsonLd?: object[];
+}
+const { title, description, jsonLd = [] } = Astro.props;
+const url = new URL(Astro.url.pathname, Astro.site).href;
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>{title}</title>
+		<meta name="description" content={description} />
+		{!PUBLIC && <meta name="robots" content="noindex" />}
+		<link rel="canonical" href={url} />
+		<link rel="preload" href={font} as="font" type="font/woff2" crossorigin />
+		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+		<link rel="sitemap" href="/sitemap-index.xml" />
+		<meta name="theme-color" content="#a9e6bd" />
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content="Thula" />
+		<meta property="og:title" content={title} />
+		<meta property="og:description" content={description} />
+		<meta property="og:url" content={url} />
+		{jsonLd.map((data) => <script is:inline type="application/ld+json" set:html={JSON.stringify(data)} />)}
+	</head>
+	<body>
+		<a class="skip" href="#main">Skip to content</a>
+		<header class="wrap site-header">
+			<a class="name" href="/">Thula</a>
+			<nav aria-label="Main">
+				<a href="/docs/">Documentation</a>
+				<Links github={false} />
+			</nav>
+		</header>
+		<main id="main"><slot /></main>
+		<footer class="wrap site-footer">
+			<span>Made by <a href="https://dppst.com">Stéphane Depierrepont</a></span>
+			<nav aria-label="More">
+				<a href="/docs/">Documentation</a>
+				<a href="/docs/privacy/">Privacy</a>
+				<a href="/docs/credits/">Credits</a>
+				<Links kofi={false}>GitHub</Links>
+			</nav>
+		</footer>
+	</body>
+</html>

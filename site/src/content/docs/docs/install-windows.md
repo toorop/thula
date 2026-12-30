@@ -1,6 +1,7 @@
 ---
 title: Install on Windows
 description: Install Thula on Windows, get a new version, and remove it.
+ask: install Thula on Windows
 ---
 
 :::note[Thula is not released yet]

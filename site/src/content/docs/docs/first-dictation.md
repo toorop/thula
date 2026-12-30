@@ -1,6 +1,7 @@
 ---
 title: Your first dictation
 description: Add an engine, hold the key, talk, let go. The four steps to a first text.
+ask: make my first dictation
 ---
 
 ## 1. Open the window

@@ -1,0 +1,42 @@
+---
+// The title, and what gives the page to an AI assistant. `ask`, at the top of a page, is what
+// the reader wants help with.
+import { SITE } from '../../lib/launch.mjs';
+import { markdownUrl } from '../../lib/markdown';
+
+const { entry, id } = Astro.locals.starlightRoute;
+const prompt = entry.data.ask
+	? `Read ${SITE}/llms-full.txt, the documentation of Thula, then help me ${entry.data.ask}, step by step. Ask me before you change anything on my computer.`
+	: `Read ${SITE}${markdownUrl(id)}, from the documentation of Thula, then answer my questions about it. The other pages are listed in ${SITE}/llms.txt.`;
+---
+
+<h1 id="_top">{entry.data.title}</h1>
+{id !== '404' && (
+	<p class="for-ai">
+		<button type="button" data-text={prompt} title={prompt}>Copy a prompt for your AI</button>
+		<button type="button" data-page={markdownUrl(id)} title="The whole page, as Markdown">Copy this page</button>
+	</p>
+)}
+
+<style>
+	h1 { margin-top: 1rem; font-size: var(--sl-text-h1); line-height: var(--sl-line-height-headings); font-weight: 600; color: var(--sl-color-white); }
+	.for-ai { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.7rem; }
+	button { font: 600 0.85rem/1 var(--sl-font); color: var(--t-ink); background: none; border: 2px solid var(--t-ink); padding: 0.45rem 0.7rem; cursor: pointer; }
+	button:hover { background: var(--t-ink); color: var(--t-paper); }
+</style>
+
+<script>
+	for (const button of document.querySelectorAll<HTMLButtonElement>('.for-ai button')) {
+		const label = button.textContent;
+		button.addEventListener('click', async () => {
+			try {
+				const { text, page } = button.dataset;
+				await navigator.clipboard.writeText(text ?? (await (await fetch(page!)).text()));
+				button.textContent = 'Copied';
+			} catch {
+				button.textContent = 'Could not copy';
+			}
+			setTimeout(() => (button.textContent = label), 2000);
+		});
+	}
+</script>

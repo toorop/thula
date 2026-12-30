@@ -1,0 +1,9 @@
+---
+// The head of Starlight, plus the address of the page as Markdown.
+import Default from '@astrojs/starlight/components/Head.astro';
+import { markdownUrl } from '../../lib/markdown';
+const { id } = Astro.locals.starlightRoute;
+---
+
+<Default />
+{id !== '404' && <link rel="alternate" type="text/markdown" href={markdownUrl(id)} />}

@@ -1,0 +1,36 @@
+/* The pages outside of the documentation. Two colours: the ink, and one green in three tones.
+   The green is never used for text or thin lines, and no state is shown by its colour alone. */
+:root {
+	--ink: #1e1e1e;
+	--field: #a9e6bd;
+	--mid: color-mix(in oklab, var(--field) 55%, white);
+	--pale: color-mix(in oklab, var(--field) 26%, white);
+	--paper: color-mix(in oklab, var(--field) 7%, white);
+	--soft: color-mix(in oklab, var(--ink) 82%, var(--paper));
+	--font: 'Archivo Variable';
+	--title: 780;
+	--strong: 700;
+	--tight: -0.045em;
+}
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--paper); color: var(--ink); font: 400 1.125rem/1.55 var(--font), sans-serif; font-synthesis: none; }
+a { color: inherit; text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+canvas { display: block; width: 100%; }
+.wrap { padding-inline: max(clamp(1.25rem, 5vw, 5rem), (100vw - 1760px) / 2); }
+.skip { position: absolute; left: -9999px; }
+.skip:focus { left: 1rem; top: 1rem; z-index: 1; background: var(--ink); color: var(--paper); padding: 0.6rem 1rem; }
+
+h1, h2 { font-weight: var(--title); font-stretch: 118%; letter-spacing: var(--tight); line-height: 0.94; text-wrap: balance; }
+h2 { font-size: clamp(2.5rem, 5.8vw, 6rem); }
+h3 { font-size: clamp(1.4rem, 1.9vw, 2rem); font-weight: var(--strong); font-stretch: 112%; letter-spacing: -0.02em; line-height: 1.15; }
+
+/* One pixel over what follows: otherwise a pale line shows between the two at some sizes. */
+.site-header { margin-bottom: -1px; display: flex; justify-content: space-between; align-items: center; padding-block: 1.5rem; background: var(--field); }
+.site-header .name { font-weight: var(--title); font-stretch: 118%; font-size: 1.5rem; letter-spacing: -0.04em; text-decoration: none; }
+.site-header nav { display: flex; align-items: center; gap: 0.25rem; margin-right: -0.5rem; }
+.site-header nav a, .site-footer nav a { font-weight: 650; text-decoration: none; padding: 0.4rem 0.7rem; }
+.site-header nav .icon-link { padding: 0; }
+.site-footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem 2rem; padding-block: 1.25rem; background: var(--field); border-top: 2px solid var(--ink); font-size: 1rem; }
+.site-footer nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; margin-inline: -0.7rem; }
+:is(.site-header nav, .site-footer) a:hover { background: var(--ink); color: var(--paper); }
