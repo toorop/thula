@@ -25,7 +25,7 @@ Windows shows this for a program that it does not know yet. If your copy comes f
 
 Near the end, the antivirus of Windows may also say that it has to scan Thula. It takes a few seconds: there is nothing to do.
 
-If your antivirus says that Thula is dangerous, do not turn the antivirus off, and do not make an exception: tell us what it says.
+If your antivirus says that Thula is dangerous, do not turn the antivirus off, and do not make an exception: [tell us](/docs/get-help/) what it says.
 
 ## Get a new version
 

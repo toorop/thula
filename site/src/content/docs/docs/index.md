@@ -23,16 +23,26 @@ You can have several engines, and go from one to another in a click with [profil
 - Remembers your [last texts](/docs/last-texts/), in memory only.
 - Never loses what you said: if something fails, [the recording is kept](/docs/dictating/#if-something-fails).
 
-It does nothing else. No notes, no meetings, no account.
+It does nothing else: no notes, no meetings, no account. [Why Thula](/docs/why-thula/) tells where it comes from.
 
 ## Where it works today
 
 :::note[Thula is not released yet]
-It works on Linux with [Omarchy](https://omarchy.org). Windows is nearly ready, and macOS is being prepared. This documentation describes the version in development, and there is nothing to download for now.
+There is nothing to download for now: the first public version is being prepared. This documentation describes what it already does.
 :::
+
+| System | Where we are |
+|---|---|
+| [**Linux with Omarchy**](/docs/install-linux/) | Used every day |
+| [**Windows**](/docs/install-windows/) | Works, the last tests are in progress |
+| [**Mac with an Intel processor**](/docs/install-mac/) | Works, tried on one computer |
+| [**Mac with an Apple chip**](/docs/install-mac/) | Built, not tried on a real one yet |
+| **Other Linux desktops** | Not yet. Debian, Ubuntu, GNOME and KDE will follow |
 
 ## Where to start
 
-1. [Choose an engine](/docs/engines/)
+1. Install Thula on [Linux](/docs/install-linux/), [Windows](/docs/install-windows/) or a [Mac](/docs/install-mac/)
 2. [Dictate for the first time](/docs/first-dictation/)
 3. [Teach Thula your words](/docs/vocabulary/)
+
+You would rather not read? [Ask your AI assistant](/docs/ai-assistant/).

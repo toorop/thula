@@ -15,7 +15,7 @@ An **engine** is what turns your voice into text. You need at least one, and you
 | [**Gemini**](/docs/engines/gemini/) | Sent to Google | A key from Google AI Studio | Can leave out the ums, understands dictated punctuation |
 | [**Another service**](/docs/engines/another-service/) | Sent to the address you give | Its address, often a key | Groq, OpenAI, or a server of your own |
 
-If you hesitate, the page **Add an engine** marks one as **Recommended for this computer**, from [what your computer can run](/docs/engines/local/#the-recommended-model). Otherwise:
+If you hesitate, the page **Add an engine** marks one as **Recommended for this computer**, from [what your computer can run](/docs/engines/your-computer/#the-recommended-model). Otherwise:
 
 - **Your voice must stay private**: take a local model.
 - **Your computer is old or small**: take OpenRouter.

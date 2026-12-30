@@ -2,9 +2,12 @@
   "name": "thula-site",
   "private": true,
   "type": "module",
-  "description": "The documentation of Thula.",
+  "description": "The site of Thula: its home page and its documentation.",
   "scripts": {
+    "changelog": "node scripts/changelog.mjs",
+    "predev": "npm run changelog",
     "dev": "astro dev",
+    "prebuild": "npm run changelog",
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check"

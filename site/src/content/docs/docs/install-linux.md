@@ -34,7 +34,7 @@ The first time, it takes a few minutes. The script:
 
 Everything is copied: you can then move or delete the folder of the code.
 
-Then [add an engine](/docs/first-dictation/#2-add-an-engine), and hold **Right Alt** to dictate. You can [choose another key](/docs/dictation-keys/#with-omarchy).
+Then [add an engine](/docs/first-dictation/#2-add-an-engine), and hold **Right Alt** to dictate. You can [choose another key](/docs/dictation-keys/omarchy/).
 
 ## Get a new version
 

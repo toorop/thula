@@ -3,10 +3,6 @@ title: Where things are
 description: The settings, the words, the models, the logs and the keys, on Linux, Windows and macOS.
 ---
 
-:::note
-Thula is not released yet. The version for macOS is the most recent one, and has hardly been tried.
-:::
-
 | What | Linux |
 |---|---|
 | Settings | `~/.config/thula/config.toml` |

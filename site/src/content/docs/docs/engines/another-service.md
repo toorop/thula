@@ -1,9 +1,18 @@
 ---
 title: Another service
-description: Add Groq, OpenAI, a server at home or any service that works like OpenAI or Gemini, with its address and its key.
+description: Add any service that works like OpenAI or Gemini, online or at home, with its address and its key.
 ---
 
 Thula does not limit you to the services that it knows. If one works like OpenAI or like Gemini, you can add it, whether it is online or on a machine of your own.
+
+## Ready to copy
+
+| Service | What it is |
+|---|---|
+| [Groq](/docs/engines/groq/) | The Whisper models, very fast |
+| [OpenAI](/docs/engines/openai/) | The models of OpenAI, with your own account |
+| [A server of your own](/docs/engines/own-server/) | On this computer, or on another one of your network |
+| Any other | Check that it [can do what Thula needs](/docs/engines/service-format/), then follow this page |
 
 ## Add it
 
@@ -53,110 +62,14 @@ The list often holds everything the service has, chat included, and seldom says 
 
 If the service has no list, or if none of the first three works, the **Model** field appears after the test. The name that you write there is the one that your profile uses. It goes away if you change the address.
 
-## Groq
-
-[Groq](https://groq.com) runs the Whisper models very fast. Do not mistake it for Grok, which is another company's.
-
-Create a key in the [Groq console](https://console.groq.com/keys), then write:
-
-| Field | Value |
-|---|---|
-| **Name** | `Groq` |
-| **Address** | `https://api.groq.com/openai/v1` |
-| **Key** | The one you have just created |
-| **Made like** | OpenAI |
-
-Then choose the model in the profile. It begins with `whisper-large-v3`. Groq gives these figures for the two:
-
-| Model | Errors | An hour of voice |
-|---|---|---|
-| `whisper-large-v3` | 10.3% of the words | $0.111 |
-| `whisper-large-v3-turbo` | 12% of the words | $0.04 |
-
-Both are so fast that you will hardly see a difference in a dictation. These figures are those of December 2026: the current ones are in [their documentation](https://console.groq.com/docs/speech-to-text).
-
-## OpenAI
-
-| Field | Value |
-|---|---|
-| **Name** | `OpenAI` |
-| **Address** | `https://api.openai.com/v1` |
-| **Key** | A key from their platform |
-| **Made like** | OpenAI |
-
-## A server of your own
-
-On this computer, or on another one of your network. For example:
-
-| Field | Value |
-|---|---|
-| **Name** | `My server` |
-| **Address** | `http://localhost:8000/v1` |
-| **Key** | Empty, if it asks for none |
-| **Made like** | OpenAI |
-
-If your server does not list its models, a **Model** field appears after the test: write the one that it has loaded.
-
-When the address is `localhost` or `127.0.0.1`, Thula writes **A server on this computer** instead of **Online**. What that server does with your voice then depends on it: some only pass it on to an online service.
-
-:::caution[http or https?]
-With `http://`, your voice and your key travel without protection. This is fine on your own computer. For anything that goes through the internet, use `https://`.
-:::
-
-## What the service must be able to do
-
-### Made like OpenAI
-
-Thula sends a `multipart/form-data` request to `ADDRESS/audio/transcriptions`, with:
-
-- `file`: the sound, 16 kHz, mono, in **Ogg Opus**: see [the format of the sound](#the-format-of-the-sound);
-- `model`: the one of the profile;
-- `language`: its code, such as `fr`, if the profile names a language;
-- the key, in `Authorization: Bearer`, if there is one.
-
-It expects JSON with the text in `text`.
-
-The list of the models is optional. It is read at `ADDRESS/models`, as `{"data": [{"id": "..."}]}`.
-
-### Made like Gemini
-
-Thula sends what it sends to Google, to `ADDRESS/interactions`, with the key in `x-goog-api-key`. The [style](/docs/language-and-style/#style) and the vocabulary go with it. This is for a relay in front of Gemini, in a company for example. For Google itself, [Gemini](/docs/engines/gemini/) is simpler.
-
-### The format of the sound
-
-Thula compresses the sound itself before it sends it, on every system. There is nothing to install.
-
-| | |
-|---|---|
-| **Format** | Opus in an Ogg file, `audio/ogg`, 32 kb/s, 16 kHz, mono |
-| **Ten minutes of voice** | About 2.5 MB, instead of 19 MB |
-
-It is made for the voice: the engine hears the same words, and a long dictation leaves much faster. The service must accept this format, as Groq and OpenAI do. A [local model](/docs/engines/local/) hears the sound as it was recorded.
-
 ## Your vocabulary
 
 A service made like OpenAI does not say whether it accepts a list of words, so Thula does not send yours. Your words are still [corrected afterwards](/docs/vocabulary/#how-it-works): add what is misheard next to each word.
 
-## If the test fails
-
-| You read | What to look at |
-|---|---|
-| *cannot be reached* | The address, your connection, or a server that is not started |
-| *HTTP 401* | The key |
-| *HTTP 403* | The key, or your connection: some services refuse those that come through a VPN. *Access denied. Please check your network settings*, from Groq, is about the connection. Take another server of the VPN, or leave it |
-| *your credit is used up* | Your account there: it needs credit |
-| *takes no more from you for now* | A limit of your account. Wait, then test again |
-| *HTTP 404* | The address, often `/v1` that is missing, or the name of the model |
-| *unreadable answer* | The address leads to a web page, not to an API |
-| *does not list its models* | Write the name of one in the **Model** field that has just appeared |
-| *no model found that transcribes* | None of the first three worked. Write the name of the right one in the **Model** field that has just appeared |
-| *already has this address and this key* | Nothing is broken: you have this service already. Make a new profile with it to use another model |
-| *an answer without text* | The service does not answer like OpenAI |
-
-If you paste the complete address, with `/audio/transcriptions` at the end, Thula takes that end away by itself.
-
-A server at home may need time to load its model the first time. If the test gives up, try again a little later.
-
 ## Change or remove it
 
 To change the model, edit the [profile](/docs/profiles/). To change the address or the key, remove the service and add it again: **Settings**, **Engines**, open it, **Remove**. Thula forgets its address and its key, and removes the profiles that used it, after telling you which.
+
+## If the test fails
+
+The message says why: [what each one means](/docs/engines/service-errors/).

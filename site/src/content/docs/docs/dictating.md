@@ -8,6 +8,7 @@ description: The key, the wave, long dictations, and what happens to your voice 
 | System | Key | How |
 |---|---|---|
 | **Windows** | **Ctrl + Windows** | Hold both, talk, let go |
+| **Mac** | **Right Cmd**, on the right of the space bar | Hold it, talk, let go |
 | **Linux with Omarchy** | **Right Alt** | Hold it, talk, let go |
 | | **Alt + Space** | Once to start, once to stop |
 

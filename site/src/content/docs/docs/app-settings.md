@@ -38,7 +38,7 @@ A file where Thula writes about its work, to understand later what went wrong.
 | **Normal** | The errors and the main steps |
 | **Detailed** | Every step, to look for a problem |
 
-**The logs never hold what you dictate, nor your keys.** The name of your home folder is hidden too. You can send the file to somebody who helps you.
+**The logs never hold what you dictate, nor your keys.** The name of your home folder is hidden too. You can send the file to [somebody who helps you](/docs/get-help/).
 
 - **Open the file** shows it in your editor.
 - **Clear** erases it.

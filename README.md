@@ -2,7 +2,7 @@
 
 Voice dictation, with the model of your choice: an online service with your own key, or a model that runs on your computer. In Old Norse, a thula is a spoken poem. The next one is yours.
 
-It works on Linux with Omarchy. Windows is nearly ready, and macOS is being prepared.
+It works on Linux with Omarchy, on Windows and on macOS. The first public version is being prepared: `CHANGELOG.md` tells what it does so far.
 
 ## The code
 
@@ -44,7 +44,7 @@ It makes `target/macos/Thula.app` and a disk image, and needs Rust, CMake and th
 cd site && npm install && npm run dev
 ```
 
-A change comes with its page, in the same commit.
+A change comes with its page and its line in `CHANGELOG.md`, in the same commit. The changelog of the site is made from that file.
 
 ## Uninstall
 
