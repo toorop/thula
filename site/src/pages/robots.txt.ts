@@ -1,4 +1,4 @@
-// Closed until the launch. Then every search engine and AI assistant is welcome: Thula is free, and
+// Every search engine and AI assistant is welcome: Thula is free, and
 // an assistant that knows it can help the people who use it.
 import type { APIRoute } from 'astro';
 import { PUBLIC, SITE } from '../lib/launch.mjs';

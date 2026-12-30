@@ -1,6 +1,6 @@
 # Taking part in Thula
 
-Thank you for being here. One person makes Thula, in their free time, and wants it to stay small: it dictates, and that is all. This page is so that nobody works for nothing.
+Thank you for being here. One person makes Thula, in their free time, and wants it to stay simple: it does the essential, and tries to do it well. This page is so that nobody works for nothing.
 
 ## Something does not work
 

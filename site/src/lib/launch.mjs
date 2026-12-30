@@ -1,17 +1,36 @@
-// Nothing is public yet. On the day of the launch, `true` lets the search engines in:
-// the pages lose their "noindex", and /robots.txt opens.
-export const PUBLIC = false;
+// `false` closes the site to the search engines: "noindex" on every page, and /robots.txt.
+export const PUBLIC = true;
 export const SITE = 'https://thula.dppst.com';
 export const REPO = 'https://github.com/toorop/thula';
 export const KOFI = 'https://ko-fi.com/dppst';
 
-/** Umami, on a server of Stéphane: visits are counted without cookies. Without a number, nothing is counted. */
-const UMAMI = '';
+/** Umami, on a server of Stéphane: visits are counted without cookies. Only the real address is counted. */
+const UMAMI = '082861c4-cebd-48fc-bcad-1b3fff3977f9';
+
+/** The name of a click on a link that leaves the site, in Umami. Runs in the browser. */
+export function clickName(href, host) {
+	const url = new URL(href);
+	if (!/^https?:$/.test(url.protocol) || (url.host === host && !/\.(exe|dmg|zip|gz|AppImage)$/.test(url.pathname))) return;
+	if (url.host === host || /^\/toorop\/thula\/releases\/./.test(url.pathname)) return 'download';
+	return { 'ko-fi.com': 'ko-fi', 'github.com': 'github' }[url.host] ?? 'link';
+}
+// Umami reads these attributes at the click. `from`: which page, and which part of it.
+const NAME_CLICKS = `addEventListener('DOMContentLoaded', () => {
+	const clickName = ${clickName};
+	for (const a of document.querySelectorAll('a[href]')) {
+		const name = clickName(a.href, location.host);
+		if (!name) continue;
+		a.dataset.umamiEvent = name;
+		a.dataset.umamiEventUrl = a.href;
+		a.dataset.umamiEventFrom = a.closest('header') ? 'header' : a.closest('footer') ? 'footer' : 'page';
+	}
+});`;
 
 /** In the head of every page, for Base.astro and for Starlight. */
 export const HEAD = [
 	...(PUBLIC ? [] : [{ tag: 'meta', attrs: { name: 'robots', content: 'noindex' } }]),
-	...(UMAMI ? [{ tag: 'script', attrs: { defer: true, src: 'https://umami.dppst.com/script.js', 'data-website-id': UMAMI, 'data-domains': 'thula.dppst.com' } }] : []),
+	{ tag: 'script', attrs: { defer: true, src: 'https://umami.dppst.com/script.js', 'data-website-id': UMAMI, 'data-domains': 'thula.dppst.com' } },
+	{ tag: 'script', content: NAME_CLICKS },
 	{ tag: 'link', attrs: { rel: 'icon', href: '/favicon.ico', sizes: '32x32' } },
 	{ tag: 'link', attrs: { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' } },
 	{ tag: 'meta', attrs: { name: 'theme-color', content: '#a9e6bd' } },

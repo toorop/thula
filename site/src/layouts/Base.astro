@@ -32,7 +32,7 @@ const url = new URL(Astro.url.pathname, Astro.site).href;
 		<meta property="og:title" content={title} />
 		<meta property="og:description" content={description} />
 		<meta property="og:url" content={url} />
-		{HEAD.map(({ tag: Tag, attrs }) => <Tag {...attrs} />)}
+		{HEAD.map(({ tag: Tag, attrs, content }) => (Tag === 'script' ? <script is:inline {...attrs} set:html={content ?? ''} /> : <Tag {...attrs} />))}
 		{jsonLd.map((data) => <script is:inline type="application/ld+json" set:html={JSON.stringify(data)} />)}
 	</head>
 	<body>

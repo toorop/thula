@@ -48,7 +48,7 @@ cd site && npm install && npm run dev
 
 A change comes with its page and its line in `CHANGELOG.md`, in the same commit. The changelog of the site is made from that file.
 
-`npm run pictures` makes the picture for sharing and the icons again. `wrangler dev`, after a build, runs the site as on Cloudflare, with `worker.js`, which gives Markdown to the assistants that ask for it. The site is closed to the search engines until `PUBLIC` is `true` in `src/lib/launch.mjs`.
+`npm run pictures` makes the picture for sharing and the icons again. `wrangler dev`, after a build, runs the site as on Cloudflare, with `worker.js`, which gives Markdown to the assistants that ask for it. `wrangler deploy` puts it online.
 
 ## Uninstall
 

@@ -7,7 +7,6 @@ import { modified } from './src/lib/modified.mjs';
 import { sidebar } from './src/lib/sidebar.mjs';
 
 // The home page is in src/pages, the documentation under /docs/ has Starlight.
-// The site stays private until its launch: src/lib/launch.mjs says so.
 export default defineConfig({
 	site: SITE,
 	trailingSlash: 'always',

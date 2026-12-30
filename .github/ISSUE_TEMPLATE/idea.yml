@@ -4,7 +4,7 @@ labels: [idea]
 body:
   - type: markdown
     attributes:
-      value: Thula does one thing, and wants to stay small. The answer will often be no, even to a good idea. Please wait for a yes before you start to write code.
+      value: Thula wants to stay simple: do the essential, and do it well. The answer will often be no, even to a good idea. Please wait for a yes before you start to write code.
   - type: textarea
     id: need
     attributes:
