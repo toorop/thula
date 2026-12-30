@@ -8,10 +8,10 @@ A local model runs on your computer. Your voice stays there, and it works withou
 ## Get one
 
 1. **Settings**, **Engines**, **Add an engine**.
-2. Under **On this computer**, click **Get** next to a model.
+2. Under **On this computer**, click **Get** next to the first model: it is the one that is **recommended for this computer**.
 3. When it has arrived, a profile opens. Click **Save this profile**.
 
-Three models are suggested:
+Three models are suggested, the recommended one first:
 
 | Model | Size | Languages | Why |
 |---|---|---|---|
@@ -23,7 +23,7 @@ Both Cohere models speak English, French, German, Italian, Spanish, Portuguese, 
 
 ## All the models
 
-**All 78 models** opens the complete list. You can:
+**All 78 models, by language** opens the complete list. You can:
 
 - **find a model** by its name;
 - **choose a language**: only the models that speak it stay, the most accurate first;
@@ -50,7 +50,24 @@ Thula looks at your graphics card, your memory and your processor. It is an esti
 - **If the card is too small**, Thula uses the processor instead.
 - **Without a graphics card**, take a small model such as Cohere Transcribe 2 Nano.
 
-The page **Add an engine** says what will run the models that it suggests: **With your graphics card**, with its name and its memory, or **With the processor**. If only one of them is too big for the card, this is written next to it.
+The page **Add an engine** says, with a small picture, what will run the models that it suggests:
+
+| You read | It means |
+|---|---|
+| **Runs on your graphics card** | With its name and its memory. The text comes almost at once, even with a big model |
+| **Runs on your processor** | *No graphics card was found*, or yours is too small for these models |
+
+If only one of them is too big for the card, *on the processor* is written next to it.
+
+### The recommended model
+
+It is the most accurate of the three that gives its text quickly here:
+
+- **with a graphics card**, most often Cohere Transcribe 2;
+- **without one**, or with a graphics chip that shares the memory of the computer, Cohere Transcribe 2 Nano;
+- **if all of them would be slow**, none: [OpenRouter](/docs/engines/openrouter/) is recommended instead, further down the page. Your voice then goes online, so it is up to you.
+
+It is only advice: every model can be downloaded, and you can have several. Thula does not look at your language for this. If yours is not among the 14 of Cohere, take Parakeet Ultra, or look for it in [all the models](#all-the-models).
 
 What Thula has found is also in **All models**, under **Only what runs well on this computer**: the name of the card and its memory, or *No graphics card*.
 

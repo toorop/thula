@@ -343,10 +343,15 @@ impl Page {
             }
             look::entry(false, name.into(), Some(note.into()), add)
         };
+        let openrouter = "Many models with one account. Opens your browser: no key to copy";
+        let openrouter = match local::too_much() {
+            true => format!("{}\n{openrouter}", look::BEST),
+            false => openrouter.into(),
+        };
         let openrouter = line(
             self.keys.openrouter.is_some(),
             "OpenRouter",
-            "Many models with one account. Opens your browser: no key to copy",
+            &openrouter,
             Message::Connect,
         );
         let gemini = line(

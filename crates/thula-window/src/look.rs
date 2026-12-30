@@ -49,6 +49,9 @@ fn line(colour: Color) -> Border {
     Border::default().width(2).color(colour)
 }
 
+/// Said of one engine at most, where they are added.
+pub const BEST: &str = "Recommended for this computer";
+
 /// To show it. It is written in the logs too.
 pub fn reason(e: thula_core::Error) -> String {
     let why = format!("{e:#}");
@@ -224,6 +227,18 @@ fn line_of<'a, Message: Clone + 'a>(
         .into()
 }
 
+/// What the lines below have in common, with its picture.
+pub fn heading<'a, Message: 'a>(
+    mark: Option<Mark>,
+    name: &str,
+    note: String,
+) -> Element<'a, Message> {
+    let words = words(name.into(), Some(note));
+    let line = row![].push(mark).push(words).spacing(12);
+    let line = line.align_y(iced::Center);
+    container(line).padding([6, 0]).into()
+}
+
 /// Something with what can be done to it at the end of the line.
 pub fn item<'a, Message: 'a>(
     selected: bool,
@@ -290,9 +305,38 @@ const CLOUD: &[&[u8]] = &[
     b".########.",
 ];
 
+const PROCESSOR: &[&[u8]] = &[
+    b"..#.#.#.#..",
+    b".#########.",
+    b"##.......##",
+    b".#.......#.",
+    b"##..###..##",
+    b".#..###..#.",
+    b"##..###..##",
+    b".#.......#.",
+    b"##.......##",
+    b".#########.",
+    b"..#.#.#.#..",
+];
+
+/// With its two fans, and what goes into the computer.
+const GRAPHICS: &[&[u8]] = &[
+    b"##...............",
+    b".################",
+    b".#..............#",
+    b".#..###...###...#",
+    b".#.#...#.#...#..#",
+    b".#.#.#.#.#.#.#..#",
+    b".#.#...#.#...#..#",
+    b".#..###...###...#",
+    b".#..............#",
+    b".################",
+    b".#..#######......",
+];
+
 /// A picture made of dots, like the pictures of the site.
 #[derive(Clone, Copy)]
-enum Mark {
+pub enum Mark {
     Full,
     /// One dot out of two.
     Dots,
@@ -302,6 +346,8 @@ enum Mark {
     Outline,
     /// Only its outline too: full, it would be heavier than the names.
     Cloud,
+    Processor,
+    Graphics,
 }
 
 impl Mark {
@@ -309,6 +355,8 @@ impl Mark {
     fn dots(self) -> (u8, u8, f32) {
         match self {
             Mark::Cloud => (10, 6, 2.0),
+            Mark::Processor => (11, 11, 2.0),
+            Mark::Graphics => (17, 11, 2.0),
             _ => (5, 5, 3.0),
         }
     }
@@ -364,6 +412,8 @@ impl<Message> Widget<Message, Theme, iced::Renderer> for Mark {
                 Mark::Heart if drawn(&[b".#.#.", b"#####", b"#####", b".###.", b"..#.."]) => INK,
                 Mark::Outline if drawn(&[b".#.#.", b"#.#.#", b"#...#", b".#.#.", b"..#.."]) => INK,
                 Mark::Cloud if drawn(CLOUD) => INK,
+                Mark::Processor if drawn(PROCESSOR) => INK,
+                Mark::Graphics if drawn(GRAPHICS) => INK,
                 _ => continue,
             };
             let corner = iced::Vector::new(f32::from(x), f32::from(y)) * dot;

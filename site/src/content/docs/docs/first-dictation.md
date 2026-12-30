@@ -14,9 +14,9 @@ On Windows, the window opens at the end of the [installation](/docs/install-wind
 Thula has none at first, so it cannot write anything yet.
 
 1. In **Home**, click **Add an engine**. Later, the same button is in **Settings**, **Engines**.
-2. Choose one:
-   - **Cohere Transcribe 2 Nano**, under **On this computer**, if you want your voice to stay here. It is a small download (528 MB).
-   - **OpenRouter**, under **Online**, if your computer is not very powerful. Your browser opens, you accept, and it is done. There is no key to copy, but you need an account with some credit.
+2. Take the one marked **Recommended for this computer**:
+   - Most often, it is a model under **On this computer**: your voice stays here. Click its **Get** button and wait for the download, from 528 MB to 2.4 GB.
+   - If your computer is not very powerful, it is **OpenRouter**, under **Online**. Your browser opens, you accept, and it is done. There is no key to copy, but you need an account with some credit.
 
 Not sure? [Choose an engine](/docs/engines/) compares them.
 

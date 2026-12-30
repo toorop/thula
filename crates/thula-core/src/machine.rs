@@ -1,7 +1,7 @@
 //! What this computer can run. An estimate, from its memory and from speeds measured
 //! elsewhere: only a real dictation tells for sure.
 
-use crate::catalog::Model;
+use crate::catalog::{self, Model};
 use std::sync::OnceLock;
 
 const MB: u64 = 1_000_000;
@@ -88,6 +88,39 @@ impl Machine {
         card.is_some_and(|card| card.memory.is_none_or(|memory| needs(model) <= memory))
     }
 
+    /// Among those that are suggested, the most accurate one that gives its text at once, or
+    /// else the fastest. None if this computer runs none of them well.
+    pub fn advises(&self) -> Option<&'static Model> {
+        // One second for ten seconds of voice.
+        const AT_ONCE: f32 = 10.0;
+        let mut good: Vec<_> = catalog::suggested().map(|(model, _)| model).collect();
+        good.retain(|model| self.runs(model) == Fit::Well);
+        let speed = |model: &Model| {
+            let own = self
+                .graphics
+                .as_ref()
+                .is_some_and(|card| card.memory.is_some());
+            match own && self.on_graphics(model) {
+                true => f32::INFINITY,
+                false => self.speed(model).unwrap_or(0.0),
+            }
+        };
+        let first = good.iter().find(|model| speed(model) >= AT_ONCE);
+        let fastest = || good.iter().max_by(|a, b| speed(a).total_cmp(&speed(b)));
+        first.or_else(fastest).copied()
+    }
+
+    /// How many times faster than the voice, if it is not in a card with its own memory.
+    fn speed(&self, model: &Model) -> Option<f32> {
+        match &self.graphics {
+            Some(shared) if shared.memory.is_none() => model.speed_with_graphics(),
+            // The processor of the measures had 16. A newer one does better than this.
+            _ => model
+                .speed()
+                .map(|speed| speed * (self.threads as f32 / 16.0).min(1.0)),
+        }
+    }
+
     pub fn runs(&self, model: &Model) -> Fit {
         let needs = needs(model);
         // What the rest of the computer keeps for itself.
@@ -96,12 +129,7 @@ impl Machine {
             // Any card is several times faster than the one of the measures, a small one
             // inside a laptop.
             Some(card) if card.memory.is_some_and(|memory| needs <= memory) => return Fit::Well,
-            Some(shared) if shared.memory.is_none() && fits => model.speed_with_graphics(),
-            _ if fits => {
-                // The one of the measures had 16. A newer one does better than this.
-                let share = (self.threads as f32 / 16.0).min(1.0);
-                model.speed().map(|speed| speed * share)
-            }
+            _ if fits => self.speed(model),
             _ => return Fit::TooBig,
         };
         match speed {
@@ -165,6 +193,31 @@ mod tests {
         // It shares the memory of the computer.
         assert!(on_graphics(Some(None), big));
         assert!(!on_graphics(None, small));
+    }
+
+    #[test]
+    fn the_advice_follows_the_computer() {
+        let advice = |graphics: Option<Option<u64>>, memory: u64, threads: usize| {
+            let machine = Machine {
+                graphics: graphics.map(|memory| Graphics {
+                    name: "Card".into(),
+                    memory,
+                }),
+                memory,
+                threads,
+            };
+            machine.advises().map(|model| model.id.as_str())
+        };
+        let (big, small) = ("cohere-transcribe-2.0", "cohere-transcribe-2.0-nano");
+        assert_eq!(advice(Some(Some(8 * GB)), 16 * GB, 8), Some(big));
+        // The big one would go to the processor.
+        assert_eq!(advice(Some(Some(2 * GB)), 16 * GB, 16), Some(small));
+        assert_eq!(advice(Some(None), 16 * GB, 16), Some(small));
+        assert_eq!(advice(None, 16 * GB, 16), Some(small));
+        assert_eq!(advice(None, 8 * GB, 4), Some(small));
+        // Nothing runs well: an online one is better.
+        assert_eq!(advice(None, 8 * GB, 1), None);
+        assert_eq!(advice(None, 4 * GB, 4), None);
     }
 
     #[test]

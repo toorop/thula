@@ -1,7 +1,7 @@
 //! The local models to download: a few that are suggested, or all of them.
 
 use super::{List, Message, Page, Place};
-use crate::look;
+use crate::look::{self, Mark};
 use iced::Element;
 use iced::widget::{column, container};
 use thula_core::catalog::{self, Model};
@@ -74,9 +74,9 @@ fn begun(model: &Model) -> bool {
 
 /// A model, with the button that brings it. Those that are there already are shown too: the
 /// page would be empty for who has everything.
-fn line<'a>(model: &'static Model, note: String) -> Element<'a, Message> {
+fn line<'a>(model: &'static Model, note: String, best: bool) -> Element<'a, Message> {
     let whole = model.file().size;
-    let get = |verb: &str| look::small_button(verb, Message::Download(model), false);
+    let get = |verb: &str| look::small_button(verb, Message::Download(model), best);
     let name = model.name.clone();
     let line = |note, action| look::item(false, name.clone(), Some(note), action);
     match download::state(model) {
@@ -110,50 +110,75 @@ fn about<'a>(models: &[&Model]) -> Option<Element<'a, Message>> {
 }
 
 /// What will run them: it changes how long one waits for a text.
-fn runner(models: &[&Model]) -> Option<String> {
+fn runner<'a>(models: &[&Model]) -> Option<Element<'a, Message>> {
     if !machine::looked() {
         // In its place: what is below must not move under the mouse.
-        return Some("Looking for a graphics card…".into());
+        let wait = "Looking for a graphics card…".into();
+        return Some(look::heading(None, "This computer", wait));
     }
     let machine = machine::known()?;
-    Some(if machine.graphics.is_none() {
-        "With the processor: no graphics card found".into()
-    } else if models.iter().any(|model| machine.on_graphics(model)) {
-        format!("With your graphics card: {}", described(machine))
-    } else {
-        "With the processor: the graphics card is too small".into()
-    })
+    let (mark, name) = match models.iter().any(|model| machine.on_graphics(model)) {
+        true => (Mark::Graphics, "Runs on your graphics card"),
+        false => (Mark::Processor, "Runs on your processor"),
+    };
+    let note = match (&machine.graphics, mark) {
+        (None, _) => "No graphics card was found".into(),
+        (_, Mark::Graphics) => described(machine),
+        _ => format!("Too big for your graphics card: {}", described(machine)),
+    };
+    Some(look::heading(Some(mark), name, note))
 }
 
 /// When the others go to the graphics card.
 fn alone_on_the_processor(model: &Model, all: &[&Model]) -> Option<&'static str> {
     let machine = machine::known()?;
     let others = all.iter().any(|other| machine.on_graphics(other));
-    (others && !machine.on_graphics(model)).then_some("with the processor")
+    (others && !machine.on_graphics(model)).then_some("on the processor")
 }
 
-/// A few, with what has been begun among the others.
+/// Whether an online engine is a better choice for this computer.
+pub(super) fn too_much() -> bool {
+    machine::known().is_some_and(|machine| machine.advises().is_none())
+}
+
+/// A few, the best one for this computer first, with what has been begun among the others.
 pub(super) fn suggested<'a>() -> Element<'a, Message> {
-    let few: Vec<_> = catalog::suggested().collect();
+    let mut few: Vec<_> = catalog::suggested().collect();
+    let best = machine::known().and_then(Machine::advises);
+    let is_best = |model: &Model| best.is_some_and(|best| best.id == model.id);
+    few.sort_by_key(|(model, _)| !is_best(model));
     let all = catalog::speaking(None);
     let count = all.len();
     let others = all.into_iter().filter(|model| begun(model));
     let others = others.filter(|model| few.iter().all(|(one, _)| one.id != model.id));
     let others: Vec<_> = others.map(|model| (model, note(model, None))).collect();
     let advised: Vec<&Model> = few.iter().map(|(model, _)| *model).collect();
-    let few = few.into_iter().map(|(model, why)| {
+    // Until it is known, the first line keeps the place of the advice, and nothing can be
+    // clicked: the lines may change places.
+    let looked = machine::looked();
+    let few = few.into_iter().enumerate().map(|(i, (model, why))| {
+        let best = match looked {
+            true => is_best(model).then_some(look::BEST),
+            false => (i == 0).then_some(" "),
+        };
         let runs = alone_on_the_processor(model, &advised);
         let words = [Some(why), runs, against(model)];
         let words: Vec<&str> = words.into_iter().flatten().collect();
-        (model, words.join(", "))
+        let words = [best.map(String::from), Some(words.join(", "))];
+        let words: Vec<String> = words.into_iter().flatten().collect();
+        (model, words.join("\n"))
     });
     let shown: Vec<_> = few.chain(others).collect();
     let models: Vec<&Model> = shown.iter().map(|(model, _)| *model).collect();
-    let runner = runner(&advised).map(look::say);
-    let mut rows: Vec<_> = runner.into_iter().collect();
-    rows.extend(shown.into_iter().map(|(model, note)| line(model, note)));
+    let mut rows: Vec<_> = runner(&advised).into_iter().collect();
+    let lines = shown.into_iter();
+    rows.extend(lines.map(|(model, note)| match looked {
+        true => line(model, note, is_best(model)),
+        false => look::item(false, model.name.clone(), Some(note), look::done("")),
+    }));
     rows.extend(about(&models));
-    let more = look::link(format!("All {count} models"), Message::Go(Place::Models));
+    let more = format!("All {count} models, by language");
+    let more = look::link(more, Message::Go(Place::Models));
     rows.push(container(more).padding([8, 12]).into());
     look::panel("On this computer: your voice stays here", rows)
 }
@@ -210,7 +235,7 @@ impl Page {
         rows.extend(
             models
                 .iter()
-                .map(|model| line(model, note(model, self.speaks))),
+                .map(|model| line(model, note(model, self.speaks), false)),
         );
         rows.extend(about(&models));
         let title = match models.len() {
