@@ -24,7 +24,7 @@ All of these turn your voice into text where you type. What changes is who choos
 
 | | More than dictation | Computers | Phones |
 |---|---|---|---|
-| **Thula** | No | Linux with Omarchy. Windows and Mac are being prepared | No |
+| **Thula** | No | Linux with Omarchy. Ubuntu, Debian, Windows and Mac are being prepared | No |
 | **Handy** | No | Linux, Windows, Mac | No |
 | **VoxType** | Meetings | Linux, Mac | No |
 | **hyprwhspr** | Long recordings, files | Linux | No |
@@ -78,7 +78,7 @@ Polished, with modes that rewrite what you say. The free plan has the Whisper mo
 
 - It is not released yet, and it is young.
 - It is not signed yet: [macOS](/docs/install-mac/#the-first-time-macos-refuses-to-open-it) and [Windows](/docs/install-windows/#windows-protected-your-pc) will warn you the first time.
-- On Linux, it only works with [Omarchy](/docs/install-linux/) for now. Handy, VoxType and hyprwhspr work on many more desktops.
+- On Linux, it only works with [Omarchy](/docs/install-linux/), or with [Ubuntu and Debian](/docs/install-ubuntu/), under GNOME. Handy, VoxType and hyprwhspr work on many more desktops.
 - There is no application for the phone, and none is planned for now.
 - The text comes when you let go of the key, not while you talk.
 

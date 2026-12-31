@@ -75,7 +75,9 @@ pub fn keys() -> KeysOf {
 }
 
 /// Not by itself yet: it waits for the certificate of Apple.
-pub const UPDATING: Updating = Updating::Page;
+pub fn updating() -> Updating {
+    Updating::Page
+}
 
 /// The question of macOS is easily missed, and the key then does nothing, without a word.
 pub fn blocked() -> Option<Blocked> {

@@ -9,6 +9,10 @@ fn main() {
         // macOS 14.2. Thula does not: without this, it would not even start on an older one.
         println!("cargo::rustc-link-arg-bins=-Wl,-weak_framework,CoreAudio");
     }
+    // Where the package puts the libraries of the engine.
+    if system == "linux" && std::env::var_os("CARGO_FEATURE_PORTABLE").is_some() {
+        println!("cargo::rustc-link-arg-bins=-Wl,-rpath,$ORIGIN/../lib/thula");
+    }
     // Windows reads the icon and the name of a program there.
     if system == "windows" {
         winresource::WindowsResource::new()

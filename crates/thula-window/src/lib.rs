@@ -53,6 +53,8 @@ pub enum KeysOf {
     Desktop {
         /// What to do, in one sentence.
         hold: &'static str,
+        /// What is still to be done for all of it to work. Said as long as it is true.
+        left: Option<&'static str>,
         /// The whole of it, for the page of the settings.
         about: &'static str,
         /// Opens the place where another one is chosen, if the desktop has one.

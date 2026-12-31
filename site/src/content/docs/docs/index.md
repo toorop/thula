@@ -38,12 +38,12 @@ There is nothing to download for now: the first public version is being prepared
 | [**Windows**](/docs/install-windows/) | Works, the last tests are in progress |
 | [**Mac with an Intel processor**](/docs/install-mac/) | Works, tried on one computer |
 | [**Mac with an Apple chip**](/docs/install-mac/) | Works, tried on one computer |
-| [**Ubuntu and Debian**](/docs/dictation-keys/gnome/), with GNOME | Works on Ubuntu 26.04, the package is being prepared |
-| **Other Linux desktops** | Not yet. KDE will follow |
+| [**Ubuntu and Debian**](/docs/install-ubuntu/), with GNOME | Works, tried on Ubuntu 26.04 and Debian 13 |
+| **Other Linux desktops** | Not yet |
 
 ## Where to start
 
-1. Install Thula on [Linux](/docs/install-linux/), [Windows](/docs/install-windows/) or a [Mac](/docs/install-mac/)
+1. Install Thula on [Ubuntu or Debian](/docs/install-ubuntu/), [Omarchy](/docs/install-linux/), [Windows](/docs/install-windows/) or a [Mac](/docs/install-mac/)
 2. [Dictate for the first time](/docs/first-dictation/)
 3. [Teach Thula your words](/docs/vocabulary/)
 

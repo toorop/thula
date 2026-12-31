@@ -58,7 +58,9 @@ pub fn keys() -> KeysOf {
     KeysOf::Thula(keys::hush)
 }
 
-pub const UPDATING: Updating = Updating::Thula(update::install);
+pub fn updating() -> Updating {
+    Updating::Thula(update::install)
+}
 
 /// Nothing to allow first on this system.
 pub fn blocked() -> Option<Blocked> {

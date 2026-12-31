@@ -32,6 +32,9 @@ pub fn follow() -> Result<()> {
         return Ok(());
     }
     std::fs::create_dir_all(&folder)?;
-    let new = format!("[Desktop Entry]\nType=Application\nName=Thula\n{line}Icon=thula\n");
+    // TryExec: this file outlives Thula, and a desktop leaves out a program that is gone.
+    let new = format!(
+        "[Desktop Entry]\nType=Application\nName=Thula\nTryExec={program}\n{line}Icon=thula\n"
+    );
     std::fs::write(&file, new).with_context(|| format!("cannot write {}", file.display()))
 }

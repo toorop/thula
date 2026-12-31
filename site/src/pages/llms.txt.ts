@@ -7,7 +7,7 @@ export const GET: APIRoute = async () => {
 	const lines = (await pages()).map(({ id, data }) => `- [${data.title}](${SITE}${markdownUrl(id)}): ${data.description}`);
 	const text = `# Thula
 
-> Thula is a free and open source voice dictation application for Linux (with Omarchy for now), Windows and macOS. You hold a key, you talk, you let go: the text is written where your cursor is. The user chooses the engine: a model on their computer, or an online service with their own key. No account, no tracking.
+> Thula is a free and open source voice dictation application for Linux (Omarchy, and Ubuntu or Debian with GNOME), Windows and macOS. You hold a key, you talk, you let go: the text is written where your cursor is. The user chooses the engine: a model on their computer, or an online service with their own key. No account, no tracking.
 
 Everything in one file: ${SITE}/llms-full.txt
 

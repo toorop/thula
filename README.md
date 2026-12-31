@@ -2,7 +2,7 @@
 
 Voice dictation, with the model of your choice: an online service with your own key, or a model that runs on your computer. In Old Norse, a thula is a spoken poem. The next one is yours.
 
-It works on Linux with Omarchy, on Windows and on macOS. The first public version is being prepared: `CHANGELOG.md` tells what it does so far.
+It works on Linux, with Omarchy or GNOME, on Windows and on macOS. The first public version is being prepared: `CHANGELOG.md` tells what it does so far.
 
 The documentation is on [thula.dppst.com](https://thula.dppst.com/docs/). Something does not work, or you have an idea? See [CONTRIBUTING.md](CONTRIBUTING.md), before you write any code.
 
@@ -15,7 +15,7 @@ The documentation is on [thula.dppst.com](https://thula.dppst.com/docs/). Someth
 | `crates/thula-window` | The window |
 | `plugin/` | The wave at the bottom of the window dictated into, for the bar of Omarchy |
 | `extension/` | The same wave for GNOME, and Right Alt as a key to hold |
-| `packaging/linux/` | The launcher entry, and the small command that Omarchy calls |
+| `packaging/linux/` | What makes the package for Debian and Ubuntu, the launcher entry, and the small command that Omarchy calls |
 | `packaging/windows/`, `packaging/macos/` | What makes the installer of each |
 | `site/` | The site: the home page, and the documentation |
 
@@ -27,9 +27,9 @@ The documentation is on [thula.dppst.com](https://thula.dppst.com/docs/). Someth
 
 ## On GNOME
 
-Not packaged yet. The key comes from the "global shortcuts" of the portal (`linux/portal.rs`), which wants a `com.dppst.thula.desktop` file to be installed. The text is written through IBus (`linux/ibus.rs`): GNOME gives a program neither the paste keys nor the clipboard.
+The key comes from the "global shortcuts" of the portal (`linux/portal.rs`), which wants a `com.dppst.thula.desktop` file to be installed: the package has it. The text is written through IBus (`linux/ibus.rs`): GNOME gives a program neither the paste keys nor the clipboard.
 
-The wave and Right Alt need the extension (`linux/shell.rs`). To try it, copy it, start Thula, which turns it on, then log out and log in: GNOME only reads the code of an extension when the session opens, so do it again after each change.
+The wave and Right Alt need the extension (`linux/shell.rs`). The package has it too. To try a change, copy it, start Thula, which turns it on, then log out and log in: GNOME only reads the code of an extension when the session opens, so do it again after each change.
 
 ```bash
 cp -rT extension ~/.local/share/gnome-shell/extensions/thula@dppst.com
@@ -42,6 +42,14 @@ cp -rT extension ~/.local/share/gnome-shell/extensions/thula@dppst.com
 ```
 
 It builds Thula and copies it: working in this folder changes nothing to the one in use. Run it again for each new version. The previous one is kept in `~/.local/state/thula/previous`.
+
+## Build the package for Debian and Ubuntu
+
+```bash
+packaging/linux/build.sh
+```
+
+It makes `target/deb/thula_VERSION_amd64.deb`, on Debian 13 or in a container of it: the beginning of the script says what it needs. The engine is then built for all the processors (`--features portable`), and not for the one of this computer. GitHub builds it for each change of the `linux` branch, then installs it on Debian 13 and Ubuntu 26.04, with `check.sh`: `.github/workflows/linux.yml`.
 
 ## Build, on a Mac
 

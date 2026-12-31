@@ -9,6 +9,8 @@ repository.workspace = true
 default = ["local"]
 # The engine that runs on this computer. The window does without it.
 local = ["dep:transcribe-cpp"]
+# As for Windows, below: without it, the engine is made for the processor of this computer.
+portable = ["transcribe-cpp?/dynamic-backends"]
 
 [dependencies]
 anyhow.workspace = true

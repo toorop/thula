@@ -149,20 +149,27 @@ pub fn state() -> State {
     if is_there(&bus) {
         return State::Works;
     }
-    match is_installed() && !is_known(&bus) {
-        true => State::NextSession,
-        false => State::Absent,
+    match in_gnome(&bus) {
+        // Thula is turning it on, or it is starting.
+        Some(NEVER_ON | STARTING) => State::Works,
+        None if is_installed() => State::NextSession,
+        _ => State::Absent,
     }
 }
 
-/// By GNOME, even if it does not run.
-fn is_known(bus: &Connection) -> bool {
+/// The numbers of GNOME: `ExtensionState`, in its code.
+const NEVER_ON: u8 = 6;
+const STARTING: u8 = 8;
+
+/// Where GNOME is with it, None if it does not know it.
+fn in_gnome(bus: &Connection) -> Option<u8> {
     let shell = "org.gnome.Shell.Extensions";
     let place = "/org/gnome/Shell/Extensions";
     let answer = bus.call_method(Some(shell), place, Some(shell), "GetExtensionInfo", &(ID,));
     let about =
         answer.and_then(|answer| answer.body().deserialize::<HashMap<String, OwnedValue>>());
-    about.is_ok_and(|about| !about.is_empty())
+    let state = f64::try_from(about.ok()?.get("state")?).ok()?;
+    Some(state as u8)
 }
 
 fn is_installed() -> bool {

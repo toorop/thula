@@ -7,6 +7,7 @@ use super::desktop;
 use crate::daemon;
 use anyhow::{Context, Result, bail};
 use std::collections::HashMap;
+use std::time::Duration;
 use thula_core::logs;
 use zbus::blocking::{Connection, Proxy};
 use zbus::zvariant::{ObjectPath, OwnedObjectPath, OwnedValue, Value};
@@ -21,6 +22,10 @@ const KEY: &str = "F9";
 /// Never to change: the desktop remembers the key by this name.
 const NAME: &str = "dictate";
 
+/// Started from the list of applications, Thula opens its window at the same time, which would hide
+/// the question of the desktop.
+const WINDOW: Duration = Duration::from_secs(2);
+
 type Options<'a> = HashMap<&'a str, Value<'a>>;
 type Answer = HashMap<String, OwnedValue>;
 type Shortcuts = Vec<(String, Answer)>;
@@ -28,6 +33,7 @@ type Shortcuts = Vec<(String, Answer)>;
 /// Returns at once: the user may take their time to answer.
 pub fn watch() {
     std::thread::spawn(|| {
+        std::thread::sleep(WINDOW);
         if let Err(e) = follow() {
             logs::error(format!("keys: {e:#}"));
             desktop::notify("Thula has no key", &format!("{e:#}"), None);

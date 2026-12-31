@@ -1,0 +1,62 @@
+# Makes the package for Debian and Ubuntu, and installs it on both.
+name: Linux
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [linux]
+    paths: ['crates/**', 'extension/**', 'packaging/linux/**', 'Cargo.*', '.github/workflows/linux.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linux-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    # The oldest system that the package is for.
+    container: debian:13
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: What builds it
+        run: |
+          apt-get update -qq
+          apt-get install -qq -y --no-install-recommends ca-certificates git g++ cmake make pkg-config glslc \
+            libvulkan-dev spirv-headers rustup dpkg-dev lintian desktop-file-utils appstream
+          rustup default stable
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+      - name: Build the package
+        run: packaging/linux/build.sh
+      - name: Tests
+        run: cargo test --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Thula-deb
+          path: target/deb/*.deb
+          retention-days: 7
+
+  install:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        system: ['debian:13', 'ubuntu:26.04']
+    runs-on: ubuntu-latest
+    container: ${{ matrix.system }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Thula-deb
+      - name: It installs, starts, is replaced and leaves
+        run: packaging/linux/check.sh ./*.deb

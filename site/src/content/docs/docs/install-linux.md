@@ -1,13 +1,15 @@
 ---
-title: Install on Linux
+title: Install on Omarchy
 searchTitle: Install voice dictation on Linux with Omarchy
-description: Install Thula on Linux with Omarchy, get a new version, and remove it. What is missing for the other desktops.
+description: Install Thula on Linux with Omarchy, get a new version, and remove it.
 ask: install Thula on Linux with Omarchy
 ---
 
-:::note[With Omarchy only, for now]
-On Linux, Thula needs [Omarchy](https://omarchy.org): it goes through it for the dictation keys, for pasting, for the wave and for the notifications. Ubuntu and Debian, [with GNOME](/docs/dictation-keys/gnome/), are being prepared: the dictation, the wave and the keys work there, the package is missing. KDE will follow. There is no package yet: you build Thula from its [code](https://github.com/toorop/thula).
+:::note[Another Linux?]
+This page is for [Omarchy](https://omarchy.org). For Ubuntu and Debian, with GNOME, see [their page](/docs/install-ubuntu/). Thula cannot dictate on the other desktops yet.
 :::
+
+With Omarchy, there is no package: you build Thula from its [code](https://github.com/toorop/thula).
 
 ## What you need
 

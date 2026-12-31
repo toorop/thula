@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- What the software centres show. -->
+<component type="desktop-application">
+  <id>com.dppst.thula</id>
+  <name>Thula</name>
+  <summary>Speak, and the text is written where you type</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <developer id="com.dppst">
+    <name>dppst</name>
+  </developer>
+  <description>
+    <p>Voice dictation, with the model of your choice: one that runs on your computer, or an online service with your own key.</p>
+    <p>Hold a key, talk, let go: the text is written where your cursor is, in any application.</p>
+  </description>
+  <launchable type="desktop-id">com.dppst.thula.desktop</launchable>
+  <icon type="stock">thula</icon>
+  <categories>
+    <category>Utility</category>
+    <category>Accessibility</category>
+  </categories>
+  <url type="homepage">https://thula.dppst.com</url>
+  <url type="help">https://thula.dppst.com/docs/</url>
+  <url type="bugtracker">https://github.com/toorop/thula/issues</url>
+  <url type="vcs-browser">https://github.com/toorop/thula</url>
+  <content_rating type="oars-1.1"/>
+</component>

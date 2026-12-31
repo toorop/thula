@@ -36,7 +36,7 @@ pub fn run(at: Option<At>) -> Result<()> {
         retry: daemon::retry,
         held: daemon::held,
         unload: daemon::unload,
-        updating: system::UPDATING,
+        updating: system::updating(),
     };
     thula_window::run(system::name(), program).context("cannot open the window")
 }

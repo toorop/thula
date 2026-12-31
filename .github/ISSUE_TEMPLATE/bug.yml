@@ -13,7 +13,7 @@ body:
     id: system
     attributes:
       label: Your system
-      options: [Linux with Omarchy, Another Linux, Windows, Mac with an Apple chip, Mac with an Intel processor]
+      options: [Linux with Omarchy, Ubuntu or Debian, Another Linux, Windows, Mac with an Apple chip, Mac with an Intel processor]
     validations:
       required: true
   - type: input

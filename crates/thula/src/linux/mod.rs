@@ -6,6 +6,7 @@ pub mod clipboard;
 pub mod desktop;
 mod ibus;
 mod notice;
+mod package;
 mod portal;
 pub mod recorder;
 mod shell;
@@ -73,35 +74,39 @@ fn beside(program: &Path) -> Command {
 /// The page of the settings says who has them.
 pub fn keys() -> KeysOf {
     if desktop::gnome() {
+        let mut left = None;
         let (hold, about) = match shell::state() {
             State::Works => (
                 "Hold Right Alt while you talk, then let go.",
                 "Hold Right Alt while you talk, then let go. F9 does the same. GNOME has this one, \
                  not Thula: to change it, click below, then Keyboard Shortcuts, then the pencil.",
             ),
-            State::NextSession => (
-                "Hold F9, or the key that you have chosen, while you talk, then let go. To see a \
-                 wave meanwhile, and to hold Right Alt instead, log out, then log in.",
-                "GNOME has the key, not Thula. Unless you have chosen another one, hold F9 while \
-                 you talk, then let go. To change it, click below, then Keyboard Shortcuts, then \
-                 the pencil. To hold Right Alt instead, log out, then log in.",
-            ),
-            State::Absent => (
-                "Hold F9, or the key that you have chosen, while you talk, then let go.",
-                "GNOME has the key, not Thula. Unless you have chosen another one, hold F9 while \
-                 you talk, then let go. To change it, click below, then Keyboard Shortcuts, then \
-                 the pencil.",
-            ),
+            state => {
+                if matches!(state, State::NextSession) {
+                    left = Some(
+                        "Log out, then log in: you will see a wave while you talk, and Right Alt \
+                         will be a key to hold too.",
+                    );
+                }
+                (
+                    "Hold F9, or the key that you have chosen, while you talk, then let go.",
+                    "GNOME has the key, not Thula. Unless you have chosen another one, hold F9 while \
+                     you talk, then let go. To change it, click below, then Keyboard Shortcuts, then \
+                     the pencil.",
+                )
+            }
         };
         let change = Some(desktop::choose_key as fn() -> Result<()>);
         return KeysOf::Desktop {
             hold,
+            left,
             about,
             change,
         };
     }
     KeysOf::Desktop {
         hold: "With Omarchy, hold Right Alt while you talk, then let go.",
+        left: None,
         about: "Your desktop has the keys, not Thula. With Omarchy, hold Right Alt while you \
                 talk, or press Alt + Space once to start and once to stop. To use another key, or \
                 a button of the mouse, bind it to Thula in the settings of Hyprland.",
@@ -109,24 +114,32 @@ pub fn keys() -> KeysOf {
     }
 }
 
-/// There is no package yet.
-pub const UPDATING: Updating = Updating::Hand(
-    "To install it, run these two commands in the folder of its code: git pull, then ./install.sh",
-);
+/// The new package is downloaded, and installed as the first one was.
+pub fn updating() -> Updating {
+    if package::is_mine() {
+        return Updating::Page;
+    }
+    Updating::Hand(
+        "To install it, run these two commands in the folder of its code: git pull, then \
+         ./install.sh",
+    )
+}
 
 /// Nothing to allow first on this system.
 pub fn blocked() -> Option<Blocked> {
     None
 }
 
-/// Runs the program that stays in memory.
+/// Runs the program that stays in memory, then the new version if there is one.
 pub fn hold(work: fn() -> Result<()>) -> Result<()> {
-    work()
+    work()?;
+    package::follow()
 }
 
 /// What stays there as long as the program in memory: the icon, and the keys of GNOME. Those of
 /// Hyprland run the commands.
 pub fn start() {
+    package::watch();
     tray::open();
     if desktop::gnome() {
         shell::watch();

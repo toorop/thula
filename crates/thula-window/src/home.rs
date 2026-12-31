@@ -161,6 +161,13 @@ impl Page {
             page = page.push(needs_engine());
         }
         page = page.push(self.not_transcribed());
+        if let KeysOf::Desktop {
+            left: Some(left), ..
+        } = self.program.keys
+            && !self.no_engine
+        {
+            page = page.push(look::warning("One more step", left));
+        }
         // Before the first engine, there is only one thing to do.
         if !(self.no_engine && self.texts.is_empty()) {
             page = page.push(match (&self.config, self.texts.is_empty()) {

@@ -9,6 +9,8 @@ repository.workspace = true
 default = ["local"]
 # The engine that runs on this computer.
 local = ["thula-core/local"]
+# For a package of Linux, built on one computer for all the others. See `packaging/linux/build.sh`.
+portable = ["thula-core/portable"]
 # Writes all the logs next to the program too, and the sound of the last dictation: the one of
 # a virtual machine is in a folder shared with the computer that builds it. Not for a real
 # version.

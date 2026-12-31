@@ -7,7 +7,7 @@ export const sidebar = [
 		label: 'Getting started',
 		items: [
 			first('docs', 'What Thula is'),
-			group('Install', 'docs/install-linux', 'docs/install-windows', 'docs/install-mac'),
+			group('Install', 'docs/install-ubuntu', 'docs/install-linux', 'docs/install-windows', 'docs/install-mac'),
 			'docs/first-dictation',
 			'docs/window',
 			'docs/ai-assistant',

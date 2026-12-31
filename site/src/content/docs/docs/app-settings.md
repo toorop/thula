@@ -13,8 +13,8 @@ Only the icon comes. The window opens when you ask for it.
 
 If you turn it off, it depends on your system:
 
-- **On Linux**, Thula starts at your first dictation. It records at once, but the text takes a little longer that time.
-- **On Windows and macOS**, open Thula yourself before you dictate: until then, the key does nothing.
+- **With Omarchy**, Thula starts at your first dictation. It records at once, but the text takes a little longer that time.
+- **On Windows, macOS and GNOME**, open Thula yourself before you dictate: until then, the key does nothing.
 
 Windows has its own list too, in its settings: **Apps**, **Startup**. If Thula is off there, it does not start, whatever Thula says. So does macOS: **System Settings**, **General**, **Login Items**.
 

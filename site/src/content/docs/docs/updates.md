@@ -14,7 +14,8 @@ Click the notification, or open Thula. **Home** says which version is available,
 |---|---|
 | **Windows** | Click **Update**. Thula downloads the installer, closes, and comes back with the new version |
 | **macOS** | Click **Download it**, then [replace the old version](/docs/install-mac/#get-a-new-version) |
-| **Linux** | Thula shows [the two commands](/docs/install-linux/#get-a-new-version) to run |
+| **Ubuntu and Debian** | Click **Download it**, then [install the file](/docs/install-ubuntu/#get-a-new-version) |
+| **Omarchy** | Thula shows [the two commands](/docs/install-linux/#get-a-new-version) to run |
 
 When you click **Update**, Thula looks on GitHub again: if an even newer version has come out since, you get that one.
 
