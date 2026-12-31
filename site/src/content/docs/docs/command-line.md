@@ -38,6 +38,7 @@ sudo ln -s /Applications/Thula.app/Contents/MacOS/Thula /usr/local/bin/thula
 |---|---|
 | `thula engine` | The engines, with a star for the one in use |
 | `thula engine NAME` | Uses another one |
+| `thula unload` | [Frees the memory](/docs/engines/local/#free-the-memory) of the local model, until the next dictation |
 | `thula profile` | The profiles, with a star for the one in use |
 | `thula profile NAME` | Uses another one |
 | `thula connect` | [Connects to OpenRouter](/docs/engines/openrouter/) in the browser |

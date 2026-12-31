@@ -22,7 +22,7 @@ use thula_core::{
     by_hand::Mistake,
     config::EngineKind,
     engine,
-    engine::Engine,
+    engine::{Engine, Held},
     history::Entry,
     kept::{self, Recording, State},
     link::{self, Link, Listener},
@@ -71,6 +71,19 @@ pub fn retry(recording: &Recording) -> Result<()> {
 pub fn history() -> Result<Vec<Entry>> {
     link::texts(&send("history")?)
 }
+
+/// Where the local model in use is. None without one, or while it is loading.
+pub fn held() -> Option<Held> {
+    let held = send(HELD).inspect_err(|e| logs::error(format!("memory: {e:#}")));
+    Held::named(&held.ok()?)
+}
+
+/// The model leaves the memory until the next dictation.
+pub fn unload() -> Result<()> {
+    send("unload").map(drop)
+}
+
+const HELD: &str = "held";
 
 /// Launches the program in memory if it is not there.
 #[cfg(not(target_os = "linux"))]
@@ -129,7 +142,10 @@ pub fn run() -> Result<()> {
         logs::error(format!("autostart: {e:#}"));
     }
     let tries = Arc::new(Mutex::new(HashMap::new()));
+    let held = Arc::new(Mutex::new(None));
     let worker = Worker {
+        held: held.clone(),
+        freed: None,
         status: status.clone(),
         history: history.clone(),
         tries: tries.clone(),
@@ -148,13 +164,14 @@ pub fn run() -> Result<()> {
         status,
         history,
         tries,
+        held,
         jobs,
         recorder: None,
         window: String::new(),
     };
     listener.run(|command| {
         // The window asks for them every second.
-        if !matches!(command, "history" | "tries") {
+        if !matches!(command, "history" | "tries" | HELD) {
             logs::detail(format!("asked to {command}"));
         }
         keys.obey(command)
@@ -205,6 +222,8 @@ enum Job {
     /// The window has changed something: opens the engine at once, for the first text not to
     /// wait.
     Refresh,
+    /// The model makes room for something else.
+    Unload,
     Dictation {
         audio: Audio,
         window: String,
@@ -220,6 +239,7 @@ struct Keys {
     status: Arc<Mutex<Status>>,
     history: Arc<Mutex<History>>,
     tries: Tries,
+    held: Arc<Mutex<Option<Held>>>,
     jobs: Sender<Job>,
     recorder: Option<Recorder>,
     /// The one being dictated into.
@@ -237,6 +257,10 @@ impl Keys {
             "toggle" => self.start()?,
             "history" => return Ok(serde_json::to_string(&*self.history.lock().unwrap())?),
             "tries" => return Ok(serde_json::to_string(&*self.tries.lock().unwrap())?),
+            HELD => {
+                let held = *self.held.lock().unwrap();
+                return Ok(held.map_or("", Held::name).into());
+            }
             "history clear" => self.history.lock().unwrap().clear(),
             "refresh" => {
                 // The key may have changed, which the settings do not show.
@@ -247,10 +271,15 @@ impl Keys {
             "keys off" => system::pause(true),
             #[cfg(not(target_os = "linux"))]
             "keys on" => system::pause(false),
-            "quit" if self.recorder.is_some() || self.status.lock().unwrap().waiting > 0 => {
+            "quit" | "unload"
+                if self.recorder.is_some() || self.status.lock().unwrap().waiting > 0 =>
+            {
                 bail!("busy, try again after this dictation")
             }
             "quit" => {}
+            "unload" => {
+                let _ = self.jobs.send(Job::Unload);
+            }
             _ => match command.strip_prefix(RETRY) {
                 Some(name) => self.retry(kept::find(name)?)?,
                 None => bail!("unknown command: {command}"),
@@ -375,6 +404,10 @@ struct Worker {
     history: Arc<Mutex<History>>,
     tries: Tries,
     engine: Option<(Config, Box<dyn Engine>)>,
+    /// What the window shows of it.
+    held: Arc<Mutex<Option<Held>>>,
+    /// The settings of the model that its user has unloaded, until the next dictation.
+    freed: Option<Config>,
     /// Those that the user knows about.
     in_settings: Option<Mistake>,
     in_vocabulary: Option<Mistake>,
@@ -401,6 +434,14 @@ impl Worker {
                     };
                     continue;
                 }
+                Job::Unload => {
+                    if matches!(&self.engine, Some((_, engine)) if engine.held().is_some()) {
+                        self.freed = self.engine.take().map(|(config, _)| config);
+                        *self.held.lock().unwrap() = Some(Held::Freed);
+                        logs::info("the model has left the memory");
+                    }
+                    continue;
+                }
                 Job::Refresh | Job::Prepare => {
                     // An online one holds its key. A local one has none, and takes time to open.
                     if matches!(job, Job::Refresh)
@@ -408,6 +449,13 @@ impl Worker {
                         && used.engine != EngineKind::Local
                     {
                         self.engine = None;
+                    }
+                    // Another setting has changed: this one must not take the room again.
+                    if matches!(job, Job::Refresh)
+                        && let Some(freed) = &self.freed
+                        && Config::load().is_ok_and(|config| config.same_engine(freed))
+                    {
+                        continue;
                     }
                     if let Err(e) = self.prepare() {
                         logs::error(format!("{e:#}"));
@@ -450,7 +498,10 @@ impl Worker {
         let start = Instant::now();
         // The old model leaves the graphics card before the new one arrives.
         self.engine = None;
+        self.freed = None;
+        *self.held.lock().unwrap() = None;
         let engine = engine::open(config.engine, &config)?;
+        *self.held.lock().unwrap() = engine.held();
         let seconds = start.elapsed().as_secs_f32();
         logs::info(format!("ready in {seconds:.2} s: {}", engine.name()));
         self.engine = Some((config, engine));

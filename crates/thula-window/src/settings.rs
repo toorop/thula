@@ -18,6 +18,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use thula_core::by_hand::Mistake;
+use thula_core::engine::Held;
 use thula_core::openrouter::Model;
 use thula_core::{
     Choice, Config, Hold, Keys, Logs, Microphone, Microphones, Profile, catalog, download, logs,
@@ -54,6 +55,8 @@ pub struct Page {
     microphones: Option<Microphones>,
     /// A new version is being looked for, or why that failed.
     looking: Option<Result<(), String>>,
+    /// Where the model in use is, for the page of the engines.
+    held: Option<Held>,
     /// The first engine has just been added: what is next is to dictate.
     starting: bool,
     program: Program,
@@ -163,6 +166,7 @@ pub enum Message {
     /// The window sees to it.
     Zoom(Zoom),
     OpenLogs,
+    Unload,
     ClearLogs,
     // The engines.
     Favorite(String, bool),
@@ -241,6 +245,7 @@ impl Page {
             choosing: None,
             microphones: None,
             looking: None,
+            held: None,
             starting: false,
             program,
         };
@@ -309,6 +314,9 @@ impl Page {
                 logs: logs::size(),
             })
         });
+        if self.place == Place::Engines {
+            self.held = (self.program.held)();
+        }
         // What the page is about may have gone.
         let Ok(settings) = &self.settings else { return };
         match &self.place {
@@ -333,6 +341,9 @@ impl Page {
         self.models.retain(|_, models| !models.is_empty());
         self.asked = None;
         self.open = None;
+        if self.place == Place::Engines {
+            self.held = (self.program.held)();
+        }
         if let (Place::Models, Ok(settings)) = (&self.place, &self.settings) {
             // The one of the next dictation, to begin with.
             let language = settings.config.language.as_deref();
@@ -427,9 +438,10 @@ impl Page {
                 self.looking = done.err().map(Err);
                 return Task::none();
             }
-            Message::OpenLogs | Message::ClearLogs => {
+            Message::OpenLogs | Message::ClearLogs | Message::Unload => {
                 let done = match message {
                     Message::OpenLogs => logs::open(),
+                    Message::Unload => (self.program.unload)(),
                     _ => logs::clear(),
                 };
                 self.refused = done.err().map(look::reason);

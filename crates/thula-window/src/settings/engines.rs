@@ -6,7 +6,7 @@ use iced::widget::{column, row};
 use iced::{Element, Task};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use thula_core::engine::Gemini;
+use thula_core::engine::{Gemini, Held};
 use thula_core::keys::{self, Place as KeyPlace};
 use thula_core::openrouter::{self, Model};
 use thula_core::{Choice, Config, Service, catalog, languages, typed};
@@ -18,6 +18,24 @@ pub fn title(engine: &Choice, config: &Config) -> String {
         Choice::Service(name) => name.clone(),
         Choice::Local(file) => catalog::name(file).unwrap_or_else(|| engine.name()),
     }
+}
+
+/// What the model in use takes, and how to have it back for something else.
+fn memory<'a>(held: Held, config: &Config) -> Option<Element<'a, Message>> {
+    let engine = Choice::current(config);
+    let Choice::Local(file) = &engine else {
+        return None;
+    };
+    let size = local::size(std::fs::metadata(file).ok()?.len());
+    let note = match held {
+        Held::Card => format!("About {size} of the graphics card"),
+        Held::Computer => format!("About {size}, on the processor"),
+        Held::Freed => "Freed. It comes back when you dictate".into(),
+    };
+    let free = || look::small_button("Free the memory", Message::Unload, false);
+    let free = row![].push((held != Held::Freed).then(free));
+    let line = look::item(false, title(&engine, config), Some(note), free);
+    Some(look::panel("Memory", [line]))
 }
 
 /// "gemini-transcribe-1" is Gemini Transcribe 1.
@@ -144,10 +162,11 @@ impl Page {
         if rows.is_empty() {
             rows.push(look::say("None yet. Add one to start dictating."));
         }
-        vec![
-            look::panel("Engines", rows),
-            look::button("Add an engine", Some(Message::Go(Place::Add))),
-        ]
+        let memory = self.held.and_then(|held| memory(held, &settings.config));
+        let mut page: Vec<_> = memory.into_iter().collect();
+        page.push(look::panel("Engines", rows));
+        page.push(look::button("Add an engine", Some(Message::Go(Place::Add))));
+        page
     }
 
     /// Before an engine is removed: what goes with it.

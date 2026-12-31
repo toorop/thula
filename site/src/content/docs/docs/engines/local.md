@@ -64,6 +64,17 @@ You can dictate during that time. Nothing is lost: your text goes first, and onl
 
 After that, the model is loaded when Thula starts, and stays ready.
 
+## Free the memory
+
+A model that is ready takes room: about the size of its file, in the memory of your graphics card. If a game or another application needs it:
+
+- **Settings**, **Engines**, then **Free the memory**, at the top;
+- or, in a terminal: `thula unload`.
+
+Thula goes on, and **the model comes back with your next dictation**, while you talk. Refused during a dictation.
+
+If the other application still fills the graphics card at that moment, the model goes to the processor, which is slower, and stays there. The page says so: *on the processor*. Once there is room again, click **Free the memory**: the next dictation goes back to the graphics card.
+
 ## Delete a model
 
 - **Settings**, **Engines**, **Delete** next to the model.

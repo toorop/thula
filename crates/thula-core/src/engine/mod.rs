@@ -16,11 +16,43 @@ use anyhow::{Context, Result, bail};
 use serde_json::Value;
 use std::time::Duration;
 
+/// Where the model in use is, for the next text to come at once.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Held {
+    /// In the memory of the graphics card.
+    Card,
+    /// In the one of the computer: the processor does the work.
+    Computer,
+    /// Nowhere: its user needs the room. The next dictation brings it back.
+    Freed,
+}
+
+impl Held {
+    /// For the program in memory to tell the window.
+    pub fn name(self) -> &'static str {
+        match self {
+            Held::Card => "card",
+            Held::Computer => "computer",
+            Held::Freed => "freed",
+        }
+    }
+
+    pub fn named(name: &str) -> Option<Held> {
+        let mut all = [Held::Card, Held::Computer, Held::Freed].into_iter();
+        all.find(|held| held.name() == name)
+    }
+}
+
 /// Something that turns a voice into text. `words` are the user's own terms; an
 /// engine that has no use for them ignores them. An empty text means nothing was said.
 pub trait Engine: Send {
     fn name(&self) -> String;
     fn transcribe(&mut self, audio: &Audio, words: &[String]) -> Result<String>;
+
+    /// None for an online one: it takes no room.
+    fn held(&self) -> Option<Held> {
+        None
+    }
 
     /// One more step to make the next texts come faster, when there is nothing else to do.
     /// False once there is none left.

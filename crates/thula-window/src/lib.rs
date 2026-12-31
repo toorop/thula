@@ -16,6 +16,7 @@ use iced::keyboard::{self, Key, key::Named};
 use iced::widget::{column, operation, row};
 use iced::{Element, Fill, Subscription, Task, window};
 use std::time::Duration;
+use thula_core::engine::Held;
 use thula_core::{Config, Entry, Error, Hold, Microphones, Recording};
 pub use update::Updating;
 use zoom::Zoom;
@@ -102,6 +103,10 @@ pub struct Program {
     pub kept: fn() -> Vec<Recording>,
     /// Sends one again to the engine in use. `kept` then says what happens to it.
     pub retry: fn(&Recording) -> Result<(), Error>,
+    /// Where the local model in use is, if there is one. Asked every second.
+    pub held: fn() -> Option<Held>,
+    /// It leaves the memory until the next dictation. `held` then says it.
+    pub unload: fn() -> Result<(), Error>,
     pub updating: Updating,
 }
 

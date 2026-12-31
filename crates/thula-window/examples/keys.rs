@@ -6,8 +6,12 @@
 //! With `-- blocked`, "Home" is as on a Mac that does not let Thula see the keys yet.
 
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
+use thula_core::engine::Held;
 use thula_core::{Microphone, Microphones};
 use thula_window::{Blocked, KeysOf, Program, Updating};
+
+static FREED: AtomicBool = AtomicBool::new(false);
 
 fn main() -> iced::Result {
     let program = Program {
@@ -40,6 +44,17 @@ fn main() -> iced::Result {
         copy: |_| Ok(()),
         kept: Vec::new,
         retry: |_| Ok(()),
+        held: || {
+            Some(match FREED.load(Ordering::Relaxed) {
+                true => Held::Freed,
+                false => Held::Card,
+            })
+        },
+        unload: || {
+            FREED.store(true, Ordering::Relaxed);
+            println!("unload");
+            Ok(())
+        },
         // As when the installer fails.
         updating: Updating::Thula(|file| {
             println!("install {}", file.display());

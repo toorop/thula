@@ -37,6 +37,8 @@ const USAGE: &str = "Usage:
   thula history clear               forget them all
   thula engine                      the engines, a star for the one in use
   thula engine NAME                 use another one, by its name or its number
+  thula unload                      free the memory of the local model until the next
+                                    dictation
   thula profile                     the profiles of the settings, a star for the one
                                     in use
   thula profile NAME                use another one, by its name or its number
@@ -86,6 +88,7 @@ fn run() -> i32 {
         ["history", "clear"] => daemon::send("history clear").map(drop),
         ["engine"] => engines(),
         ["engine", name] => choose(name),
+        ["unload"] => daemon::unload(),
         ["connect"] => connect(),
         ["profile"] => profiles(),
         ["profile", name] => use_profile(name),

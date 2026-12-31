@@ -1,4 +1,4 @@
-use super::Engine;
+use super::{Engine, Held};
 use crate::{Audio, Config, audio::RATE, config::Style, logs};
 use anyhow::{Context, Result, bail};
 use transcribe_cpp::{
@@ -11,6 +11,7 @@ pub struct Local {
     session: Session,
     options: RunOptions,
     takes_words: bool,
+    held: Held,
     /// The lengths of sound, in seconds, that are still to run once: the last one first.
     cold: Vec<usize>,
 }
@@ -52,12 +53,13 @@ impl Local {
         let file = path.file_stem().unwrap_or_default().to_string_lossy();
         let device = model.device()?;
         // The processor has nothing to prepare, and would only be kept busy.
-        let cold = match device.device_type {
-            DeviceType::Cpu | DeviceType::Accel => vec![],
-            _ => LENGTHS.to_vec(),
+        let (held, cold) = match device.device_type {
+            DeviceType::Cpu | DeviceType::Accel => (Held::Computer, vec![]),
+            _ => (Held::Card, LENGTHS.to_vec()),
         };
         let mut local = Local {
             name: format!("{file} on {}", device.description),
+            held,
             cold,
             takes_words: model.supports(Feature::Vocabulary),
             session: model.session()?,
@@ -83,6 +85,10 @@ impl Engine for Local {
         }
         let transcript = self.session.run(&audio.samples(), &self.options)?;
         Ok(transcript.text.trim().to_string())
+    }
+
+    fn held(&self) -> Option<Held> {
+        Some(self.held)
     }
 
     fn warm_up(&mut self) -> bool {
