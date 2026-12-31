@@ -4,7 +4,7 @@ searchTitle: Command line for voice dictation
 description: Every command of Thula, to dictate, change engine or profile, manage words and transcribe a file.
 ---
 
-Everything can be done from a terminal, a script or a shortcut. `thula` alone shows the list.
+Everything can be done from a terminal, a script or a shortcut. `thula help` shows the list, and so does `--help` after any command.
 
 ## Dictate
 

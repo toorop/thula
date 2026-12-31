@@ -49,7 +49,8 @@ const USAGE: &str = "Usage:
   thula vocab add WORD [HEARD...]   add a word, and what is heard instead of it
   thula vocab remove WORD           forget it
   thula vocab import                the other dictation applications found here
-  thula vocab import NAME           add what one of them knows";
+  thula vocab import NAME           add what one of them knows
+  thula help                        this list; also: --help, after any command";
 
 fn main() {
     let code = run();
@@ -72,6 +73,10 @@ fn run() -> i32 {
         logs::all_to(program.with_extension("log"));
     }
     logs::catch_bugs();
+    if asks_for_help(&args) {
+        println!("{USAGE}");
+        return 0;
+    }
     let done = match args[..] {
         // A double-click.
         #[cfg(windows)]
@@ -124,6 +129,15 @@ fn run() -> i32 {
             }
             1
         }
+    }
+}
+
+/// After any command, or else `vocab add --help` would add a word. It can still be removed.
+fn asks_for_help(args: &[&str]) -> bool {
+    match args {
+        ["help"] => true,
+        ["vocab", "remove", _] => false,
+        _ => matches!(args.last(), Some(&("-h" | "--help"))),
     }
 }
 
@@ -328,4 +342,33 @@ fn import_from(name: &str) -> Result<()> {
         println!("{added}");
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::asks_for_help;
+
+    #[test]
+    fn help_is_never_taken_for_a_word() {
+        for args in [
+            &["help"][..],
+            &["-h"],
+            &["--help"],
+            &["engine", "--help"],
+            &["vocab", "--help"],
+            &["vocab", "add", "--help"],
+            &["vocab", "add", "-h"],
+            &["vocab", "import", "--help"],
+        ] {
+            assert!(asks_for_help(args), "{args:?}");
+        }
+        for args in [
+            &[][..],
+            &["vocab", "remove", "--help"],
+            &["vocab", "add", "help"],
+            &["engine"],
+        ] {
+            assert!(!asks_for_help(args), "{args:?}");
+        }
+    }
 }
