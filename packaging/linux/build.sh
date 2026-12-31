@@ -1,5 +1,6 @@
 #!/bin/bash
-# Makes the package for Debian and Ubuntu, in target/deb:
+# Makes the package for Debian and Ubuntu, and the PKGBUILD that installs the same program on Arch
+# Linux, in target/deb:
 #
 #   packaging/linux/build.sh
 #
@@ -83,6 +84,8 @@ CONTROL
 package="$out/thula_${version}_$arch.deb"
 dpkg-deb --root-owner-group --build "$root" "$package" >/dev/null
 rm -rf "$work"
+sha256=$(sha256sum "$package" | cut -d' ' -f1)
+sed -e "s/@VERSION@/$version/" -e "s/@SHA256@/$sha256/" packaging/linux/PKGBUILD.in > "$out/PKGBUILD"
 
 desktop-file-validate "$root/usr/share/applications/"*.desktop
 appstreamcli validate --no-net "$root/usr/share/metainfo/"*.xml

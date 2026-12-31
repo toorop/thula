@@ -10,7 +10,7 @@ It is in use, or it is the only one. Select another profile, or add another engi
 
 ## The icon is not in the bar
 
-Thula is not running, or the bar hides it. With Omarchy, click the arrow of the bar to see the hidden icons, and pin the one of Thula. On Debian, GNOME shows no icon of this kind [until you add an extension](/docs/install-ubuntu/#no-icon-on-debian). On Windows, click the arrow **^** near the clock, and drag the icon onto the bar. On a Mac whose bar is full, the icons that do not fit are hidden: quit another application that has one.
+Thula is not running, or the bar hides it. With Omarchy, click the arrow of the bar to see the hidden icons, and pin the one of Thula. On [Debian](/docs/install-ubuntu/#no-icon-on-debian) and [Arch Linux](/docs/install-arch/#no-icon-in-the-bar), GNOME shows no icon of this kind until you add an extension. On Windows, click the arrow **^** near the clock, and drag the icon onto the bar. On a Mac whose bar is full, the icons that do not fit are hidden: quit another application that has one.
 
 ## No notification on Windows
 

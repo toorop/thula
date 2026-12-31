@@ -6,7 +6,7 @@ ask: install Thula on Linux with Omarchy
 ---
 
 :::note[Another Linux?]
-This page is for [Omarchy](https://omarchy.org). For Ubuntu and Debian, with GNOME, see [their page](/docs/install-ubuntu/). Thula cannot dictate on the other desktops yet.
+This page is for [Omarchy](https://omarchy.org). With GNOME, see [Ubuntu and Debian](/docs/install-ubuntu/), or [Arch Linux](/docs/install-arch/). Thula cannot dictate on the other desktops yet.
 :::
 
 With Omarchy, there is no package: you build Thula from its [code](https://github.com/toorop/thula).

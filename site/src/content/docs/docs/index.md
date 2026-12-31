@@ -39,11 +39,12 @@ There is nothing to download for now: the first public version is being prepared
 | [**Mac with an Intel processor**](/docs/install-mac/) | Works, tried on one computer |
 | [**Mac with an Apple chip**](/docs/install-mac/) | Works, tried on one computer |
 | [**Ubuntu and Debian**](/docs/install-ubuntu/), with GNOME | Works, tried on Ubuntu 26.04 and Debian 13 |
+| [**Arch Linux**](/docs/install-arch/), with GNOME | Works, tried with GNOME 51 |
 | **Other Linux desktops** | Not yet |
 
 ## Where to start
 
-1. Install Thula on [Ubuntu or Debian](/docs/install-ubuntu/), [Omarchy](/docs/install-linux/), [Windows](/docs/install-windows/) or a [Mac](/docs/install-mac/)
+1. Install Thula on [Ubuntu or Debian](/docs/install-ubuntu/), [Arch Linux](/docs/install-arch/), [Omarchy](/docs/install-linux/), [Windows](/docs/install-windows/) or a [Mac](/docs/install-mac/)
 2. [Dictate for the first time](/docs/first-dictation/)
 3. [Teach Thula your words](/docs/vocabulary/)
 

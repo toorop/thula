@@ -1,4 +1,4 @@
-# Makes the package for Debian and Ubuntu, and installs it on both.
+# Makes the package for Debian and Ubuntu and the PKGBUILD for Arch Linux, and installs them there.
 name: Linux
 
 on:
@@ -16,6 +16,11 @@ concurrency:
 
 jobs:
   package:
+    strategy:
+      fail-fast: false
+      # At the same time: each one compiles the engine in its own way, for many minutes.
+      matrix:
+        run: [packaging/linux/build.sh, cargo test --release --locked]
     runs-on: ubuntu-latest
     # The oldest system that the package is for.
     container: debian:13
@@ -34,14 +39,15 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           cache-on-failure: true
-      - name: Build the package
-        run: packaging/linux/build.sh
-      - name: Tests
-        run: cargo test --release
+          key: ${{ matrix.run }}
+      - run: ${{ matrix.run }}
       - uses: actions/upload-artifact@v4
+        if: matrix.run == 'packaging/linux/build.sh'
         with:
-          name: Thula-deb
-          path: target/deb/*.deb
+          name: Thula-linux
+          path: |
+            target/deb/*.deb
+            target/deb/PKGBUILD
           retention-days: 7
 
   install:
@@ -49,7 +55,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        system: ['debian:13', 'ubuntu:26.04']
+        include:
+          - { system: 'debian:13', package: '*.deb' }
+          - { system: 'ubuntu:26.04', package: '*.deb' }
+          - { system: 'archlinux:base-devel', package: PKGBUILD }
     runs-on: ubuntu-latest
     container: ${{ matrix.system }}
     timeout-minutes: 10
@@ -57,6 +66,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: Thula-deb
+          name: Thula-linux
+          path: made
       - name: It installs, starts, is replaced and leaves
-        run: packaging/linux/check.sh ./*.deb
+        run: packaging/linux/check.sh made/${{ matrix.package }}

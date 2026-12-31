@@ -4,10 +4,10 @@
 //! never tells when it is let go.
 
 use super::desktop;
-use crate::daemon;
+use crate::{daemon, window};
 use anyhow::{Context, Result, bail};
 use std::collections::HashMap;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use thula_core::logs;
 use zbus::blocking::{Connection, Proxy};
 use zbus::zvariant::{ObjectPath, OwnedObjectPath, OwnedValue, Value};
@@ -23,8 +23,10 @@ const KEY: &str = "F9";
 const NAME: &str = "dictate";
 
 /// Started from the list of applications, Thula opens its window at the same time, which would hide
-/// the question of the desktop.
+/// the question of the desktop. The time for it to begin, then to be drawn.
 const WINDOW: Duration = Duration::from_secs(2);
+/// Then the key matters more.
+const LONGEST: Duration = Duration::from_secs(60);
 
 type Options<'a> = HashMap<&'a str, Value<'a>>;
 type Answer = HashMap<String, OwnedValue>;
@@ -33,12 +35,24 @@ type Shortcuts = Vec<(String, Answer)>;
 /// Returns at once: the user may take their time to answer.
 pub fn watch() {
     std::thread::spawn(|| {
-        std::thread::sleep(WINDOW);
+        wait_for_the_window();
         if let Err(e) = follow() {
             logs::error(format!("keys: {e:#}"));
             desktop::notify("Thula has no key", &format!("{e:#}"), None);
         }
     });
+}
+
+fn wait_for_the_window() {
+    let start = Instant::now();
+    std::thread::sleep(WINDOW);
+    let opening = || window::opening().is_ok_and(|file| file.exists());
+    if opening() {
+        while opening() && start.elapsed() < LONGEST {
+            std::thread::sleep(Duration::from_millis(200));
+        }
+        std::thread::sleep(WINDOW);
+    }
 }
 
 fn follow() -> Result<()> {

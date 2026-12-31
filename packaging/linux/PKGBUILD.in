@@ -1,0 +1,32 @@
+# Maintainer: Thula <contact@dppst.com>
+# For Arch Linux with GNOME. In an empty folder with this file alone: makepkg -si
+# With Omarchy, take https://thula.dppst.com/docs/install-linux/ instead.
+#
+# Nothing is compiled here: it is the program of the package for Debian and Ubuntu.
+# build.sh writes the version and the fingerprint of that package.
+pkgname=thula-bin
+pkgver=@VERSION@
+pkgrel=1
+pkgdesc="Voice dictation, with the model of your choice"
+arch=('x86_64')
+url="https://thula.dppst.com"
+license=('GPL-3.0-only')
+depends=('glibc' 'libgcc' 'libstdc++' 'wayland' 'libxkbcommon' 'pipewire' 'pipewire-audio' 'hicolor-icon-theme')
+optdepends=(
+  'gnome-shell: the desktop it is for, with the extension that shows the wave'
+  'vulkan-icd-loader: the graphics card, for a model on this computer'
+  'vulkan-driver: the graphics card, for a model on this computer'
+  'gnome-shell-extension-appindicator: its icon in the bar of GNOME'
+)
+provides=('thula')
+conflicts=('thula')
+options=('!strip' '!debug')
+source=("https://github.com/toorop/thula/releases/download/v$pkgver/thula_${pkgver}_amd64.deb")
+sha256sums=('@SHA256@')
+
+package() {
+  bsdtar -xf data.tar.xz -C "$pkgdir"
+  install -d "$pkgdir/usr/share/licenses/$pkgname"
+  mv "$pkgdir/usr/share/doc/thula/copyright" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  rm -r "$pkgdir/usr/share/doc"
+}

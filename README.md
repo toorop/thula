@@ -15,7 +15,7 @@ The documentation is on [thula.dppst.com](https://thula.dppst.com/docs/). Someth
 | `crates/thula-window` | The window |
 | `plugin/` | The wave at the bottom of the window dictated into, for the bar of Omarchy |
 | `extension/` | The same wave for GNOME, and Right Alt as a key to hold |
-| `packaging/linux/` | What makes the package for Debian and Ubuntu, the launcher entry, and the small command that Omarchy calls |
+| `packaging/linux/` | What makes the packages for Debian, Ubuntu and Arch Linux, the launcher entry, and the small command that Omarchy calls |
 | `packaging/windows/`, `packaging/macos/` | What makes the installer of each |
 | `site/` | The site: the home page, and the documentation |
 
@@ -43,13 +43,13 @@ cp -rT extension ~/.local/share/gnome-shell/extensions/thula@dppst.com
 
 It builds Thula and copies it: working in this folder changes nothing to the one in use. Run it again for each new version. The previous one is kept in `~/.local/state/thula/previous`.
 
-## Build the package for Debian and Ubuntu
+## Build the packages for Debian, Ubuntu and Arch Linux
 
 ```bash
 packaging/linux/build.sh
 ```
 
-It makes `target/deb/thula_VERSION_amd64.deb`, on Debian 13 or in a container of it: the beginning of the script says what it needs. The engine is then built for all the processors (`--features portable`), and not for the one of this computer. GitHub builds it for each change of the `linux` branch, then installs it on Debian 13 and Ubuntu 26.04, with `check.sh`: `.github/workflows/linux.yml`.
+Run it on Debian 13 or in a container of it. It makes `target/deb/thula_VERSION_amd64.deb`, and the `PKGBUILD` that puts the same files on Arch Linux. The beginning of the script says what it needs. The engine is then built for all the processors (`--features portable`), and not for the one of this computer. GitHub builds them for each change of the `linux` branch, then installs them on Debian 13, Ubuntu 26.04 and Arch Linux, with `check.sh`: `.github/workflows/linux.yml`.
 
 ## Build, on a Mac
 

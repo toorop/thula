@@ -1,11 +1,11 @@
 ---
 title: Keys with GNOME
-searchTitle: Dictation key on GNOME, Ubuntu and Debian
+searchTitle: Dictation key on GNOME, Ubuntu, Debian and Arch
 description: The dictation keys on GNOME, Right Alt and F9, how to accept the second one the first time, and how to choose another one.
 ---
 
 :::note[Being prepared]
-Thula already runs on GNOME. The [package for Ubuntu and Debian](/docs/install-ubuntu/) comes with the first version.
+Thula already runs on GNOME. The packages for [Ubuntu and Debian](/docs/install-ubuntu/), and for [Arch Linux](/docs/install-arch/), come with the first version.
 :::
 
 On GNOME, two keys start a dictation. Hold one of them while you talk, then let go:
@@ -44,7 +44,7 @@ If you clicked **Cancel**, Thula says that it has no key. Log out, then log in: 
 
 ## Choose another key than F9
 
-Before you click **Add**, click the pencil next to **F9**, then press the key that you want.
+Before you click **Add**, click the pencil next to **F9**, press the key that you want, then click **Done**.
 
 GNOME may then ask to **allow inhibiting shortcuts**, for `org.gnome.Settings.GlobalShortcutsProvider`. That is its own settings window, which wants to receive the key that you are about to press: click **Allow**.
 

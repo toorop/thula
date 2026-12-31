@@ -3,6 +3,7 @@
 # program in memory without any desktop, and removes the package.
 #
 #   packaging/linux/check.sh PACKAGE.deb
+#   packaging/linux/check.sh PKGBUILD       on Arch Linux, with the .deb next to it
 #
 # Not on a computer in use: it takes the settings of the real Thula.
 set -euo pipefail
@@ -17,14 +18,30 @@ wait_for() {
   echo "FAILED: $1" >&2; exit 1
 }
 in_memory() { [[ -S $XDG_RUNTIME_DIR/thula/socket ]] && thula history; }
-# This system may not have pgrep.
-running() { ls -l /proc/[0-9]*/exe 2>/dev/null | grep -F ' /usr/bin/thula'; }
+# This system may not have pgrep. "ls" fails on dead processes, which stay in the containers of GitHub.
+running() { (ls -l /proc/[0-9]*/exe 2>/dev/null || true) | grep -F ' /usr/bin/thula'; }
 gone() { ! running; }
 other() { running | grep -v deleted | grep -v "/proc/$1/"; }
 
-apt-get update -qq
-# Without what is only recommended: Thula starts on a computer without Vulkan.
-apt-get install -qq -y --no-install-recommends "$package" >/dev/null
+if [[ $package = *.deb ]]; then
+  apt-get update -qq
+  # Without what is only recommended: Thula starts on a computer without Vulkan.
+  put() { apt-get install -qq -y --reinstall --no-install-recommends "$package" >/dev/null; }
+  take_away() { apt-get remove -qq -y thula >/dev/null; }
+else
+  pacman -Syu --noconfirm >/dev/null
+  # It refuses to work as root. It takes the .deb that is in its folder, and downloads nothing.
+  useradd -m maker
+  work=$(mktemp -d)
+  cp "$package" "${package%/*}"/*.deb "$work"
+  chown -R maker "$work"
+  needs=$(source "$package" && printf '%s\n' "${depends[@]}")
+  pacman -S --noconfirm --needed --asdeps $needs >/dev/null
+  (cd "$work" && runuser -u maker -- makepkg)
+  put() { pacman -U --noconfirm "$work"/thula-bin-*.pkg.tar.* >/dev/null; }
+  take_away() { pacman -R --noconfirm thula-bin >/dev/null; }
+fi
+put
 for file in /usr/bin/thula /usr/lib/thula/*.so*; do
   case $file in *vulkan*) continue ;; esac
   if ldd "$file" | grep 'not found'; then echo "FAILED: $file" >&2; exit 1; fi
@@ -39,12 +56,12 @@ grep -q '^TryExec=/usr/bin/thula$' ~/.config/autostart/thula.desktop
 echo "ok: it will start with the session"
 
 # The same version once more is a new file too: the program in memory leaves its place to it.
-apt-get install -qq -y --reinstall --no-install-recommends "$package" >/dev/null
+put
 wait_for "the new version takes over" other $old
 wait_for "it answers" in_memory
 if running | grep "/proc/$old/"; then echo "FAILED: the old one is still there" >&2; exit 1; fi
 
-apt-get remove -qq -y thula >/dev/null
+take_away
 wait_for "it stops once it is removed" gone
 [[ ! -e /usr/lib/thula && ! -e /usr/share/gnome-shell/extensions/thula@dppst.com ]]
 echo "ok: nothing is left"

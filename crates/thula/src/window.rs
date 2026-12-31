@@ -5,6 +5,7 @@ use crate::{daemon, paths};
 use anyhow::{Context, Result};
 use std::fs::File;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use thula_core::{Entry, Recording, logs};
 pub use thula_window::At;
 
@@ -23,9 +24,10 @@ pub fn run(at: Option<At>) -> Result<()> {
         return desktop::focus(&system::name());
     }
     logs::detail("the window opens");
+    std::fs::write(opening()?, "")?;
     desktop::no_title_bar(&system::name());
     let program = thula_window::Program {
-        wanted,
+        wanted: asked,
         keys: system::keys(),
         blocked: system::blocked,
         microphones: recorder::microphones,
@@ -38,7 +40,25 @@ pub fn run(at: Option<At>) -> Result<()> {
         unload: daemon::unload,
         updating: system::updating(),
     };
-    thula_window::run(system::name(), program).context("cannot open the window")
+    let done = thula_window::run(system::name(), program).context("cannot open the window");
+    let _ = std::fs::remove_file(opening()?);
+    done
+}
+
+/// There from the launch of the window until it can be seen: many seconds the first time, while all
+/// the fonts of the system are read.
+pub fn opening() -> Result<PathBuf> {
+    Ok(paths::runtime_dir()?.join("window.opening"))
+}
+
+/// The window asks a first time before it opens, then every second.
+fn asked() -> Option<At> {
+    static BEFORE: AtomicBool = AtomicBool::new(false);
+    static OPEN: AtomicBool = AtomicBool::new(false);
+    if BEFORE.swap(true, Relaxed) && !OPEN.swap(true, Relaxed) {
+        let _ = std::fs::remove_file(opening().ok()?);
+    }
+    wanted()
 }
 
 /// Holds the name of the page to show, for the window that is open.
