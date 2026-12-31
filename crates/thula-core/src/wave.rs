@@ -1,7 +1,8 @@
 //! What is seen while one dictates, in the style of the window: black squares on the pale
 //! green. Only the drawing: each system has its own way to put it on the screen.
 //!
-//! On Omarchy, the plugin of the bar draws the same thing (`plugin/Wave.qml`).
+//! On Omarchy, the plugin of the bar draws the same thing (`plugin/Wave.qml`), and on GNOME its
+//! extension does (`extension/extension.js`).
 
 use std::time::Duration;
 
@@ -66,7 +67,7 @@ impl Wave {
 
     /// How many squares a column has above its middle. It enters flat on the right and grows
     /// on its way: the voice is seen rising.
-    fn above(&self, x: usize) -> usize {
+    pub fn above(&self, x: usize) -> usize {
         let whole = (3.0 * self.levels[x]).round() as usize;
         whole.min((COLUMNS - 1).saturating_sub(x + 1))
     }

@@ -8,9 +8,11 @@ mod ibus;
 mod notice;
 mod portal;
 pub mod recorder;
+mod shell;
 mod tray;
 
 use anyhow::{Context, Result};
+use shell::State;
 use std::os::unix::fs::DirBuilderExt;
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
@@ -71,12 +73,31 @@ fn beside(program: &Path) -> Command {
 /// The page of the settings says who has them.
 pub fn keys() -> KeysOf {
     if desktop::gnome() {
+        let (hold, about) = match shell::state() {
+            State::Works => (
+                "Hold Right Alt while you talk, then let go.",
+                "Hold Right Alt while you talk, then let go. F9 does the same. GNOME has this one, \
+                 not Thula: to change it, click below, then Keyboard Shortcuts, then the pencil.",
+            ),
+            State::NextSession => (
+                "Hold F9, or the key that you have chosen, while you talk, then let go. To see a \
+                 wave meanwhile, and to hold Right Alt instead, log out, then log in.",
+                "GNOME has the key, not Thula. Unless you have chosen another one, hold F9 while \
+                 you talk, then let go. To change it, click below, then Keyboard Shortcuts, then \
+                 the pencil. To hold Right Alt instead, log out, then log in.",
+            ),
+            State::Absent => (
+                "Hold F9, or the key that you have chosen, while you talk, then let go.",
+                "GNOME has the key, not Thula. Unless you have chosen another one, hold F9 while \
+                 you talk, then let go. To change it, click below, then Keyboard Shortcuts, then \
+                 the pencil.",
+            ),
+        };
+        let change = Some(desktop::choose_key as fn() -> Result<()>);
         return KeysOf::Desktop {
-            hold: "Hold F9, or the key that you have chosen, while you talk, then let go.",
-            about: "GNOME has the key, not Thula. Unless you have chosen another one, hold F9 \
-                    while you talk, then let go. To change it, click below, then Keyboard \
-                    Shortcuts, then the pencil.",
-            change: Some(desktop::choose_key),
+            hold,
+            about,
+            change,
         };
     }
     KeysOf::Desktop {
@@ -103,11 +124,12 @@ pub fn hold(work: fn() -> Result<()>) -> Result<()> {
     work()
 }
 
-/// What stays there as long as the program in memory: the icon, and the key of GNOME. Those of
+/// What stays there as long as the program in memory: the icon, and the keys of GNOME. Those of
 /// Hyprland run the commands.
 pub fn start() {
     tray::open();
     if desktop::gnome() {
+        shell::watch();
         portal::watch();
     }
 }

@@ -12,7 +12,8 @@ description: The settings, the words, the models, the logs and the keys, on Linu
 | Recordings that failed | `~/.local/state/thula/failed/` |
 | Last good versions of the settings and of the vocabulary | `~/.local/state/thula/config.good.toml` and `vocabulary.good.toml` |
 | The last [version](/docs/updates/) that was found | `~/.local/state/thula/update/` |
-| Start with the computer | `~/.config/autostart/thula.desktop` |
+| Start with the computer | `~/.config/autostart/thula.desktop`, or `com.dppst.thula.desktop` with GNOME |
+| [Extension of GNOME](/docs/dictation-keys/gnome/#the-extension) | `gnome-shell/extensions/thula@dppst.com/`, in `~/.local/share/` or `/usr/share/` |
 | Previous version of the program, kept by `install.sh` | `~/.local/state/thula/previous` |
 
 The variables `XDG_CONFIG_HOME`, `XDG_DATA_HOME` and `XDG_STATE_HOME` are respected.

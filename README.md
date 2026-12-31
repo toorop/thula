@@ -14,6 +14,7 @@ The documentation is on [thula.dppst.com](https://thula.dppst.com/docs/). Someth
 | `crates/thula` | The `thula` command, and the program kept in memory that records and pastes. What belongs to one system is in `src/linux`, `src/windows` or `src/macos`; what the last two share is in `src/shared` |
 | `crates/thula-window` | The window |
 | `plugin/` | The wave at the bottom of the window dictated into, for the bar of Omarchy |
+| `extension/` | The same wave for GNOME, and Right Alt as a key to hold |
 | `packaging/linux/` | The launcher entry, and the small command that Omarchy calls |
 | `packaging/windows/`, `packaging/macos/` | What makes the installer of each |
 | `site/` | The site: the home page, and the documentation |
@@ -27,6 +28,12 @@ The documentation is on [thula.dppst.com](https://thula.dppst.com/docs/). Someth
 ## On GNOME
 
 Not packaged yet. The key comes from the "global shortcuts" of the portal (`linux/portal.rs`), which wants a `com.dppst.thula.desktop` file to be installed. The text is written through IBus (`linux/ibus.rs`): GNOME gives a program neither the paste keys nor the clipboard.
+
+The wave and Right Alt need the extension (`linux/shell.rs`). To try it, copy it, start Thula, which turns it on, then log out and log in: GNOME only reads the code of an extension when the session opens, so do it again after each change.
+
+```bash
+cp -rT extension ~/.local/share/gnome-shell/extensions/thula@dppst.com
+```
 
 ## Install, on Omarchy
 

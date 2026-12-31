@@ -1,14 +1,18 @@
 //! What depends on the desktop, Omarchy or GNOME: the bar, the focused window, pasting,
 //! notifications.
 
-use super::notice;
+use super::shell::Pill;
+use super::{notice, recorder};
 use crate::daemon::Phase;
 use crate::paths;
+use crate::shared::wave::{self, Now};
 use crate::window::At;
 use anyhow::{Context, Result, bail};
 use serde_json::Value;
 use std::os::unix::process::CommandExt;
 use std::process::{Command, Stdio};
+use std::sync::OnceLock;
+use std::sync::mpsc::Sender;
 use thula_core::folders;
 
 /// Everything else is done the way of Omarchy.
@@ -29,8 +33,12 @@ pub fn choose_key() -> Result<()> {
 }
 
 /// Tells the bar plugin, through one line: PHASE SCREEN X Y WIDTH HEIGHT. The last
-/// five are the window dictated into; without `window`, the previous one is kept.
+/// five are the window dictated into; without `window`, the previous one is kept. On GNOME, Thula
+/// sees to the wave itself.
 pub fn show(phase: Phase, window: Option<&str>) -> Result<()> {
+    if gnome() {
+        return show_wave(phase);
+    }
     let path = paths::private_dir(folders::state())?.join("state");
     let word = match phase {
         Phase::Idle => "idle",
@@ -44,6 +52,21 @@ pub fn show(phase: Phase, window: Option<&str>) -> Result<()> {
     let new = path.with_extension(std::process::id().to_string());
     std::fs::write(&new, format!("{word} {window}\n"))?;
     std::fs::rename(&new, &path).context("cannot write the state file")
+}
+
+fn show_wave(phase: Phase) -> Result<()> {
+    static PILL: OnceLock<Sender<Now>> = OnceLock::new();
+    let now = match phase {
+        Phase::Idle => Now::Idle,
+        Phase::Processing => Now::Working,
+        // The extension knows the window.
+        Phase::Recording => match recorder::ear() {
+            Some(ear) => Now::Listening(0, ear),
+            None => return Ok(()),
+        },
+    };
+    let pill = PILL.get_or_init(wave::start::<Pill>);
+    pill.send(now).ok().context("the wave has stopped")
 }
 
 /// The focused window: its identifier, empty if there is none, and its place for

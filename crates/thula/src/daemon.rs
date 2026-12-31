@@ -592,12 +592,19 @@ impl Worker {
             bail!("no words were found in it");
         }
         if !self.remembers(&text) {
-            clipboard::copy(&text)?;
-            desktop::notify(
-                "Transcribed",
-                "The text is in the clipboard.",
-                Some(At::Home),
-            );
+            let place = match system::copy() {
+                Some(copy) => {
+                    copy(&text)?;
+                    "The text is in the clipboard."
+                }
+                // Only the window can. It shows this one until the next dictation, even if the
+                // last texts are not kept.
+                None => {
+                    self.history.lock().unwrap().add(&text);
+                    "It is in Thula, under Last texts."
+                }
+            };
+            desktop::notify("Transcribed", place, Some(At::Home));
         }
         recording.delete()
     }

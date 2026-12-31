@@ -36,6 +36,7 @@ The first engine that you add is used at once, and Thula creates a profile named
 - **On Windows**, the key is **Ctrl + Windows**: hold both while you talk.
 - **On a Mac**, it is **Right Cmd**: the Cmd key on the right of the space bar.
 - **With Omarchy**, it is **Right Alt**. **Alt + Space** works too: once to start, once to stop.
+- **With GNOME**, being prepared, it is **Right Alt**, or **F9** until you have logged out once: see [Keys with GNOME](/docs/dictation-keys/gnome/).
 
 You can [choose another one](/docs/dictation-keys/). See [Dictating](/docs/dictating/) for the details.
 

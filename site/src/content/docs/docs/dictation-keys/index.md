@@ -10,7 +10,7 @@ You hold a key, you talk, you let go. Which key depends on your system:
 | **Windows** | **Ctrl + Windows**, held | In the window: **Settings**, **Dictation** |
 | **macOS** | **Right Cmd**, held: the Cmd key on the right of the space bar | In the window: **Settings**, **Dictation** |
 | **Linux with Omarchy** | **Right Alt**, held, or **Alt + Space**, once to start and once to stop | [In Hyprland](/docs/dictation-keys/omarchy/) |
-| **Linux with GNOME**, being prepared | **F9**, held | [In the settings of GNOME](/docs/dictation-keys/gnome/) |
+| **Linux with GNOME**, being prepared | **Right Alt** or **F9**, held | [In the settings of GNOME](/docs/dictation-keys/gnome/), for F9 |
 
 ## Choose your keys, on Windows and macOS
 

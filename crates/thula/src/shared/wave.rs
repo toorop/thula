@@ -1,21 +1,21 @@
 //! When the wave is seen, and what it shows. How it gets on the screen belongs to each system.
 
-use super::recorder::Ear;
+use crate::system::recorder::Ear;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::time::{Duration, Instant};
 use thula_core::wave::{DEAF, MARK, MOMENT, Sight, Wave};
 
-/// The wave waits that long, and the microphone does not. A shortcut such as Cmd + C begins with
-/// the same key: most often, it is over by then.
-const LATE: Duration = Duration::from_millis(200);
-
 /// Between the wave and the bottom of the window, at 100 %.
+#[cfg(not(target_os = "linux"))]
 pub const ABOVE: f32 = 16.0;
 
 /// The wave on the screen, as long as it lives. It lies above everything, lets the clicks go
 /// through, and never takes the place of the window dictated into: the text would go to the
 /// wrong one.
 pub trait Pill: Sized {
+    /// The wave waits that long, and the microphone does not. A shortcut such as Cmd + C begins
+    /// with the same key: most often, it is over by then.
+    const LATE: Duration = Duration::from_millis(200);
     /// At the bottom of this window. It is only seen once it is drawn. None if the system
     /// refuses: one can dictate without it.
     fn new(window: isize) -> Option<Self>;
@@ -101,7 +101,7 @@ fn run<P: Pill>(news: Receiver<Now>) {
             }
         }
         if let Some((_, since)) = &listening {
-            if since.elapsed() < LATE {
+            if since.elapsed() < P::LATE {
                 continue;
             }
             if let Some(window) = place.take() {
@@ -144,6 +144,7 @@ mod tests {
 
     #[test]
     fn a_quick_shortcut_does_not_show_the_wave() {
+        const LATE: Duration = Paper::LATE;
         let pill = start::<Paper>();
         let say = |now, wait| {
             pill.send(now).unwrap();

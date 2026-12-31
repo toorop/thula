@@ -6,7 +6,7 @@ ask: install Thula on Linux with Omarchy
 ---
 
 :::note[With Omarchy only, for now]
-On Linux, Thula needs [Omarchy](https://omarchy.org): it goes through it for the dictation keys, for pasting, for the wave and for the notifications. Ubuntu and Debian, with GNOME, are being prepared. KDE will follow. There is no package yet: you build Thula from its [code](https://github.com/toorop/thula).
+On Linux, Thula needs [Omarchy](https://omarchy.org): it goes through it for the dictation keys, for pasting, for the wave and for the notifications. Ubuntu and Debian, [with GNOME](/docs/dictation-keys/gnome/), are being prepared: the dictation, the wave and the keys work there, the package is missing. KDE will follow. There is no package yet: you build Thula from its [code](https://github.com/toorop/thula).
 :::
 
 ## What you need

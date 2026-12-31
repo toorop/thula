@@ -22,11 +22,15 @@ Then click the notification, or open Thula, and click [**Try again**](/docs/dict
 
 ## "Could not paste the text"
 
-With GNOME, *there was no text field to write in*: click where you want to write, then dictate. The text is in your [last texts](/docs/last-texts/).
+With GNOME, *there was no text field to write in*: click where you want to write, then dictate. The text is in your [last texts](/docs/last-texts/). If you have turned them off, the recording is kept instead: click [**Try again**](/docs/dictating/#if-something-fails).
+
+## "Transcribed"
+
+A recording that you tried again has its text, and you do not keep the last texts. It is in the clipboard. With GNOME, it is under **Last texts**, until the next dictation: click it to copy it.
 
 ## "Thula has no key"
 
-GNOME did not give one, most often because you clicked **Cancel**. See [the key with GNOME](/docs/dictation-keys/gnome/#the-first-time).
+GNOME did not give one, most often because you clicked **Cancel**. See [F9, the first time](/docs/dictation-keys/gnome/#f9-the-first-time). **Right Alt** does not need it, if you have the [extension](/docs/dictation-keys/gnome/#the-extension).
 
 ## "Thula … is available"
 

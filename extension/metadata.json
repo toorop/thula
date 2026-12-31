@@ -1,0 +1,7 @@
+{
+  "uuid": "thula@dppst.com",
+  "name": "Thula",
+  "description": "For the voice dictation Thula: a wave at the bottom of the window while you talk, and Right Alt as the key to hold. It does nothing without Thula.",
+  "shell-version": ["48", "49", "50", "51"],
+  "url": "https://thula.dppst.com"
+}

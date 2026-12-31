@@ -37,8 +37,8 @@ There is nothing to download for now: the first public version is being prepared
 | [**Linux with Omarchy**](/docs/install-linux/) | Used every day |
 | [**Windows**](/docs/install-windows/) | Works, the last tests are in progress |
 | [**Mac with an Intel processor**](/docs/install-mac/) | Works, tried on one computer |
-| [**Mac with an Apple chip**](/docs/install-mac/) | Built, not tried on a real one yet |
-| **Ubuntu and Debian**, with GNOME | Being prepared |
+| [**Mac with an Apple chip**](/docs/install-mac/) | Works, tried on one computer |
+| [**Ubuntu and Debian**](/docs/dictation-keys/gnome/), with GNOME | Works on Ubuntu 26.04, the package is being prepared |
 | **Other Linux desktops** | Not yet. KDE will follow |
 
 ## Where to start

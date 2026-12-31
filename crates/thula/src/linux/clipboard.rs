@@ -7,7 +7,7 @@
 //! process of its own does this, started for each paste: the clipboard survives when
 //! the program in memory ends. It leaves when something else is copied.
 
-use super::{desktop, ibus, itself};
+use super::{desktop, ibus, itself, shell};
 use anyhow::{Context, Result, bail};
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, PipeWriter, Read, Write};
@@ -61,6 +61,7 @@ type Content = Vec<(String, Vec<u8>)>;
 /// the one dictated into.
 pub fn paste(text: &str, window: &str) -> Result<()> {
     if desktop::gnome() {
+        let _writing = shell::Writing::begin();
         return ibus::write(text);
     }
     start(&["paste", window], text, Stdio::inherit())
@@ -106,9 +107,13 @@ fn start(args: &[&str], text: &str, errors: Stdio) -> Result<()> {
 pub fn run(window: Option<&str>) -> Result<()> {
     let mut text = Vec::new();
     std::io::stdin().read_to_end(&mut text)?;
-    let answer = |result: &Result<()>| match result {
-        Ok(()) => println!("ok"),
-        Err(e) => println!("{}", format!("{e:#}").replace('\n', " ")),
+    let answer = |result: &Result<()>| {
+        let answer = match result {
+            Ok(()) => "ok".into(),
+            Err(e) => format!("{e:#}").replace('\n', " "),
+        };
+        // Whoever asked may have ended meanwhile: the clipboard still has to be held.
+        let _ = writeln!(std::io::stdout(), "{answer}");
     };
     let mut clipboard = match Clipboard::open() {
         Ok(clipboard) => clipboard,

@@ -11,6 +11,7 @@ description: The key, the wave, long dictations, and what happens to your voice 
 | **Mac** | **Right Cmd**, on the right of the space bar | Hold it, talk, let go |
 | **Linux with Omarchy** | **Right Alt** | Hold it, talk, let go |
 | | **Alt + Space** | Once to start, once to stop |
+| **Linux with GNOME**, being prepared | **Right Alt** or **F9** | Hold it, talk, let go |
 
 You can use others, or a button of your mouse: see [Dictation keys](/docs/dictation-keys/).
 
@@ -26,6 +27,8 @@ At the bottom of the window you dictate into, a small picture tells where things
 | **Flat bars** | It records, but the microphone hears nothing |
 | **A cross** | Nothing is being recorded |
 | **Three marks** | The text is on its way |
+
+With GNOME, the wave needs the [extension](/docs/dictation-keys/gnome/#the-extension) that comes with Thula: log out, then log in, after the installation.
 
 ## The microphone
 
@@ -76,6 +79,6 @@ When it works, the text is the first of the [last texts](/docs/last-texts/), whe
 
 Thula never tries again by itself. The recordings stay until you try them again or delete them, even if the computer restarts.
 
-If the text was found but **could not be pasted**, there is nothing to try again: it is under **Last texts**. If you have [turned them off](/docs/app-settings/), the recording is kept instead, and **Try again** puts the text in the clipboard.
+If the text was found but **could not be pasted**, there is nothing to try again: it is under **Last texts**. If you have [turned them off](/docs/app-settings/), the recording is kept instead, and **Try again** puts the text in the clipboard. With GNOME, where only a window can copy, it puts it under **Last texts**, until the next dictation.
 
 [`thula file`](/docs/command-line/#files-and-comparison) also reads these recordings, without `ffmpeg`. They are in the [folder of the recordings that failed](/docs/files/).

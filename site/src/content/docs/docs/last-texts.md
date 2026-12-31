@@ -28,3 +28,5 @@ They are **never written to the disk**. They are gone when Thula stops, when a n
 ## Do not remember anything
 
 **Settings**, **App**, then click **Remember the last texts** to turn it off. The texts that are already there go with the next dictation. To forget them at once: `thula history clear`.
+
+With GNOME, one exception: a recording that you [try again](/docs/dictating/#if-something-fails) puts its text there, until the next dictation. Only the window can copy it.

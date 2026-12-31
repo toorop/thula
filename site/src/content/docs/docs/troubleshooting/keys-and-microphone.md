@@ -24,6 +24,7 @@ On Linux:
 
 1. Try `thula toggle` in a terminal, talk, then `thula toggle` again. If the text comes, Thula works and the key does not reach it.
 2. With Omarchy, `~/.config/omarchy/defaults/dictation` must hold the word `thula`.
+3. With GNOME, try **F9**. If it works and **Right Alt** does not, or if there is no wave, the [extension](/docs/dictation-keys/gnome/#the-extension) is missing: log out, then log in. If that changes nothing, look for **Thula** in the application **Extensions**: it must be on.
 
 ## The wave appears for a moment, and nothing is written
 
@@ -41,4 +42,4 @@ It is one of your dictation keys: as long as Thula runs, [it is only for Thula](
 
 ## The wave stays on the screen
 
-Thula stopped in the middle of a dictation. The next one puts things right, and so does starting Thula again.
+Thula stopped in the middle of a dictation. The next one puts things right, and so does starting Thula again. With GNOME, the wave goes away by itself.

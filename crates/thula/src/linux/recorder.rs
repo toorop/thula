@@ -1,11 +1,69 @@
 use anyhow::{Context, Result, bail};
 use serde_json::Value;
-use std::io::Read;
+use std::collections::VecDeque;
+use std::io::{ErrorKind, Read};
 use std::num::NonZeroU32;
 use std::process::{Child, Command, Stdio};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
-use thula_core::{Audio, Microphone, Microphones, audio::RATE, logs};
+use thula_core::{Audio, Microphone, Microphones, audio::RATE, logs, wave};
+
+/// What the microphone hears, while it records. pw-record gives the sound two moments at a time:
+/// they wait here, for the wave to go on at an even pace.
+pub struct Ear(Arc<Mutex<Heard>>);
+
+#[derive(Default)]
+struct Heard {
+    /// The loudest sample of each moment, from 0 to 1, the oldest first.
+    moments: VecDeque<f32>,
+    /// Of the moment that is not over.
+    loudest: f32,
+    samples: usize,
+}
+
+/// In samples.
+const MOMENT: usize = RATE * wave::MOMENT.as_millis() as usize / 1000;
+/// More of them would show the voice late.
+const WAITING: usize = 3;
+
+impl Heard {
+    fn hear(&mut self, sample: i16) {
+        self.loudest = self.loudest.max(f32::from(sample).abs() / 32768.0);
+        self.samples += 1;
+        if self.samples == MOMENT {
+            self.moments.push_back(std::mem::take(&mut self.loudest));
+            self.samples = 0;
+        }
+    }
+}
+
+impl Ear {
+    /// The loudest sample of the next moment. None if there is none yet.
+    pub fn loudest(&self) -> Option<f32> {
+        let mut heard = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let last = heard.moments.len().checked_sub(1)?;
+        let next = heard.moments.drain(..=last.saturating_sub(WAITING - 1));
+        next.reduce(f32::max)
+    }
+}
+
+#[cfg(test)]
+impl Ear {
+    /// Of a microphone that gives nothing.
+    pub fn deaf() -> Ear {
+        Ear(Arc::default())
+    }
+}
+
+/// The one of the last microphone opened, for the wave of GNOME. The one of Omarchy listens by
+/// itself.
+static EAR: Mutex<Option<Ear>> = Mutex::new(None);
+
+/// To be taken once for each dictation.
+pub fn ear() -> Option<Ear> {
+    EAR.lock().unwrap_or_else(PoisonError::into_inner).take()
+}
 
 /// The microphone, being recorded into memory by PipeWire's pw-record.
 pub struct Recorder {
@@ -34,11 +92,13 @@ impl Recorder {
             .spawn()
             .context("cannot run pw-record")?;
         let stdout = child.stdout.take().expect("stdout is piped");
+        let heard = Arc::default();
+        *EAR.lock().unwrap_or_else(PoisonError::into_inner) = Some(Ear(Arc::clone(&heard)));
         let reader = std::thread::spawn(move || {
             let limit = u64::from(minutes.get()) * 60 * RATE as u64 * 2;
-            let mut bytes = Vec::new();
             // Closes the pipe at the end, which stops pw-record.
-            if stdout.take(limit).read_to_end(&mut bytes)? as u64 == limit {
+            let bytes = listen(stdout.take(limit), &heard)?;
+            if bytes.len() as u64 == limit {
                 at_limit();
             }
             Ok(bytes)
@@ -71,6 +131,27 @@ impl Recorder {
         }
         let bytes = self.reader.join().expect("the reader does not panic")?;
         Ok(Audio::from_bytes(&bytes))
+    }
+}
+
+/// Everything until the end, and how loud it is meanwhile.
+fn listen(mut sound: impl Read, heard: &Mutex<Heard>) -> std::io::Result<Vec<u8>> {
+    let mut bytes = Vec::new();
+    let mut piece = [0; 4096];
+    loop {
+        let length = match sound.read(&mut piece) {
+            Ok(0) => return Ok(bytes),
+            Ok(length) => length,
+            Err(e) if e.kind() == ErrorKind::Interrupted => continue,
+            Err(e) => return Err(e),
+        };
+        // The last sample may have come in half.
+        let new = bytes.len() / 2 * 2;
+        bytes.extend_from_slice(&piece[..length]);
+        let mut heard = heard.lock().unwrap_or_else(PoisonError::into_inner);
+        for two in bytes[new..].chunks_exact(2) {
+            heard.hear(i16::from_le_bytes([two[0], two[1]]));
+        }
     }
 }
 
@@ -126,6 +207,42 @@ fn read(all: &Value) -> Microphones {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    /// Gives an odd number of bytes at a time.
+    struct Pieces<'a>(&'a [u8]);
+
+    impl Read for Pieces<'_> {
+        fn read(&mut self, to: &mut [u8]) -> std::io::Result<usize> {
+            let length = 3.min(self.0.len());
+            to[..length].copy_from_slice(&self.0[..length]);
+            self.0 = &self.0[length..];
+            Ok(length)
+        }
+    }
+
+    #[test]
+    fn the_wave_hears_what_is_recorded() {
+        let ear = Ear::deaf();
+        assert_eq!(ear.loudest(), None);
+        let sound = |moments: &[i16]| -> Vec<u8> {
+            let samples = moments.iter().flat_map(|top| {
+                let mut one = [0; MOMENT];
+                one[7] = *top;
+                one
+            });
+            samples.flat_map(i16::to_le_bytes).collect()
+        };
+        // Then half a moment, which waits for its end.
+        let mut all = sound(&[-16384, 0, 8192]);
+        all.extend([1; MOMENT]);
+        assert_eq!(listen(Pieces(&all), &ear.0).unwrap(), all);
+        let heard = [(); 4].map(|()| ear.loudest());
+        assert_eq!(heard, [Some(0.5), Some(0.0), Some(0.25), None]);
+        // The wave was late: it catches up, and misses nothing loud.
+        listen(Pieces(&sound(&[0, 16384, 0, 8192, 0])), &ear.0).unwrap();
+        let heard = [(); 4].map(|()| ear.loudest());
+        assert_eq!(heard, [Some(0.5), Some(0.25), Some(0.0), None]);
+    }
 
     #[test]
     fn only_microphones_are_read() {

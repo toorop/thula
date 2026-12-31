@@ -3,7 +3,6 @@
 
 mod daemon;
 mod paths;
-#[cfg(not(target_os = "linux"))]
 mod shared;
 #[cfg(target_os = "linux")]
 #[path = "linux/mod.rs"]
