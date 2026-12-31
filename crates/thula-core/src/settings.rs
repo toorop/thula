@@ -28,6 +28,7 @@ pub(crate) struct Change {
     pub history: Option<bool>,
     pub logs: Option<&'static str>,
     pub zoom: Option<u16>,
+    pub check_updates: Option<bool>,
 }
 
 impl Change {
@@ -85,6 +86,9 @@ impl Change {
         }
         if let Some(zoom) = self.zoom {
             set(settings.as_table_mut(), "zoom", i64::from(zoom));
+        }
+        if let Some(on) = self.check_updates {
+            set(table(settings, "updates")?, "check", on);
         }
         if let Some(model) = &self.model {
             set(table(settings, "local")?, "model", short(model)?);

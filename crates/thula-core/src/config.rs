@@ -53,6 +53,7 @@ pub struct Config {
     pub gemini: Gemini,
     pub openrouter: OpenRouter,
     pub local: Local,
+    pub updates: Updates,
     /// Those that the user has added.
     pub services: Vec<Service>,
     pub profiles: Vec<Profile>,
@@ -130,6 +131,15 @@ pub struct Local {
     pub url: String,
 }
 
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Updates {
+    /// Looks for a new version, once a day.
+    pub check: bool,
+    /// Where the versions are: the releases of GitHub, or a copy of them.
+    pub url: String,
+}
+
 impl Default for Config {
     fn default() -> Self {
         Config {
@@ -148,6 +158,7 @@ impl Default for Config {
             gemini: Gemini::default(),
             openrouter: OpenRouter::default(),
             local: Local::default(),
+            updates: Updates::default(),
             services: vec![],
             profiles: vec![],
         }
@@ -178,6 +189,15 @@ impl Default for Local {
         Local {
             model: folders::models().join("cohere-transcribe-2.0-Q8_0.gguf"),
             url: "https://huggingface.co".into(),
+        }
+    }
+}
+
+impl Default for Updates {
+    fn default() -> Self {
+        Updates {
+            check: true,
+            url: "https://github.com/toorop/thula/releases".into(),
         }
     }
 }
@@ -234,6 +254,7 @@ impl Config {
             autostart: true,
             logs: Logs::default(),
             zoom: 100,
+            updates: Updates::default(),
             profiles: vec![],
             // Another one that is added changes nothing for this one.
             services: config.service().into_iter().cloned().collect(),

@@ -6,7 +6,7 @@ description: A tour of the three pages of Thula, and how to open, move and close
 ## Open it
 
 - Click the icon of Thula in the bar. On Windows, it is near the clock. On a Mac, it is at the top of the screen.
-- Or click a **notification** that asks you to open Thula: the window opens on the right page, **Vocabulary** for a mistake in the vocabulary, **Home** for a mistake in the settings or for a dictation that failed. The one that says that a dictation has reached its [maximum length](/docs/dictating/#long-dictations) opens nothing: the window would take the place of the application that you are dictating into.
+- Or click a **notification** that asks you to open Thula: the window opens on the right page, **Vocabulary** for a mistake in the vocabulary, **Home** for a mistake in the settings, for a dictation that failed or for a new version. The one that says that a dictation has reached its [maximum length](/docs/dictating/#long-dictations) opens nothing: the window would take the place of the application that you are dictating into.
 - Or run `thula window`.
 
 There is only one window: opening it again brings it back to the front. You can close it at any time, dictation goes on without it.
@@ -44,10 +44,12 @@ To start Thula again, open the program as you did the first time. If it already 
 What you need every day:
 
 - **Allow the dictation key**: only on a Mac, as long as macOS does not let Thula see the keys. The button opens the [right list](/docs/install-mac/#what-macos-asks) of its settings, and this part goes away once Thula is on.
+- **Thula … is available**: only when there is a [new version](/docs/updates/), with what to do to get it.
 - **Choose an engine to start**: only as long as there is none. The button leads to the [engines](/docs/engines/) that you can add.
 - **Not transcribed**: the dictations that failed, to [try again or delete](/docs/dictating/#if-something-fails). This part only appears when there is one.
+- **To dictate**: the key to hold, until there is a first text to show in its place.
 - **Last texts**: a click copies one of them and closes the window. See [Last texts](/docs/last-texts/).
-- **Profiles**: a click selects one. A small **cloud** marks the profiles that send your voice online; leave the mouse on one to see where. This part only appears once there is a choice to make.
+- **Profiles**: a click selects one. A small **cloud** marks the profiles that send your voice online; leave the mouse on one to see where. **New profile** makes [another one](/docs/profiles/#make-one).
 
 ## Settings
 
@@ -58,7 +60,7 @@ What you set once. Each line says how things are set now, and a click opens its 
 | **Engines** | What you have: [add, see or remove engines](/docs/engines/) |
 | **Profiles** | What you use: [an engine, a language and a style](/docs/profiles/) under one name |
 | **Dictation** | [The keys that you hold to dictate](/docs/dictation-keys/), and [the microphone](/docs/dictating/#the-microphone) |
-| **App** | [Start with the computer, last texts, size of the window, logs](/docs/app-settings/) |
+| **App** | [Start with the computer, last texts, size of the window, new versions, logs](/docs/app-settings/) |
 
 ## Vocabulary
 

@@ -6,7 +6,7 @@ ask: install Thula on Linux with Omarchy
 ---
 
 :::note[With Omarchy only, for now]
-On Linux, Thula needs [Omarchy](https://omarchy.org): it goes through it for the dictation keys, for pasting, for the wave and for the notifications. Debian, Ubuntu, GNOME and KDE will follow. There is no package yet: you build Thula from its code, which is not public yet either.
+On Linux, Thula needs [Omarchy](https://omarchy.org): it goes through it for the dictation keys, for pasting, for the wave and for the notifications. Debian, Ubuntu, GNOME and KDE will follow. There is no package yet: you build Thula from its [code](https://github.com/toorop/thula).
 :::
 
 ## What you need
@@ -19,9 +19,9 @@ They are only used to build Thula. The last three are for the graphics card, thr
 
 ## Install
 
-In the folder of the code:
-
 ```bash
+git clone https://github.com/toorop/thula
+cd thula
 ./install.sh
 ```
 
@@ -33,13 +33,20 @@ The first time, it takes a few minutes. The script:
 4. makes Thula the dictation of Omarchy, so that its keys start it;
 5. starts it.
 
-Everything is copied: you can then move or delete the folder of the code.
+Everything is copied: you can then move the folder of the code. Keep it: it is what you update for a new version.
 
 Then [add an engine](/docs/first-dictation/#2-add-an-engine), and hold **Right Alt** to dictate. You can [choose another key](/docs/dictation-keys/omarchy/).
 
 ## Get a new version
 
-Update the code, then run `./install.sh` again. It waits for the end of a dictation before it replaces the old version. If the window of Thula is open, close it and open it again.
+Thula [tells you](/docs/updates/) when there is one. In the folder of the code:
+
+```bash
+git pull
+./install.sh
+```
+
+It waits for the end of a dictation before it replaces the old version. If the window of Thula is open, close it and open it again.
 
 Your settings, vocabulary and models stay. Your [last texts](/docs/last-texts/), which are in memory only, are forgotten.
 

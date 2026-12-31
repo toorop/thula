@@ -56,16 +56,44 @@ LangString OPEN ${LANG_FRENCH} "Thula tourne encore. Attends la fin de la dicté
 LangString DATA ${LANG_ENGLISH} "Also delete your settings, your vocabulary, the recordings that failed and the downloaded models?"
 LangString DATA ${LANG_FRENCH} "Supprimer aussi tes réglages, ton vocabulaire, les enregistrements qui ont échoué et les modèles téléchargés ?"
 
+; Thula itself runs this with /S /UPDATE: see crates/thula/src/windows/update.rs. It comes back
+; at the end, with the new version, or with the old one if something failed.
+Var Update
+Function .onInit
+  ${GetParameters} $0
+  ClearErrors
+  ${GetOptions} $0 "/UPDATE" $1
+  ${IfNot} ${Errors}
+    StrCpy $Update 1
+  ${EndIf}
+FunctionEnd
+Function Return
+  ${If} $Update == 1
+    Exec '"$INSTDIR\Thula.exe"'
+  ${EndIf}
+FunctionEnd
+Function .onInstSuccess
+  Call Return
+FunctionEnd
+Function .onInstFailed
+  Call Return
+FunctionEnd
+
 ; Windows does not replace nor delete a program that runs.
 !macro STOP un
 Function ${un}Stop
+  ; Without a window to ask in, it waits longer: a model may take a while to leave.
+  StrCpy $2 10
+  ${If} ${Silent}
+    StrCpy $2 60
+  ${EndIf}
   ${DoWhile} ${FileExists} "$INSTDIR\Thula.exe"
     ExecWait '"$INSTDIR\Thula.exe" quit'
     FindWindow $0 "Window Class" "thula"
     ${If} $0 <> 0
       SendMessage $0 ${WM_CLOSE} 0 0 /TIMEOUT=2000
     ${EndIf}
-    ${For} $1 1 10
+    ${For} $1 1 $2
       ClearErrors
       FileOpen $0 "$INSTDIR\Thula.exe" a
       ${IfNot} ${Errors}

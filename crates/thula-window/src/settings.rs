@@ -21,7 +21,7 @@ use thula_core::by_hand::Mistake;
 use thula_core::openrouter::Model;
 use thula_core::{
     Choice, Config, Hold, Keys, Logs, Microphone, Microphones, Profile, catalog, download, logs,
-    machine, microphone, typed,
+    machine, microphone, typed, updates,
 };
 
 pub struct Page {
@@ -52,6 +52,10 @@ pub struct Page {
     choosing: Option<dictation::Choice>,
     /// Those that are connected, once they are known.
     microphones: Option<Microphones>,
+    /// A new version is being looked for, or why that failed.
+    looking: Option<Result<(), String>>,
+    /// The first engine has just been added: what is next is to dictate.
+    starting: bool,
     program: Program,
 }
 
@@ -152,6 +156,10 @@ pub enum Message {
     Autostart(bool),
     History(bool),
     Logs(Logs),
+    CheckUpdates(bool),
+    /// Looks for a new version now.
+    LookForUpdate,
+    LookedForUpdate(Result<(), String>),
     /// The window sees to it.
     Zoom(Zoom),
     OpenLogs,
@@ -200,6 +208,7 @@ impl Message {
                 | Message::ServiceTested(..)
                 | Message::Models(..)
                 | Message::Looked
+                | Message::LookedForUpdate(_)
                 | Message::Microphones(_)
         )
     }
@@ -231,6 +240,8 @@ impl Page {
             open: None,
             choosing: None,
             microphones: None,
+            looking: None,
+            starting: false,
             program,
         };
         page.look_for_keys();
@@ -244,6 +255,23 @@ impl Page {
         let mut page = Page::open(program);
         let task = page.go(Place::Add);
         (page, task)
+    }
+
+    /// To make a profile, straight away.
+    pub fn open_to_make(program: Program) -> (Page, Task<Message>) {
+        let mut page = Page::open(program);
+        let place = match &page.settings {
+            Ok(settings) => profiles::new(&settings.config),
+            Err(_) => Place::Profiles,
+        };
+        let task = page.go(place);
+        (page, task)
+    }
+
+    /// Said once: there is an engine and its profile, and nothing was dictated yet. "Home" then
+    /// says how.
+    pub fn ready(&mut self) -> bool {
+        self.place == Place::Profiles && std::mem::take(&mut self.starting)
     }
 
     /// Done every second.
@@ -330,7 +358,10 @@ impl Page {
             self.open = None;
         }
         let saved = match message {
-            Message::Go(place) => return self.go(place),
+            Message::Go(place) => {
+                self.starting = false;
+                return self.go(place);
+            }
             Message::Zoom(_) => return Task::none(),
             Message::Typed(typed) => {
                 self.typed = match self.place {
@@ -383,6 +414,19 @@ impl Page {
             Message::Autostart(on) => Config::save_autostart(on),
             Message::History(on) => Config::save_history(on),
             Message::Logs(logs) => Config::save_logs(logs),
+            Message::CheckUpdates(on) => updates::save_check(on),
+            Message::LookForUpdate => {
+                if self.looking == Some(Ok(())) {
+                    return Task::none();
+                }
+                self.looking = Some(Ok(()));
+                let look = || updates::look().map_err(look::reason);
+                return background(look).map(Message::LookedForUpdate);
+            }
+            Message::LookedForUpdate(done) => {
+                self.looking = done.err().map(Err);
+                return Task::none();
+            }
             Message::OpenLogs | Message::ClearLogs => {
                 let done = match message {
                     Message::OpenLogs => logs::open(),
@@ -596,6 +640,10 @@ impl Page {
             }
             _ => Place::Profiles,
         };
+        self.starting = self.settings.as_ref().is_ok_and(|settings| {
+            settings.config.profiles.len() == 1
+                && !matches!(place, Place::Profile { old: None, .. })
+        }) && (self.program.texts)().is_empty();
         let gone = self.go(place);
         if !several {
             return gone;
@@ -642,7 +690,10 @@ impl Page {
             Place::Profiles => page.extend(self.profiles(settings)),
             Place::Profile { new, name, .. } => page.extend(self.profile(settings, new, name)),
             Place::Dictation => page.extend(self.dictation(settings)),
-            Place::App => page.push(settings.app()).push(settings.logs()),
+            Place::App => page
+                .push(settings.app())
+                .push(settings.updates(self.looking.as_ref()))
+                .push(settings.logs()),
         });
         let actions = match &self.place {
             Place::Service(draft) => Some(self.service_actions(draft, &settings.config)),
@@ -716,6 +767,26 @@ impl Settings {
             buttons.spacing(8),
         );
         look::panel("App", [start, history, zoom])
+    }
+
+    fn updates<'a>(&self, looking: Option<&Result<(), String>>) -> Element<'a, Message> {
+        let on = self.config.updates.check;
+        let check = look::choice(
+            on,
+            "Look for new versions".into(),
+            Some("Once a day, on GitHub. Nothing is installed without you".into()),
+            Message::CheckUpdates(!on),
+        );
+        let note = match (looking, updates::newer()) {
+            (Some(Ok(())), _) => "Looking…".into(),
+            (Some(Err(why)), _) => why.clone(),
+            (None, Some(release)) => format!("{} is available: see Home", release.version),
+            (None, None) if updates::looked().is_some() => "The last version".into(),
+            (None, None) => "Not looked for yet".into(),
+        };
+        let now = look::small_button("Look now", Message::LookForUpdate, false);
+        let name = format!("Thula {}", updates::Version::mine());
+        look::panel("Updates", [check, look::item(false, name, Some(note), now)])
     }
 
     fn logs(&self) -> Element<'_, Message> {

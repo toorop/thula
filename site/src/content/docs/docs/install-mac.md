@@ -65,6 +65,8 @@ If you have said no, change it in **System Settings**, **Privacy & Security**.
 
 ## Get a new version
 
+Thula [tells you](/docs/updates/) when there is one. Open it, and click **Download it**. Then:
+
 1. Right click on the icon of Thula, then **Quit Thula**.
 2. Drag the new version onto the Applications folder, and accept to replace the old one.
 3. Open it. macOS refuses the first time again: [allow it](#the-first-time-macos-refuses-to-open-it), as you did before.

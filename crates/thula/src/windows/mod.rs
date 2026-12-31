@@ -9,6 +9,7 @@ mod notice;
 mod pill;
 mod registry;
 mod tray;
+mod update;
 
 use crate::shared::keys;
 pub use crate::shared::recorder;
@@ -17,7 +18,7 @@ pub use key::{pause, refresh};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use thula_core::folders;
-use thula_window::{Blocked, KeysOf};
+use thula_window::{Blocked, KeysOf, Updating};
 use windows_sys::Win32::System::Console::{ATTACH_PARENT_PROCESS, AttachConsole};
 
 pub fn name() -> String {
@@ -49,6 +50,8 @@ pub fn daemon() -> Result<Command> {
 
 /// The page of the settings lets the user choose them.
 pub const KEYS: KeysOf = KeysOf::Thula(keys::hush);
+
+pub const UPDATING: Updating = Updating::Thula(update::install);
 
 /// Nothing to allow first on this system.
 pub fn blocked() -> Option<Blocked> {

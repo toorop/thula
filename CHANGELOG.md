@@ -8,6 +8,7 @@ The first public version, 0.9, is being prepared. Here is what it does so far.
 
 ### Dictation
 - **Hold a key, talk, let go**: the text is written where your cursor is. Choose your keys in the window, or a button of your mouse, on Windows and macOS.
+- **The window tells you which key to hold**, as soon as there is an engine.
 - **A wave** follows your voice while you talk, and says when nothing is being recorded.
 - **Your clipboard comes back** as it was, pictures and files included.
 - **Nothing is lost**: a dictation that failed is kept, and can be tried again.
@@ -21,6 +22,10 @@ The first public version, 0.9, is being prepared. Here is what it does so far.
 
 ### Your words
 - **A vocabulary** for your names and technical words, with what is misheard instead of them. It can take the words that you had in Superwhisper, VoxType or Handy.
+
+### New versions
+- **Thula tells you** when a new version is out, once, and never installs anything without you. You can turn it off.
+- **On Windows, one click** installs it. Each version is signed, and Thula refuses what is not.
 
 ### Systems
 - **Linux** with Omarchy.

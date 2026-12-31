@@ -24,7 +24,7 @@ use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use thula_core::folders;
-use thula_window::{Blocked, KeysOf};
+use thula_window::{Blocked, KeysOf, Updating};
 
 pub fn name() -> String {
     "thula".into()
@@ -66,6 +66,9 @@ pub fn daemon() -> Result<Command> {
 
 /// The page of the settings lets the user choose them.
 pub const KEYS: KeysOf = KeysOf::Thula(keys::hush);
+
+/// Not by itself yet: it waits for the certificate of Apple.
+pub const UPDATING: Updating = Updating::Page;
 
 /// The question of macOS is easily missed, and the key then does nothing, without a word.
 pub fn blocked() -> Option<Blocked> {

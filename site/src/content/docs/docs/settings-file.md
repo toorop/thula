@@ -71,6 +71,15 @@ model = "~/.local/share/thula/models/cohere-transcribe-2.0-Q8_0.gguf"
 | `model` | The GGUF file to use | Cohere Transcribe 2, in the models folder |
 | `url` | Where models are downloaded from: Hugging Face, or a copy of it | `"https://huggingface.co"` |
 
+## `[updates]`
+
+| Name | What it is | Without it |
+|---|---|---|
+| `check` | Looks for a [new version](/docs/updates/), once a day | `true` |
+| `url` | Where the versions are: the releases of GitHub, or a copy of them | `"https://github.com/toorop/thula/releases"` |
+
+A copy cannot change them: Thula refuses what it has not signed.
+
 ## `[microphone]`
 
 Only there if you have chosen one in the window. Without it, Thula uses the default microphone of your system.

@@ -179,7 +179,7 @@ impl Page {
 
     fn keys<'a>(&'a self, settings: &'a Settings) -> Vec<Element<'a, Message>> {
         let keys = &settings.config.dictation_keys;
-        if let KeysOf::Desktop(about) = self.program.keys {
+        if let KeysOf::Desktop { about, .. } = self.program.keys {
             return vec![look::panel("Keys", [look::say(about)])];
         }
         let about = match keys.as_slice() {
@@ -240,7 +240,7 @@ impl Settings {
             .map(Hold::to_string)
             .collect();
         match keys {
-            KeysOf::Desktop(_) => "The keys are those of your desktop".into(),
+            KeysOf::Desktop { .. } => "The keys are those of your desktop".into(),
             KeysOf::Thula(_) if names.is_empty() => "No key yet".into(),
             KeysOf::Thula(_) => format!("Hold {}", names.join(" or ")),
         }

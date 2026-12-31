@@ -71,7 +71,7 @@ struct Capabilities {
     language_detection: bool,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct File {
     pub filename: String,
     pub size: u64,

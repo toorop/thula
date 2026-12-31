@@ -27,6 +27,7 @@ What a service keeps depends on its terms and on your account. Thula asks Gemini
 - When you open a page that lists the models of OpenRouter, or of a service that you have added.
 - When you connect to OpenRouter.
 - When you download a model from Hugging Face.
+- Once a day, to look on GitHub for a [new version](/docs/updates/). Nothing about you is sent, and you can [turn it off](/docs/updates/#turn-it-off).
 
 With a local model, a dictation needs no connection at all.
 

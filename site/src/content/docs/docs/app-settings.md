@@ -1,6 +1,6 @@
 ---
 title: App settings
-description: Start with the computer, remember the last texts, the size of the window, and logs that you can read, send or turn off.
+description: Start with the computer, remember the last texts, the size of the window, new versions, and logs that you can read, send or turn off.
 ---
 
 **Settings**, **App**.
@@ -27,6 +27,13 @@ On from the start, in memory only. See [Last texts](/docs/last-texts/).
 ## Size of this window
 
 From 60 % to 150 %, by steps of 10. Click **−** or **+**: the window changes at once, with all that it holds. [The keyboard](/docs/window/#make-it-larger-or-smaller) does it too, on any page.
+
+## Updates
+
+- **Look for new versions**, on from the start: once a day, on GitHub. Nothing is installed without you.
+- Below is the version that you have. **Look now** looks at once.
+
+See [New versions](/docs/updates/).
 
 ## Logs
 

@@ -5,7 +5,7 @@ use crate::look;
 use iced::widget::{column, container, row};
 use iced::{Element, Fill};
 use thula_core::config::{AUTO, Style};
-use thula_core::{Choice, Error, Profile, languages, typed};
+use thula_core::{Choice, Config, Error, Profile, languages, typed};
 
 fn language(code: Option<&str>) -> &str {
     match code {
@@ -18,9 +18,9 @@ fn language(code: Option<&str>) -> &str {
 /// The field that has it.
 pub(super) const NAME: &str = "name";
 
-/// Nothing is written yet.
-pub(super) fn draft(new: Profile) -> Message {
-    Message::Go(Place::new_profile(new))
+/// As the settings are now, to change what differs. Nothing is written yet.
+pub(super) fn new(config: &Config) -> Place {
+    Place::new_profile(Profile::of(config, "New profile"))
 }
 
 impl Page {
@@ -298,7 +298,7 @@ impl Page {
             let question = question.map(|(words, answers)| look::question(words, answers));
             [Some(line), question].into_iter().flatten()
         }));
-        let new = draft(Profile::of(config, "New profile"));
+        let new = Message::Go(new(config));
         vec![
             look::panel("Profiles", rows),
             look::button("New profile", Some(new)),

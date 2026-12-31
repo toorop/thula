@@ -110,13 +110,29 @@ pub fn panel<'a, Message: 'a>(
     card(column![title, column(rows)].spacing(8))
 }
 
+/// The same, with a link next to the title.
+pub fn panel_with<'a, Message: 'a>(
+    title: &'a str,
+    link: Element<'a, Message>,
+    rows: impl IntoIterator<Item = Element<'a, Message>>,
+) -> Element<'a, Message> {
+    card(column![titled(title, Some(link)), column(rows)].spacing(8))
+}
+
+fn titled<'a, Message: 'a>(
+    title: &'a str,
+    link: Option<Element<'a, Message>>,
+) -> Element<'a, Message> {
+    let title = text(title).size(15).font(TITLE).width(Fill);
+    row![title].push(link).align_y(iced::Center).into()
+}
+
 /// Texts of several lines, one under the other, with a link next to the title.
 pub fn passages<'a, Message: 'a>(
     title: &'a str,
     link: Option<Element<'a, Message>>,
     rows: impl IntoIterator<Item = Element<'a, Message>>,
 ) -> Element<'a, Message> {
-    let title = text(title).size(15).font(TITLE).width(Fill);
     let mut list = Column::new();
     for (i, passage) in rows.into_iter().enumerate() {
         let line = (i > 0).then(|| {
@@ -129,8 +145,7 @@ pub fn passages<'a, Message: 'a>(
         });
         list = list.push(line).push(passage);
     }
-    let title = row![title].push(link).align_y(iced::Center);
-    card(column![title, list].spacing(8))
+    card(column![titled(title, link), list].spacing(8))
 }
 
 /// A text of several lines, to click on.

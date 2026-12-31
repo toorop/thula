@@ -20,6 +20,10 @@ The notification says why, and the recording is kept.
 
 Then click the notification, or open Thula, and click [**Try again**](/docs/dictating/#if-something-fails).
 
+## "Thula … is available"
+
+A new version is out. Click the notification, or open Thula, to [get it](/docs/updates/). It is said once for each version.
+
 ## "No engine yet"
 
 Thula has nothing to turn your voice into text with. Click the notification, then **Add an engine**: see [Your first dictation](/docs/first-dictation/). What you said is kept: click [**Try again**](/docs/dictating/#if-something-fails) afterwards.

@@ -1,8 +1,9 @@
 //! The first page: what is used every day. What is set once is in the settings.
 
-use crate::{Blocked, Program, look, mistake};
+use crate::{Blocked, KeysOf, Program, look, mistake, update};
 use iced::widget::{column, row};
 use iced::{Element, Task, window};
+use thula_core::updates::{self, Release};
 use thula_core::{Choice, Config, Entry, Profile, Recording, by_hand::Mistake, kept::State};
 
 /// What is shown of the texts at first: this many, cut at this length.
@@ -12,6 +13,8 @@ const LENGTH: usize = 140;
 pub struct Page {
     /// Nothing works until its user has allowed this.
     blocked: Option<Blocked>,
+    /// A version newer than this one.
+    newer: Option<Release>,
     kept: Vec<Recording>,
     /// The recording that a click would delete for good.
     deleting: Option<Recording>,
@@ -30,8 +33,11 @@ pub struct Page {
 pub enum Message {
     /// Opens the settings of the system.
     Allow,
+    Update(update::Message),
     /// Opens another page: the window sees to it.
     AddEngine,
+    /// The same.
+    NewProfile,
     /// Copies the text and closes the window: there is nothing left to do but paste.
     Copy(String),
     /// Show all the texts, or only the last ones.
@@ -52,6 +58,7 @@ impl Page {
         let config = Config::check();
         Page {
             blocked: (program.blocked)(),
+            newer: updates::newer(),
             kept: (program.kept)(),
             deleting: None,
             texts: (program.texts)(),
@@ -65,6 +72,7 @@ impl Page {
 
     pub fn read(&mut self) {
         self.blocked = (self.program.blocked)();
+        self.newer = updates::newer();
         self.kept = (self.program.kept)();
         self.texts = (self.program.texts)();
         self.config = Config::check();
@@ -74,9 +82,14 @@ impl Page {
 
     pub fn update(&mut self, message: Message) -> Task<Message> {
         let done = match message {
-            Message::AddEngine => return Task::none(),
+            Message::AddEngine | Message::NewProfile => return Task::none(),
             Message::Allow => {
                 let done = self.blocked.map_or(Ok(()), |blocked| (blocked.allow)());
+                self.refused = done.err().map(look::reason);
+                return Task::none();
+            }
+            Message::Update(message) => {
+                let done = update::update(message, self.program.updating);
                 self.refused = done.err().map(look::reason);
                 return Task::none();
             }
@@ -128,18 +141,27 @@ impl Page {
             page = page.push(mistake::in_the_settings(why, open, restore));
         }
         page = page.push(self.blocked.map(needs_permission));
+        page = page.push(
+            self.newer
+                .as_ref()
+                .map(|release| update::view(release, self.program.updating).map(Message::Update)),
+        );
         if self.no_engine {
             page = page.push(needs_engine());
         }
         page = page.push(self.not_transcribed());
         // Before the first engine, there is only one thing to do.
         if !(self.no_engine && self.texts.is_empty()) {
-            page = page.push(self.last_texts());
+            page = page.push(match (&self.config, self.texts.is_empty()) {
+                (Ok(config), true) => how_to_dictate(self.program.keys, config),
+                _ => self.last_texts(),
+            });
         }
-        page = match &self.config {
-            Ok(config) => page.push(profiles(config)),
-            Err(_) => page,
-        };
+        if let Ok(config) = &self.config
+            && !config.profiles.is_empty()
+        {
+            page = page.push(profiles(config));
+        }
         look::scroll(page)
     }
 
@@ -229,14 +251,19 @@ fn needs_engine<'a>() -> Element<'a, Message> {
     look::panel("Choose an engine to start", [content.spacing(12).into()])
 }
 
-/// None as long as there is nothing to choose: who has one engine need not know the word.
-fn profiles(config: &Config) -> Option<Element<'_, Message>> {
-    // Not hidden if the settings have been changed elsewhere and no longer match it.
-    if let [] | [_] = config.profiles.as_slice()
-        && config.profiles.iter().all(|profile| profile.in_use(config))
-    {
-        return None;
-    }
+/// In the place of the last texts, as long as there is none: nobody has to look for the key.
+fn how_to_dictate<'a>(keys: KeysOf, config: &Config) -> Element<'a, Message> {
+    let then = if config.history {
+        "Your text is written where your cursor is, and kept here for a while."
+    } else {
+        "Your text is written where your cursor is."
+    };
+    let content = column![look::say(keys.hold(config)), look::say(then)];
+    look::panel("To dictate", [content.spacing(4).into()])
+}
+
+/// Even with only one: who has just started sees that there can be others.
+fn profiles(config: &Config) -> Element<'_, Message> {
     let rows = config.profiles.iter().map(|profile| {
         let (used, name) = (profile.in_use(config), profile.name.clone());
         let click = Message::Profile(profile.clone());
@@ -247,5 +274,6 @@ fn profiles(config: &Config) -> Option<Element<'_, Message>> {
             None => look::choice(used, name, None, click),
         }
     });
-    Some(look::panel("Profiles", rows))
+    let new = look::link("New profile", Message::NewProfile);
+    look::panel_with("Profiles", new, rows)
 }

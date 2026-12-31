@@ -7,7 +7,7 @@ use crate::{Choice, Config, engine, folders, logs};
 use anyhow::{Context, Result, bail};
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
-use std::io::{ErrorKind, Read, Write};
+use std::io::{ErrorKind, Read, Seek, Write};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 use std::time::Duration;
@@ -126,7 +126,12 @@ fn part(path: &Path) -> PathBuf {
 
 /// False if `go_on` said to stop: nothing is left of it. After an error, what is already
 /// there stays, unless it is of no use.
-fn fetch(url: &str, file: &File, path: &Path, go_on: impl Fn(u64) -> bool) -> Result<bool> {
+pub(crate) fn fetch(
+    url: &str,
+    file: &File,
+    path: &Path,
+    go_on: impl Fn(u64) -> bool,
+) -> Result<bool> {
     let part = part(path);
     let done = fill(url, file, &part, go_on);
     let drop = match &done {
@@ -159,7 +164,9 @@ enum Filled {
 fn fill(url: &str, file: &File, part: &Path, go_on: impl Fn(u64) -> bool) -> Result<Filled> {
     std::fs::create_dir_all(part.parent().unwrap_or(&folders::models()))?;
     let mut options = std::fs::File::options();
-    let mut out = options.create(true).read(true).append(true).open(part)?;
+    // Not `append`: Windows then refuses to empty the file.
+    let options = options.create(true).read(true).write(true).truncate(false);
+    let mut out = options.open(part)?;
     let mut hash = Sha256::new();
     let mut there = 0;
     let mut buffer = vec![0; 256 * 1024];
@@ -187,6 +194,7 @@ fn fill(url: &str, file: &File, part: &Path, go_on: impl Fn(u64) -> bool) -> Res
             // It sends everything again.
             200 => {
                 out.set_len(0)?;
+                out.rewind()?;
                 hash = Sha256::new();
                 there = 0;
             }

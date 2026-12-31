@@ -34,7 +34,9 @@ If your antivirus says that Thula is dangerous, do not turn the antivirus off, a
 
 ## Get a new version
 
-Open the new **Thula-Setup.exe**. It stops Thula, closes its window, and puts the new version in place of the old one. Your settings, vocabulary and models stay. Your [last texts](/docs/last-texts/), which are in memory only, are forgotten.
+Thula [tells you](/docs/updates/) when there is one: open it, and click **Update**.
+
+You can also open the new **Thula-Setup.exe** yourself. It stops Thula, closes its window, and puts the new version in place of the old one. Your settings, vocabulary and models stay. Your [last texts](/docs/last-texts/), which are in memory only, are forgotten.
 
 If it says that Thula is still running, wait for the end of the dictation, then click **Retry**.
 

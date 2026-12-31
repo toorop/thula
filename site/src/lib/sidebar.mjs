@@ -43,7 +43,7 @@ export const sidebar = [
 			'docs/pasting',
 		],
 	},
-	{ label: 'Settings and files', items: ['docs/app-settings', 'docs/command-line', 'docs/settings-file', 'docs/files'] },
+	{ label: 'Settings and files', items: ['docs/app-settings', 'docs/updates', 'docs/command-line', 'docs/settings-file', 'docs/files'] },
 	{
 		label: 'Help',
 		items: [

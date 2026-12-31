@@ -25,7 +25,7 @@ Not sure? [Choose an engine](/docs/engines/) compares them.
 
 If you dictate before that, a notification says **No engine yet**. Nothing is lost: once you have an engine, click [**Try again**](/docs/dictating/#if-something-fails) in **Home**.
 
-The first engine that you add is used at once, and Thula creates a profile named **Default** with it.
+The first engine that you add is used at once, and Thula creates a profile named **Default** with it. **Home** then shows it, and tells you which key to hold.
 
 ## 3. Dictate
 

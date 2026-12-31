@@ -25,7 +25,7 @@ use thula_core::{
     history::Entry,
     kept::{self, Recording, State},
     link::{self, Link, Listener},
-    logs, text,
+    logs, text, updates,
 };
 
 /// Sends a command to the program in memory. `start`, `toggle` and `retry` launch it first
@@ -137,6 +137,12 @@ pub fn run() -> Result<()> {
         in_vocabulary: None,
     };
     let worker = std::thread::spawn(move || worker.run(queue));
+    std::thread::spawn(|| {
+        updates::watch(|version| {
+            let title = format!("Thula {version} is available");
+            desktop::notify(&title, "Open Thula to get it.", Some(At::Home));
+        });
+    });
     let mut keys = Keys {
         status,
         history,

@@ -26,6 +26,7 @@ pub mod service;
 mod settings;
 pub mod text;
 pub mod typed;
+pub mod updates;
 pub mod vocabulary;
 pub mod wave;
 

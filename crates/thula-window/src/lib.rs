@@ -7,6 +7,7 @@ mod home;
 mod look;
 mod mistake;
 mod settings;
+mod update;
 mod vocabulary;
 mod zoom;
 
@@ -15,7 +16,8 @@ use iced::keyboard::{self, Key, key::Named};
 use iced::widget::{column, operation, row};
 use iced::{Element, Fill, Subscription, Task, window};
 use std::time::Duration;
-use thula_core::{Entry, Error, Microphones, Recording};
+use thula_core::{Config, Entry, Error, Hold, Microphones, Recording};
+pub use update::Updating;
 use zoom::Zoom;
 
 /// A page that something else can ask for: a notification, a command.
@@ -47,7 +49,27 @@ pub enum KeysOf {
     /// or for a few seconds, none of them starts anything.
     Thula(fn(bool)),
     /// The desktop: nothing to choose here, but this to say.
-    Desktop(&'static str),
+    Desktop {
+        /// What to do, in one sentence.
+        hold: &'static str,
+        /// The whole of it, for the page of the settings.
+        about: &'static str,
+    },
+}
+
+impl KeysOf {
+    /// What to do to dictate, in one sentence.
+    fn hold(self, config: &Config) -> String {
+        if let KeysOf::Desktop { hold, .. } = self {
+            return hold.into();
+        }
+        let names: Vec<_> = config.dictation_keys.iter().map(Hold::to_string).collect();
+        if names.is_empty() {
+            return "No key starts a dictation: add one in Settings, Dictation.".into();
+        }
+        let names = names.join(" or ");
+        format!("Hold {names} while you talk, then let go.")
+    }
 }
 
 /// What the system does not let Thula do yet, and how its user can allow it.
@@ -80,6 +102,7 @@ pub struct Program {
     pub kept: fn() -> Vec<Recording>,
     /// Sends one again to the engine in use. `kept` then says what happens to it.
     pub retry: fn(&Recording) -> Result<(), Error>,
+    pub updating: Updating,
 }
 
 /// Opens the window and returns once it is closed. `id` names the program for the
@@ -207,7 +230,13 @@ impl Window {
                         page.read();
                         Task::none()
                     }
-                    Page::Settings(page) => page.tick().map(Message::Settings),
+                    Page::Settings(page) => {
+                        let task = page.tick().map(Message::Settings);
+                        if page.ready() {
+                            self.page = Page::Home(home::Page::open(self.program));
+                        }
+                        task
+                    }
                     Page::Vocabulary(page) => {
                         page.read();
                         Task::none()
@@ -217,6 +246,11 @@ impl Window {
             }
             (Message::Home(home::Message::AddEngine), _) => {
                 let (page, task) = settings::Page::open_to_add(self.program);
+                self.page = Page::Settings(page);
+                return task.map(Message::Settings);
+            }
+            (Message::Home(home::Message::NewProfile), _) => {
+                let (page, task) = settings::Page::open_to_make(self.program);
                 self.page = Page::Settings(page);
                 return task.map(Message::Settings);
             }
@@ -232,7 +266,11 @@ impl Window {
                 return page.update(message).map(Message::Home);
             }
             (Message::Settings(message), Page::Settings(page)) => {
-                return page.update(message).map(Message::Settings);
+                let task = page.update(message).map(Message::Settings);
+                if page.ready() {
+                    self.page = Page::Home(home::Page::open(self.program));
+                }
+                return task;
             }
             (Message::Vocabulary(message), Page::Vocabulary(page)) => {
                 return page.update(message).map(Message::Vocabulary);

@@ -12,7 +12,7 @@ use std::os::unix::fs::DirBuilderExt;
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use thula_window::{Blocked, KeysOf};
+use thula_window::{Blocked, KeysOf, Updating};
 
 /// The name this program was started with. A copy under another name is a separate
 /// program in memory: tests run next to the one in use.
@@ -61,10 +61,16 @@ fn beside(program: &Path) -> Command {
 }
 
 /// The page of the settings says who has them.
-pub const KEYS: KeysOf = KeysOf::Desktop(
-    "Your desktop has the keys, not Thula. With Omarchy, hold Right Alt while you talk, or \
-     press Alt + Space once to start and once to stop. To use another key, or a button of the \
-     mouse, bind it to Thula in the settings of Hyprland.",
+pub const KEYS: KeysOf = KeysOf::Desktop {
+    hold: "With Omarchy, hold Right Alt while you talk, then let go.",
+    about: "Your desktop has the keys, not Thula. With Omarchy, hold Right Alt while you talk, or \
+            press Alt + Space once to start and once to stop. To use another key, or a button of \
+            the mouse, bind it to Thula in the settings of Hyprland.",
+};
+
+/// There is no package yet.
+pub const UPDATING: Updating = Updating::Hand(
+    "To install it, run these two commands in the folder of its code: git pull, then ./install.sh",
 );
 
 /// Nothing to allow first on this system.

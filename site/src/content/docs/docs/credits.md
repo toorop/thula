@@ -31,6 +31,7 @@ Each one belongs to those who trained it, such as Cohere, NVIDIA, Mistral or Ope
 |---|---|---|
 | [Iced](https://github.com/iced-rs/iced) | Draws the window | MIT |
 | [Archivo](https://github.com/Omnibus-Type/Archivo), by Omnibus-Type | The letters of the window and of this site | SIL OFL 1.1 |
+| [minisign-verify](https://github.com/jedisct1/rust-minisign-verify) | Checks that a [new version](/docs/updates/) comes from us | MIT |
 | [opus-pure](https://github.com/stephenberry/opus-pure) | Compresses the sound that goes online, in the [Opus](https://opus-codec.org) format | BSD 3-Clause |
 | [cpal](https://github.com/RustAudio/cpal) | Records the microphone, on Windows and macOS | Apache 2.0 |
 | [tauri-winrt-notification](https://github.com/tauri-apps/winrt-notification), by Tauri | Shows the notifications, on Windows | MIT or Apache 2.0 |

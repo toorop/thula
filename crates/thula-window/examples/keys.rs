@@ -7,7 +7,7 @@
 
 use std::path::PathBuf;
 use thula_core::{Microphone, Microphones};
-use thula_window::{Blocked, KeysOf, Program};
+use thula_window::{Blocked, KeysOf, Program, Updating};
 
 fn main() -> iced::Result {
     let program = Program {
@@ -40,6 +40,11 @@ fn main() -> iced::Result {
         copy: |_| Ok(()),
         kept: Vec::new,
         retry: |_| Ok(()),
+        // As when the installer fails.
+        updating: Updating::Thula(|file| {
+            println!("install {}", file.display());
+            Err(std::io::Error::other("The installer stopped").into())
+        }),
     };
     let name = std::env::args().next().map(PathBuf::from);
     let name = name.and_then(|name| Some(name.file_name()?.to_str()?.to_string()));
