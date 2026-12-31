@@ -2,10 +2,20 @@
 # Starts the Thula.app that build.sh has made, on a machine where nobody can answer macOS: the
 # program in memory, its commands, the file that starts it with the session, and the window.
 # Not on a Mac in use: it takes the settings of the real one.
+#
+#   packaging/macos/check.sh [Thula.dmg]     the one in this disk image
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 [[ -n ${CI-} ]] || { echo "only on a machine made for this" >&2; exit 1; }
 app="$PWD/target/macos/Thula.app"
+if [[ -n ${1-} ]]; then
+  in="$(mktemp -d)"
+  hdiutil attach -quiet -nobrowse -readonly -mountpoint "$in" "$1"
+  mkdir -p target/macos
+  rm -rf "$app"
+  ditto "$in/Thula.app" "$app"
+  hdiutil detach -quiet "$in"
+fi
 thula="$app/Contents/MacOS/Thula"
 seen="$PWD/target/macos/check"
 log=~/Library/Logs/thula/thula.log

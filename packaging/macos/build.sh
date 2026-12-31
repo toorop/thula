@@ -35,15 +35,10 @@ cp packaging/macos/Thula.icns "$app/Contents/Resources/"
 packaging/licences.sh "$target" > "$app/Contents/Resources/Licences.txt"
 sed "s/@VERSION@/$version/; s/@MINIMUM@/$MACOSX_DEPLOYMENT_TARGET/" packaging/macos/Info.plist > "$app/Contents/Info.plist"
 plutil -lint "$app/Contents/Info.plist"
-codesign --force --sign "${THULA_SIGN:--}" "$app"
+# As the version that is given away, see sign.sh: what macOS then forbids is found out here.
+codesign --force --options runtime --entitlements packaging/macos/Thula.entitlements \
+  --sign "${THULA_SIGN:--}" "$app"
 codesign --verify --strict "$app"
 
-# To install: Thula is dragged onto the folder next to it.
-disk="$out/disk"
-rm -rf "$disk"
-mkdir -p "$disk"
-cp -R "$app" "$disk/"
-ln -s /Applications "$disk/Applications"
-hdiutil create -quiet -volname Thula -srcfolder "$disk" -ov -format UDZO "$out/Thula-$arch.dmg"
-rm -rf "$disk"
+packaging/macos/disk.sh "$app" "$out/Thula-$arch.dmg"
 ls -l "$out"

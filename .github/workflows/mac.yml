@@ -4,6 +4,11 @@ name: Mac
 
 on:
   workflow_dispatch:
+    inputs:
+      sign:
+        description: Sign it with the certificate of the maintainer, and have it checked by Apple
+        type: boolean
+        default: false
   push:
     branches: [mac]
     paths: ['crates/**', 'packaging/macos/**', 'Cargo.*', '.github/workflows/mac.yml']
@@ -27,7 +32,7 @@ jobs:
     runs-on: ${{ matrix.on }}
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: Swatinem/rust-cache@v2
         with:
           key: ${{ matrix.arch }}
@@ -43,7 +48,7 @@ jobs:
           cargo test --release --target ${{ matrix.arch }}-apple-darwin -p thula -- --ignored
       - name: The program starts, answers and stops
         run: packaging/macos/check.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: Thula-${{ matrix.arch }}
@@ -51,3 +56,56 @@ jobs:
             target/macos/*.dmg
             target/macos/check
           retention-days: 7
+
+  # The only one that sees the certificate. It compiles nothing and runs nothing of Thula: no
+  # library can read it. The maintainer has to approve it each time (environment "release").
+  sign:
+    if: github.event_name == 'workflow_dispatch' && inputs.sign
+    needs: mac
+    runs-on: macos-15
+    environment: release
+    timeout-minutes: 90
+    steps:
+      # By their exact version: another one could not slip in.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: Thula-*
+          path: made
+      - name: Sign, and ask Apple
+        env:
+          MAC_CERTIFICATE: ${{ secrets.MAC_CERTIFICATE }}
+          MAC_CERTIFICATE_PASSWORD: ${{ secrets.MAC_CERTIFICATE_PASSWORD }}
+          NOTARY_KEY: ${{ secrets.NOTARY_KEY }}
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER: ${{ secrets.NOTARY_ISSUER }}
+        run: |
+          mkdir signed
+          find made -name '*.dmg' -exec mv {} signed/ ';'
+          packaging/macos/sign.sh signed/*.dmg
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Signed
+          path: signed/*.dmg
+          retention-days: 7
+
+  signed:
+    needs: sign
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: aarch64, on: macos-15 }
+          - { arch: x86_64, on: macos-15-intel }
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: Signed
+          path: signed
+      - run: packaging/macos/signed.sh signed/Thula-${{ matrix.arch }}.dmg
+      - run: packaging/macos/check.sh signed/Thula-${{ matrix.arch }}.dmg

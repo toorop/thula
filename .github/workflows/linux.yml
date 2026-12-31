@@ -35,13 +35,13 @@ jobs:
           apt-get install -qq -y --no-install-recommends ca-certificates git g++ cmake make pkg-config glslc \
             libvulkan-dev spirv-headers rustup dpkg-dev lintian desktop-file-utils appstream
           rustup default stable
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: Swatinem/rust-cache@v2
         with:
           cache-on-failure: true
           key: ${{ matrix.run }}
       - run: ${{ matrix.run }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: matrix.run == 'packaging/linux/build.sh'
         with:
           name: Thula-linux
@@ -63,8 +63,8 @@ jobs:
     container: ${{ matrix.system }}
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           name: Thula-linux
           path: made
