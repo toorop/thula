@@ -20,6 +20,14 @@ The notification says why, and the recording is kept.
 
 Then click the notification, or open Thula, and click [**Try again**](/docs/dictating/#if-something-fails).
 
+## "Could not paste the text"
+
+With GNOME, *there was no text field to write in*: click where you want to write, then dictate. The text is in your [last texts](/docs/last-texts/).
+
+## "Thula has no key"
+
+GNOME did not give one, most often because you clicked **Cancel**. See [the key with GNOME](/docs/dictation-keys/gnome/#the-first-time).
+
 ## "Thula … is available"
 
 A new version is out. Click the notification, or open Thula, to [get it](/docs/updates/). It is said once for each version.

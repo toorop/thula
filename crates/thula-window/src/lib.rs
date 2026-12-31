@@ -55,10 +55,19 @@ pub enum KeysOf {
         hold: &'static str,
         /// The whole of it, for the page of the settings.
         about: &'static str,
+        /// Opens the place where another one is chosen, if the desktop has one.
+        change: Option<fn() -> Result<(), Error>>,
     },
 }
 
 impl KeysOf {
+    fn change(self) -> Result<(), Error> {
+        match self {
+            KeysOf::Desktop { change, .. } => change.map_or(Ok(()), |change| change()),
+            KeysOf::Thula(_) => Ok(()),
+        }
+    }
+
     /// What to do to dictate, in one sentence.
     fn hold(self, config: &Config) -> String {
         if let KeysOf::Desktop { hold, .. } = self {
@@ -83,6 +92,9 @@ pub struct Blocked {
     pub allow: fn() -> Result<(), Error>,
 }
 
+/// Puts a text on the clipboard.
+pub type Copying = fn(&str) -> Result<(), Error>;
+
 /// What the window needs from the program in memory.
 #[derive(Clone, Copy)]
 pub struct Program {
@@ -97,8 +109,9 @@ pub struct Program {
     pub changed: fn(),
     /// The last texts, the newest first.
     pub texts: fn() -> Vec<Entry>,
-    /// Must keep the text on the clipboard once the window is closed.
-    pub copy: fn(&str) -> Result<(), Error>,
+    /// Must keep the text on the clipboard once the window is closed. None where only a window
+    /// can copy: this one does it.
+    pub copy: Option<Copying>,
     /// The recordings that could not be transcribed, the newest first.
     pub kept: fn() -> Vec<Recording>,
     /// Sends one again to the engine in use. `kept` then says what happens to it.

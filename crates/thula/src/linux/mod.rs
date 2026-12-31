@@ -1,9 +1,12 @@
-//! What Thula asks of Linux, with the desktop of Omarchy. The rest of the program knows
+//! What Thula asks of Linux, with the desktop of Omarchy or with GNOME. The rest of the program knows
 //! nothing of it: each system has a folder with these same names.
 
 pub mod autostart;
 pub mod clipboard;
 pub mod desktop;
+mod ibus;
+mod notice;
+mod portal;
 pub mod recorder;
 mod tray;
 
@@ -40,6 +43,11 @@ pub fn create_private(folder: &Path) -> std::io::Result<()> {
         .create(folder)
 }
 
+/// The one that copies a text of the window, None if the window has to.
+pub fn copy() -> Option<fn(&str) -> Result<()>> {
+    (!desktop::gnome()).then_some(clipboard::copy)
+}
+
 /// This same program, to run beside this one: it goes on when this one ends.
 pub fn itself() -> Result<Command> {
     // Not current_exe(): that path is wrong once a new version is installed.
@@ -61,12 +69,24 @@ fn beside(program: &Path) -> Command {
 }
 
 /// The page of the settings says who has them.
-pub const KEYS: KeysOf = KeysOf::Desktop {
-    hold: "With Omarchy, hold Right Alt while you talk, then let go.",
-    about: "Your desktop has the keys, not Thula. With Omarchy, hold Right Alt while you talk, or \
-            press Alt + Space once to start and once to stop. To use another key, or a button of \
-            the mouse, bind it to Thula in the settings of Hyprland.",
-};
+pub fn keys() -> KeysOf {
+    if desktop::gnome() {
+        return KeysOf::Desktop {
+            hold: "Hold F9, or the key that you have chosen, while you talk, then let go.",
+            about: "GNOME has the key, not Thula. Unless you have chosen another one, hold F9 \
+                    while you talk, then let go. To change it, click below, then Keyboard \
+                    Shortcuts, then the pencil.",
+            change: Some(desktop::choose_key),
+        };
+    }
+    KeysOf::Desktop {
+        hold: "With Omarchy, hold Right Alt while you talk, then let go.",
+        about: "Your desktop has the keys, not Thula. With Omarchy, hold Right Alt while you \
+                talk, or press Alt + Space once to start and once to stop. To use another key, or \
+                a button of the mouse, bind it to Thula in the settings of Hyprland.",
+        change: None,
+    }
+}
 
 /// There is no package yet.
 pub const UPDATING: Updating = Updating::Hand(
@@ -83,10 +103,13 @@ pub fn hold(work: fn() -> Result<()>) -> Result<()> {
     work()
 }
 
-/// What stays there as long as the program in memory: the icon. The keys belong to Hyprland,
-/// which runs the commands.
+/// What stays there as long as the program in memory: the icon, and the key of GNOME. Those of
+/// Hyprland run the commands.
 pub fn start() {
     tray::open();
+    if desktop::gnome() {
+        portal::watch();
+    }
 }
 
 /// The settings have changed. Nothing here depends on them.

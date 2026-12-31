@@ -10,6 +10,7 @@ You hold a key, you talk, you let go. Which key depends on your system:
 | **Windows** | **Ctrl + Windows**, held | In the window: **Settings**, **Dictation** |
 | **macOS** | **Right Cmd**, held: the Cmd key on the right of the space bar | In the window: **Settings**, **Dictation** |
 | **Linux with Omarchy** | **Right Alt**, held, or **Alt + Space**, once to start and once to stop | [In Hyprland](/docs/dictation-keys/omarchy/) |
+| **Linux with GNOME**, being prepared | **F9**, held | [In the settings of GNOME](/docs/dictation-keys/gnome/) |
 
 ## Choose your keys, on Windows and macOS
 
@@ -30,7 +31,7 @@ You can have as many as you want, for example one on the keyboard and one on the
 
 ## Which ones?
 
-It depends on your system: [Windows](/docs/dictation-keys/windows/), [Mac](/docs/dictation-keys/mac/), [Omarchy](/docs/dictation-keys/omarchy/).
+It depends on your system: [Windows](/docs/dictation-keys/windows/), [Mac](/docs/dictation-keys/mac/), [Omarchy](/docs/dictation-keys/omarchy/), [GNOME](/docs/dictation-keys/gnome/).
 
 ## What happens to the key
 

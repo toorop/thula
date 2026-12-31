@@ -44,6 +44,14 @@ pub fn send(command: &str) -> Result<String> {
     link.ask(command)
 }
 
+/// For a key that Thula sees itself, the same way as those of Omarchy, which run a command.
+pub fn by_key(command: &str) {
+    if let Err(e) = send(command) {
+        logs::error(format!("{command}: {e:#}"));
+        desktop::notify("Could not record", &format!("{e:#}"), None);
+    }
+}
+
 /// Followed by the name of a recording.
 const RETRY: &str = "retry ";
 
@@ -86,7 +94,6 @@ pub fn unload() -> Result<()> {
 const HELD: &str = "held";
 
 /// Launches the program in memory if it is not there.
-#[cfg(not(target_os = "linux"))]
 pub fn wake() -> Result<()> {
     let path = paths::runtime_dir()?.join("socket");
     if Link::open(&path)?.is_none() {

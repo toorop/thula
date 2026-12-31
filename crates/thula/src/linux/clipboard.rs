@@ -7,7 +7,7 @@
 //! process of its own does this, started for each paste: the clipboard survives when
 //! the program in memory ends. It leaves when something else is copied.
 
-use super::{desktop, itself};
+use super::{desktop, ibus, itself};
 use anyhow::{Context, Result, bail};
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, PipeWriter, Read, Write};
@@ -60,11 +60,18 @@ type Content = Vec<(String, Vec<u8>)>;
 /// Pastes into the focused window. Returns once the clipboard is settled. `window` is
 /// the one dictated into.
 pub fn paste(text: &str, window: &str) -> Result<()> {
+    if desktop::gnome() {
+        return ibus::write(text);
+    }
     start(&["paste", window], text, Stdio::inherit())
 }
 
 /// Only copies, without pressing any key.
 pub fn copy(text: &str) -> Result<()> {
+    if desktop::gnome() {
+        // Its clipboard is for the window in front. GNOME 50 crashed twice while going through X11.
+        bail!("GNOME only lets a window copy: open Thula and click the text");
+    }
     // The process outlives this command: whoever reads our errors would wait for it.
     start(&["copy"], text, Stdio::null())
 }

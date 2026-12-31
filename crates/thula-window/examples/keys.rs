@@ -41,7 +41,7 @@ fn main() -> iced::Result {
         },
         changed: || println!("changed"),
         texts: Vec::new,
-        copy: |_| Ok(()),
+        copy: Some(|_| Ok(())),
         kept: Vec::new,
         retry: |_| Ok(()),
         held: || {

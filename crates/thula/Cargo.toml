@@ -28,6 +28,8 @@ ksni = { version = "0.3.9", default-features = false, features = ["async-io", "b
 libc = "0.2"
 wayland-client = "0.31"
 wayland-protocols = { version = "0.32", features = ["client", "staging"] }
+# As ksni asks for it.
+zbus = { version = "5.19", default-features = false, features = ["async-io", "blocking-api"] }
 
 [target.'cfg(not(target_os = "linux"))'.dependencies]
 cpal = "0.18"

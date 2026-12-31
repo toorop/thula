@@ -179,8 +179,10 @@ impl Page {
 
     fn keys<'a>(&'a self, settings: &'a Settings) -> Vec<Element<'a, Message>> {
         let keys = &settings.config.dictation_keys;
-        if let KeysOf::Desktop { about, .. } = self.program.keys {
-            return vec![look::panel("Keys", [look::say(about)])];
+        if let KeysOf::Desktop { about, change, .. } = self.program.keys {
+            let change = change.map(|_| look::button("Change the key", Some(Message::ChangeKey)));
+            let about = look::panel("Keys", [look::say(about)]);
+            return std::iter::once(about).chain(change).collect();
         }
         let about = match keys.as_slice() {
             [] => "None: nothing starts a dictation. Add one.",

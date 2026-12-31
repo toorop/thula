@@ -38,7 +38,8 @@ There is nothing to download for now: the first public version is being prepared
 | [**Windows**](/docs/install-windows/) | Works, the last tests are in progress |
 | [**Mac with an Intel processor**](/docs/install-mac/) | Works, tried on one computer |
 | [**Mac with an Apple chip**](/docs/install-mac/) | Built, not tried on a real one yet |
-| **Other Linux desktops** | Not yet. Debian, Ubuntu, GNOME and KDE will follow |
+| **Ubuntu and Debian**, with GNOME | Being prepared |
+| **Other Linux desktops** | Not yet. KDE will follow |
 
 ## Where to start
 

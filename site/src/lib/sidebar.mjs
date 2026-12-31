@@ -35,7 +35,7 @@ export const sidebar = [
 		label: 'Every day',
 		items: [
 			'docs/dictating',
-			group('Dictation keys', first('docs/dictation-keys', 'Choose your keys'), 'docs/dictation-keys/windows', 'docs/dictation-keys/mac', 'docs/dictation-keys/omarchy'),
+			group('Dictation keys', first('docs/dictation-keys', 'Choose your keys'), 'docs/dictation-keys/windows', 'docs/dictation-keys/mac', 'docs/dictation-keys/omarchy', 'docs/dictation-keys/gnome'),
 			'docs/profiles',
 			'docs/language-and-style',
 			group('Vocabulary', first('docs/vocabulary', 'Your words'), 'docs/vocabulary/file'),

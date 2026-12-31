@@ -48,7 +48,7 @@ Your text goes through it for a moment. It is [marked as confidential](/docs/pas
 
 On Windows and macOS, a program that waits for a key is told about all of them. Thula looks for [your dictation keys](/docs/dictation-keys/), and only remembers for a moment that another key came, not which one. Nothing of it is written, not even in the logs, nor sent. While you type a password, macOS often hides the keys from every program: Thula then sees nothing.
 
-With Omarchy, Thula does not see your keys at all: Hyprland calls it.
+With Omarchy, Thula does not see your keys at all: Hyprland calls it. With GNOME, it is only told about its own key.
 
 ## The microphone
 

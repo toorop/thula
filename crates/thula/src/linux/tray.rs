@@ -15,10 +15,11 @@ use thula_core::logs;
 /// lets the bar paint it in the color of the theme. What comes before has no dash and is not
 /// "thula": a bar that looks in its theme first would find the icon of the application there,
 /// and paint its whole square. Its branches are longer and further
-/// apart than in the large drawing: some bars give it only 13 pixels.
+/// apart than in the large drawing: some bars give it only 13 pixels. A filled shape, not
+/// lines: GNOME fills whatever it paints.
 const ICON: (&str, &str) = (
     "thulabar-symbolic",
-    r##"<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 24 24"><path d="M5.6 24V3.2l13.2 7.4M5.6 12l13.2 7.4" fill="none" stroke="#fff" stroke-width="3.5"/></svg>"##,
+    r##"<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 24 24"><path d="M3.85 24V.21l15.81 8.86-1.72 3.06L7.35 6.19v4.78l12.31 6.9-1.72 3.06-10.59-5.94V24z" fill="#fff"/></svg>"##,
 );
 
 /// Returns at once: the first key press must not wait for the bar. Without a bar,

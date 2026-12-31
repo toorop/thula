@@ -1,12 +1,32 @@
-//! What depends on Omarchy: the bar, the focused window, pasting, notifications.
+//! What depends on the desktop, Omarchy or GNOME: the bar, the focused window, pasting,
+//! notifications.
 
+use super::notice;
 use crate::daemon::Phase;
 use crate::paths;
 use crate::window::At;
 use anyhow::{Context, Result, bail};
 use serde_json::Value;
+use std::os::unix::process::CommandExt;
 use std::process::{Command, Stdio};
 use thula_core::folders;
+
+/// Everything else is done the way of Omarchy.
+pub fn gnome() -> bool {
+    // "ubuntu:GNOME" under Ubuntu.
+    std::env::var("XDG_CURRENT_DESKTOP")
+        .is_ok_and(|names| names.split(':').any(|name| name == "GNOME"))
+}
+
+/// The page of Thula in the settings of GNOME.
+pub fn choose_key() -> Result<()> {
+    Command::new("gnome-control-center")
+        .args(["applications", super::portal::APPLICATION])
+        .process_group(0)
+        .spawn()
+        .context("cannot open the settings of GNOME")?;
+    Ok(())
+}
 
 /// Tells the bar plugin, through one line: PHASE SCREEN X Y WIDTH HEIGHT. The last
 /// five are the window dictated into; without `window`, the previous one is kept.
@@ -29,6 +49,10 @@ pub fn show(phase: Phase, window: Option<&str>) -> Result<()> {
 /// The focused window: its identifier, empty if there is none, and its place for
 /// `show`.
 pub fn focused_window() -> Option<(String, String)> {
+    if gnome() {
+        // It tells nobody.
+        return None;
+    }
     let out = Command::new("hyprctl")
         .args(["-j", "--batch", "activewindow ; monitors"])
         .output()
@@ -83,6 +107,9 @@ fn place(window: &Value, screens: &[Value]) -> Option<String> {
 /// Omarchy puts a title bar on every floating window, even one that asks for none.
 /// To call before the window opens. Without Omarchy, there is nothing to take away.
 pub fn no_title_bar(id: &str) {
+    if gnome() {
+        return;
+    }
     let rule = format!(
         "if hl.plugin.hyprbars then hl.window_rule({{ name = \"{id}-no-bar\", \
          match = {{ class = \"^{id}$\" }}, [\"hyprbars:no_bar\"] = \"csd\" }}) end"
@@ -100,6 +127,10 @@ pub fn let_in_front(_: u32) {}
 
 /// Brings a window of Thula to the front.
 pub fn focus(id: &str) -> Result<()> {
+    if gnome() {
+        // Only GNOME can: its own icon of Thula does it.
+        return Ok(());
+    }
     let window = format!("hl.dsp.focus({{ window = \"class:^{id}$\" }})");
     Command::new("hyprctl")
         .args(["dispatch", &window])
@@ -126,6 +157,10 @@ pub fn press_paste() -> Result<()> {
 
 /// A click opens the window at this page.
 pub fn notify(title: &str, text: &str, click: Option<At>) {
+    if gnome() {
+        notice::show(title, text, click);
+        return;
+    }
     let mut command = Command::new("omarchy-notification-send");
     command.args([title, text]);
     if let (Some(at), Ok(program)) = (click, std::env::current_exe()) {

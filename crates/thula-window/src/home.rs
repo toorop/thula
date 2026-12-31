@@ -2,13 +2,16 @@
 
 use crate::{Blocked, KeysOf, Program, look, mistake, update};
 use iced::widget::{column, row};
-use iced::{Element, Task, window};
+use iced::{Element, Task, clipboard, window};
+use std::time::Duration;
 use thula_core::updates::{self, Release};
 use thula_core::{Choice, Config, Entry, Profile, Recording, by_hand::Mistake, kept::State};
 
 /// What is shown of the texts at first: this many, cut at this length.
 const LAST: usize = 3;
 const LENGTH: usize = 140;
+/// For the desktop to keep a copied text.
+const TAKEN: Duration = Duration::from_millis(300);
 
 pub struct Page {
     /// Nothing works until its user has allowed this.
@@ -97,10 +100,18 @@ impl Page {
                 self.every_text = !self.every_text;
                 return Task::none();
             }
-            Message::Copy(text) => match (self.program.copy)(&text) {
-                Ok(()) => return window::latest().and_then(window::close),
-                Err(why) => Err(why),
-            },
+            Message::Copy(text) => {
+                let close = window::latest().and_then(window::close);
+                let Some(copy) = self.program.copy else {
+                    // The desktop must have taken it before the window goes away with it.
+                    let taken = Task::future(async { std::thread::sleep(TAKEN) }).discard();
+                    return clipboard::write(text).chain(taken).chain(close);
+                };
+                match copy(&text) {
+                    Ok(()) => return close,
+                    Err(why) => Err(why),
+                }
+            }
             Message::TryAgain(recording) => {
                 self.deleting = None;
                 self.refused = (self.program.retry)(&recording).err().map(look::reason);

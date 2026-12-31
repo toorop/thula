@@ -24,6 +24,10 @@ The documentation is on [thula.dppst.com](https://thula.dppst.com/docs/). Someth
 2. Thula records. If it was not in memory, this launches it.
 3. You release the key. The sound goes to the engine in use, and the text is pasted.
 
+## On GNOME
+
+Not packaged yet. The key comes from the "global shortcuts" of the portal (`linux/portal.rs`), which wants a `com.dppst.thula.desktop` file to be installed. The text is written through IBus (`linux/ibus.rs`): GNOME gives a program neither the paste keys nor the clipboard.
+
 ## Install, on Omarchy
 
 ```bash

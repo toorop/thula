@@ -39,7 +39,7 @@ pub struct Config {
     /// A dictation ends by itself after this, if it was forgotten.
     pub max_minutes: NonZeroU32,
     /// Each of them is held to dictate. Not used where the desktop has the keys, as with
-    /// Omarchy.
+    /// Omarchy or GNOME.
     pub dictation_keys: Vec<Hold>,
     /// None for the default one of the system, whichever it is at that moment.
     pub microphone: Option<Microphone>,

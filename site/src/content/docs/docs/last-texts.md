@@ -19,6 +19,8 @@ thula history copy 2   # copy the second one, whole
 thula history clear    # forget them all
 ```
 
+With GNOME, only a window can copy: use the one of Thula instead of `thula history copy`.
+
 ## In memory only
 
 They are **never written to the disk**. They are gone when Thula stops, when a new version starts, or when the computer is turned off.

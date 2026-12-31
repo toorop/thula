@@ -18,6 +18,13 @@ It is also in your [last texts](/docs/last-texts/).
 
 If you copy something yourself while Thula pastes, your copy is kept.
 
+## With GNOME
+
+GNOME lets no program press the paste keys. Thula goes through its input methods instead, the part that writes Chinese or Japanese, and **your clipboard is not touched at all**.
+
+- **No field was active**: a notification says so, and the text is in your [last texts](/docs/last-texts/).
+- **In a terminal**, a dictated new line becomes a space: it would run the command.
+
 ## Clipboard histories
 
 Dictated texts are marked as confidential, the way password managers do. A clipboard history that respects this mark, as the one of Omarchy does, does not keep them.

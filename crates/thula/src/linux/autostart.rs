@@ -1,7 +1,7 @@
 //! Starts Thula with the session. This is the way of Linux desktops: a file in a folder
 //! they all read. Windows has a key of its registry for this, and macOS launch agents.
 
-use super::name;
+use super::{desktop, name, portal};
 use anyhow::{Context, Result};
 use std::io::ErrorKind;
 use thula_core::{Config, folders};
@@ -10,7 +10,12 @@ use thula_core::{Config, folders};
 /// a desktop may have written in it.
 pub fn follow() -> Result<()> {
     let folder = folders::autostart();
-    let file = folder.join(format!("{}.desktop", name()));
+    // GNOME shows it in its settings if it has the name of the application.
+    let name = match desktop::gnome() {
+        true => portal::APPLICATION.into(),
+        false => name(),
+    };
+    let file = folder.join(name).with_added_extension("desktop");
     if !Config::load()?.autostart {
         return match std::fs::remove_file(&file) {
             Err(e) if e.kind() != ErrorKind::NotFound => Err(e.into()),

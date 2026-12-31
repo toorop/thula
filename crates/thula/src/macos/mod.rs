@@ -64,8 +64,15 @@ pub fn daemon() -> Result<Command> {
     Ok(command)
 }
 
+/// The one that copies a text of the window.
+pub fn copy() -> Option<fn(&str) -> Result<()>> {
+    Some(clipboard::copy)
+}
+
 /// The page of the settings lets the user choose them.
-pub const KEYS: KeysOf = KeysOf::Thula(keys::hush);
+pub fn keys() -> KeysOf {
+    KeysOf::Thula(keys::hush)
+}
 
 /// Not by itself yet: it waits for the certificate of Apple.
 pub const UPDATING: Updating = Updating::Page;

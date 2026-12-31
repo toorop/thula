@@ -31,5 +31,6 @@ The first public version, 0.9, is being prepared. Here is what it does so far.
 
 ### Systems
 - **Linux** with Omarchy.
+- **Linux with GNOME**, such as Ubuntu and Debian: it works, the package is being prepared. Hold F9, and the text is written without touching your clipboard.
 - **Windows**, with an installer.
 - **macOS**, with Apple chips and Intel processors.

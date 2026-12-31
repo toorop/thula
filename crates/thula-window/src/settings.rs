@@ -150,6 +150,8 @@ pub enum Message {
     ChooseKey(bool),
     Touch(dictation::Touch),
     RemoveKey(Hold),
+    /// Where the desktop has the keys.
+    ChangeKey,
     Microphones(Microphones),
     /// None for the default one.
     Microphone(Option<Microphone>),
@@ -438,8 +440,9 @@ impl Page {
                 self.looking = done.err().map(Err);
                 return Task::none();
             }
-            Message::OpenLogs | Message::ClearLogs | Message::Unload => {
+            Message::ChangeKey | Message::OpenLogs | Message::ClearLogs | Message::Unload => {
                 let done = match message {
+                    Message::ChangeKey => self.program.keys.change(),
                     Message::OpenLogs => logs::open(),
                     Message::Unload => (self.program.unload)(),
                     _ => logs::clear(),

@@ -1,7 +1,6 @@
 //! What the keys that are held to dictate ask for. Each system sees them in its own way.
 
 use crate::daemon;
-use crate::system::desktop;
 use std::sync::OnceLock;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::Duration;
@@ -39,26 +38,18 @@ fn follow(acts: Receiver<Act>, refresh: fn()) {
     while let Ok(act) = acts.recv() {
         match act {
             Act::Start => {
-                ask("start");
+                daemon::by_key("start");
                 continue;
             }
-            Act::Cancel => ask("cancel"),
+            Act::Cancel => daemon::by_key("cancel"),
             // Some keyboards repeat a key that is held by letting it go each time.
             Act::Stop => match acts.recv_timeout(REPEAT) {
                 Ok(Act::Start) => continue,
-                _ => ask("stop"),
+                _ => daemon::by_key("stop"),
             },
         }
         // They may have been changed in the file, where nobody says so. Not before the end:
         // a key that is gone would cut what is being said.
         refresh();
-    }
-}
-
-/// The same way as the keys of Linux, which run a command.
-fn ask(command: &str) {
-    if let Err(e) = daemon::send(command) {
-        logs::error(format!("{command}: {e:#}"));
-        desktop::notify("Could not record", &format!("{e:#}"), None);
     }
 }

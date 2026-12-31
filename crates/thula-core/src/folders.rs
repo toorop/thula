@@ -37,10 +37,16 @@ pub fn config() -> PathBuf {
     folder(places::CONFIG)
 }
 
+/// Those of all the applications.
+#[cfg(target_os = "linux")]
+pub fn settings() -> PathBuf {
+    base(places::CONFIG)
+}
+
 /// Where Linux desktops look for the programs to start with the session.
 #[cfg(target_os = "linux")]
 pub fn autostart() -> PathBuf {
-    base(places::CONFIG).join("autostart")
+    settings().join("autostart")
 }
 
 /// Where macOS looks for them.
