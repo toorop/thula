@@ -58,7 +58,11 @@ The models come from [Hugging Face](https://huggingface.co).
 
 ## The first dictation is slower
 
-The first time, your graphics card has to prepare for the model, which can take a few seconds. After that, the model is loaded when Thula starts, and stays ready.
+The very first time, your graphics card has to prepare for the model, which can take several seconds. Thula does it **as soon as you choose the model**, without waiting for you to dictate. It may happen again after an update of the driver of your card.
+
+You can dictate during that time. Nothing is lost: your text goes first, and only comes a little later.
+
+After that, the model is loaded when Thula starts, and stays ready.
 
 ## Delete a model
 

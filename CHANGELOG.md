@@ -16,6 +16,7 @@ The first public version, 0.9, is being prepared. Here is what it does so far.
 
 ### Engines
 - **Models on your computer**: 78 to choose from, with their languages, their size, and what runs well on your machine. Thula recommends one.
+- **Ready before you talk**: a model is loaded and warmed up as soon as you choose it.
 - **Online**: OpenRouter in one click, Gemini with your own key, and any service made like OpenAI or Gemini.
 - **Profiles** keep an engine, a language and a style under one name.
 - **Your keys** are in the keyring of your system, never in a file.

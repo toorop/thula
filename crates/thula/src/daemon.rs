@@ -13,13 +13,14 @@ use std::collections::HashMap;
 use std::fs::File;
 use std::path::Path;
 use std::process::Stdio;
-use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::mpsc::{Receiver, Sender, TryRecvError, channel};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use thula_core::{
     Audio, Choice, Config, History, Vocabulary,
     audio::RATE,
     by_hand::Mistake,
+    config::EngineKind,
     engine,
     engine::Engine,
     history::Entry,
@@ -201,8 +202,9 @@ impl Status {
 enum Job {
     /// Opens the engine while the user speaks, if it has changed.
     Prepare,
-    /// Opens it again at the next key press, even if the settings are the same.
-    Forget,
+    /// The window has changed something: opens the engine at once, for the first text not to
+    /// wait.
+    Refresh,
     Dictation {
         audio: Audio,
         window: String,
@@ -238,7 +240,7 @@ impl Keys {
             "history clear" => self.history.lock().unwrap().clear(),
             "refresh" => {
                 // The key may have changed, which the settings do not show.
-                let _ = self.jobs.send(Job::Forget);
+                let _ = self.jobs.send(Job::Refresh);
                 system::refresh();
             }
             #[cfg(not(target_os = "linux"))]
@@ -352,6 +354,22 @@ fn tell(known: &mut Option<Mistake>, new: Option<Mistake>, file: &str, meanwhile
     *known = new;
 }
 
+/// The next thing to do. Until it comes, the engine warms up, one step at a time: who dictates
+/// at once only waits for the end of a step, most often while still talking.
+fn next<T>(queue: &Receiver<T>, engine: Option<&mut (dyn Engine + '_)>) -> Option<T> {
+    if let Some(engine) = engine {
+        loop {
+            match queue.try_recv() {
+                Ok(job) => return Some(job),
+                Err(TryRecvError::Disconnected) => return None,
+                Err(TryRecvError::Empty) if engine.warm_up() => {}
+                Err(TryRecvError::Empty) => break,
+            }
+        }
+    }
+    queue.recv().ok()
+}
+
 struct Worker {
     status: Arc<Mutex<Status>>,
     history: Arc<Mutex<History>>,
@@ -366,8 +384,8 @@ impl Worker {
     fn run(mut self, queue: Receiver<Job>) {
         self.vocabulary();
         // The model is ready before the first key press ends.
-        let jobs = std::iter::once(Job::Prepare).chain(queue);
-        for job in jobs {
+        let mut first = Some(Job::Prepare);
+        while let Some(job) = first.take().or_else(|| self.next(&queue)) {
             let (audio, window) = match job {
                 Job::Dictation { audio, window } => (audio, window),
                 Job::Retry(recording) => {
@@ -383,11 +401,14 @@ impl Worker {
                     };
                     continue;
                 }
-                Job::Forget => {
-                    self.engine = None;
-                    continue;
-                }
-                Job::Prepare => {
+                Job::Refresh | Job::Prepare => {
+                    // An online one holds its key. A local one has none, and takes time to open.
+                    if matches!(job, Job::Refresh)
+                        && let Some((used, _)) = &self.engine
+                        && used.engine != EngineKind::Local
+                    {
+                        self.engine = None;
+                    }
                     if let Err(e) = self.prepare() {
                         logs::error(format!("{e:#}"));
                     }
@@ -401,6 +422,12 @@ impl Worker {
             status.waiting -= 1;
             status.show(None);
         }
+    }
+
+    /// None at the end of the program.
+    fn next(&mut self, queue: &Receiver<Job>) -> Option<Job> {
+        let engine = self.engine.as_mut().map(|(_, engine)| engine.as_mut());
+        next(queue, engine)
     }
 
     /// Opens the engine again only if the settings have changed.
@@ -543,5 +570,68 @@ impl Worker {
             history.add(&text);
         }
         Ok(text)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Somebody dictates during its first step.
+    struct Cold {
+        left: usize,
+        dictates: Option<Sender<&'static str>>,
+    }
+
+    impl Engine for Cold {
+        fn name(&self) -> String {
+            "cold".into()
+        }
+
+        fn transcribe(&mut self, _: &Audio, _: &[String]) -> Result<String> {
+            unreachable!()
+        }
+
+        fn warm_up(&mut self) -> bool {
+            if self.left == 0 {
+                return false;
+            }
+            self.left -= 1;
+            if let Some(jobs) = self.dictates.take() {
+                jobs.send("dictation").unwrap();
+            }
+            true
+        }
+    }
+
+    #[test]
+    fn a_dictation_goes_before_the_rest_of_the_warm_up() {
+        let (jobs, queue) = channel();
+        let dictates = Some(jobs.clone());
+        let mut engine = Cold { left: 3, dictates };
+        assert_eq!(next(&queue, Some(&mut engine)), Some("dictation"));
+        assert_eq!(engine.left, 2);
+
+        // Then it goes on, and waits for the next one.
+        let later = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(100));
+            jobs.send("another").unwrap();
+        });
+        assert_eq!(next(&queue, Some(&mut engine)), Some("another"));
+        assert_eq!(engine.left, 0);
+        later.join().unwrap();
+    }
+
+    #[test]
+    fn the_end_of_the_program_does_not_wait_for_it() {
+        let (jobs, queue) = channel::<()>();
+        drop(jobs);
+        let mut engine = Cold {
+            left: 3,
+            dictates: None,
+        };
+        assert_eq!(next(&queue, Some(&mut engine)), None);
+        assert_eq!(engine.left, 3);
+        assert_eq!(next(&queue, None), None);
     }
 }

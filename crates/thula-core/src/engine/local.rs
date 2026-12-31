@@ -1,7 +1,9 @@
 use super::Engine;
 use crate::{Audio, Config, audio::RATE, config::Style, logs};
 use anyhow::{Context, Result, bail};
-use transcribe_cpp::{Backend, Feature, Model, ModelOptions, RunOptions, Session, TranscriptStyle};
+use transcribe_cpp::{
+    Backend, DeviceType, Feature, Model, ModelOptions, RunOptions, Session, TranscriptStyle,
+};
 
 /// A model running on this machine, on the graphics card if there is one.
 pub struct Local {
@@ -9,7 +11,14 @@ pub struct Local {
     session: Session,
     options: RunOptions,
     takes_words: bool,
+    /// The lengths of sound, in seconds, that are still to run once: the last one first.
+    cold: Vec<usize>,
 }
+
+/// The first time, a graphics card prepares what each length of sound needs, and the text waits
+/// for it: 2.6 s for 7 s of voice, then 1.4 s for 14, measured on an RTX 5080. Longer ones need
+/// nothing more. Its driver keeps the result, until it is updated.
+const LENGTHS: [usize; 2] = [14, 7];
 
 impl Local {
     /// Loads the model and runs it once, because the first run is much slower.
@@ -41,14 +50,25 @@ impl Local {
             };
         }
         let file = path.file_stem().unwrap_or_default().to_string_lossy();
+        let device = model.device()?;
+        // The processor has nothing to prepare, and would only be kept busy.
+        let cold = match device.device_type {
+            DeviceType::Cpu | DeviceType::Accel => vec![],
+            _ => LENGTHS.to_vec(),
+        };
         let mut local = Local {
-            name: format!("{file} on {}", model.device()?.description),
+            name: format!("{file} on {}", device.description),
+            cold,
             takes_words: model.supports(Feature::Vocabulary),
             session: model.session()?,
             options,
         };
-        let _ = local.session.run(&vec![0.0; RATE], &local.options);
+        local.run_silence(1);
         Ok(local)
+    }
+
+    fn run_silence(&mut self, seconds: usize) {
+        let _ = self.session.run(&vec![0.0; seconds * RATE], &self.options);
     }
 }
 
@@ -63,5 +83,13 @@ impl Engine for Local {
         }
         let transcript = self.session.run(&audio.samples(), &self.options)?;
         Ok(transcript.text.trim().to_string())
+    }
+
+    fn warm_up(&mut self) -> bool {
+        let Some(seconds) = self.cold.pop() else {
+            return false;
+        };
+        self.run_silence(seconds);
+        true
     }
 }

@@ -21,6 +21,12 @@ use std::time::Duration;
 pub trait Engine: Send {
     fn name(&self) -> String;
     fn transcribe(&mut self, audio: &Audio, words: &[String]) -> Result<String>;
+
+    /// One more step to make the next texts come faster, when there is nothing else to do.
+    /// False once there is none left.
+    fn warm_up(&mut self) -> bool {
+        false
+    }
 }
 
 pub fn open(kind: EngineKind, config: &Config) -> Result<Box<dyn Engine>> {
