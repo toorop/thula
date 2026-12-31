@@ -35,7 +35,7 @@ pub fn follow() -> Result<()> {
 
 /// Not opened from the disk image that it was downloaded in, nor from the hidden folder where
 /// macOS runs what has not been moved since: both are gone the next day.
-fn stays(program: &Path) -> bool {
+pub fn stays(program: &Path) -> bool {
     !program.starts_with("/Volumes") && !program.iter().any(|name| name == "AppTranslocation")
 }
 

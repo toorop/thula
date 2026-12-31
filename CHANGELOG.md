@@ -27,11 +27,11 @@ The first public version, 0.9, is being prepared. Here is what it does so far.
 
 ### New versions
 - **Thula tells you** when a new version is out, once, and never installs anything without you. You can turn it off.
-- **On Windows, one click** installs it. Each version is signed, and Thula refuses what is not.
+- **On Windows and macOS, one click** installs it. Each version is signed, and Thula refuses what is not.
 
 ### Systems
 - **Linux** with Omarchy.
 - **Ubuntu 26.04 and Debian 13**, with GNOME: a package to double-click, for any 64-bit computer, old or new. Hold Right Alt or F9, see the wave, and the text is written without touching your clipboard.
 - **Arch Linux**, with GNOME: a `PKGBUILD` that installs the same program, extension included, without compiling anything.
 - **Windows**, with an installer.
-- **macOS**, with Apple chips and Intel processors.
+- **macOS**, with Apple chips and Intel processors. Signed, and checked by Apple.

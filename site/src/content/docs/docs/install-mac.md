@@ -13,7 +13,7 @@ There is nothing to download for now. This page describes the version in develop
 
 1. Open **Thula.dmg**.
 2. Drag **Thula** onto the **Applications** folder next to it.
-3. Open Thula from the Applications folder, not from the disk image. **macOS refuses the first time**: [allow it](#the-first-time-macos-refuses-to-open-it).
+3. Open Thula from the Applications folder, not from the disk image. The first time, [macOS asks whether you are sure](#the-first-time-you-open-it): click **Open**.
 4. Answer the [questions of macOS](#what-macos-asks).
 
 Then [add an engine](/docs/first-dictation/#2-add-an-engine), and hold the **Cmd** key on the **right** of the space bar to dictate. You can [choose another key](/docs/dictation-keys/).
@@ -22,30 +22,25 @@ Thula needs macOS 12 or later. There is one version for the Macs with an Apple c
 
 Its icon is at the top of the screen, and [it starts with your session](/docs/app-settings/). It is not in the Dock, except while its window is open.
 
-## The first time, macOS refuses to open it
+## The first time you open it
 
-Thula is not signed with an Apple certificate for now. Apple asks for a paid account, each year, before it checks an application. Without that, macOS says **"Thula" Not Opened**, and that it could not verify it. It is about the missing certificate: nothing bad was found in Thula.
+macOS says that Thula was downloaded from the Internet, and asks whether you want to open it. Click **Open**. It asks only once.
 
-You do this once:
-
-1. Open Thula, and in the message click **Done**. Not **Move to Trash**.
-2. Open **System Settings**, **Privacy & Security**, and go down to **Security**.
-3. Next to the line about Thula, click **Open Anyway**.
-4. macOS asks once more: click **Open Anyway**, then give your password or your fingerprint.
-
-The button is only there after you have tried to open Thula. On macOS 14 and before, there is a shorter way: right click on Thula in the Applications folder, **Open**, then **Open** again.
+Thula is signed with a certificate that Apple gives to its developers, and Apple has checked each version for malicious software. This is not a review as in the App Store, which Thula is not in.
 
 :::caution
-Do this only for a copy that comes from this site or from [our GitHub](https://github.com/toorop/thula). If macOS says that Thula **is damaged** or **will damage your computer**, that is another message: do not open it, and [tell us](/docs/get-help/).
+If macOS says that it **could not verify** Thula, that it **is damaged** or that it **will damage your computer**, your copy is not the one that we made. Do not open it: download it again from this site or from [our GitHub](https://github.com/toorop/thula), and [tell us](/docs/get-help/) if it happens again.
 :::
 
-### With the Terminal instead
+### Check it yourself
 
-This takes away the mark that macOS puts on what you download, for Thula only:
+In the Terminal:
 
 ```sh
-xattr -dr com.apple.quarantine /Applications/Thula.app
+spctl --assess --type exec -vv /Applications/Thula.app
 ```
+
+The answer must hold `accepted` and `source=Notarized Developer ID`.
 
 ## What macOS asks
 
@@ -65,13 +60,15 @@ If you have said no, change it in **System Settings**, **Privacy & Security**.
 
 ## Get a new version
 
-Thula [tells you](/docs/updates/) when there is one. Open it, and click **Download it**. Then:
+Thula [tells you](/docs/updates/) when there is one. Open it, and click **Update** on **Home**. Thula downloads the new version, checks it, closes, and comes back a few seconds later. The permissions that you gave stay.
 
-1. Right click on the icon of Thula, then **Quit Thula**.
+### By hand
+
+If Thula shows **Download it** instead of **Update**, it cannot replace itself: you may not write in the folder where it is, for example because someone else manages this Mac, or it still runs from its disk image. Then:
+
+1. Right click on the icon of Thula, then **Quit Thula**, and close its window.
 2. Drag the new version onto the Applications folder, and accept to replace the old one.
-3. Open it. macOS refuses the first time again: [allow it](#the-first-time-macos-refuses-to-open-it), as you did before.
-
-**If the key does nothing any more**, macOS has not recognised the new version, because it has no Apple certificate. In **System Settings**, **Privacy & Security**, **Accessibility**, choose Thula and click **−**, then add it again with **+**.
+3. Open it.
 
 Your settings, vocabulary and models stay. Your [last texts](/docs/last-texts/), which are in memory only, are forgotten.
 

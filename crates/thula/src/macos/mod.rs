@@ -13,6 +13,7 @@ mod notice;
 pub mod permission;
 mod pill;
 mod tray;
+mod update;
 
 use crate::shared::keys;
 pub use crate::shared::recorder;
@@ -74,9 +75,11 @@ pub fn keys() -> KeysOf {
     KeysOf::Thula(keys::hush)
 }
 
-/// Not by itself yet: it waits for the certificate of Apple.
 pub fn updating() -> Updating {
-    Updating::Page
+    match update::place() {
+        Some(_) => Updating::Thula(update::install),
+        None => Updating::Page,
+    }
 }
 
 /// The question of macOS is easily missed, and the key then does nothing, without a word.

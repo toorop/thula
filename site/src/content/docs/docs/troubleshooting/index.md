@@ -9,7 +9,7 @@ Find what you see, and go straight to the answer. If something failed, **what yo
 
 ## The installation
 
-- [My Mac refuses to open Thula](/docs/install-mac/#the-first-time-macos-refuses-to-open-it)
+- [My Mac refuses to open Thula](/docs/install-mac/#the-first-time-you-open-it)
 - ["Windows protected your PC"](/docs/install-windows/#windows-protected-your-pc)
 
 ## The key and the microphone

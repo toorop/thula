@@ -13,7 +13,7 @@ Click the notification, or open Thula. **Home** says which version is available,
 | Your system | What to do |
 |---|---|
 | **Windows** | Click **Update**. Thula downloads the installer, closes, and comes back with the new version |
-| **macOS** | Click **Download it**, then [replace the old version](/docs/install-mac/#get-a-new-version) |
+| **macOS** | Click **Update**. Thula downloads the new version, closes, and comes back with it. If you may not write in the Applications folder, [do it by hand](/docs/install-mac/#by-hand) |
 | **Ubuntu and Debian** | Click **Download it**, then [install the file](/docs/install-ubuntu/#get-a-new-version) |
 | **Arch Linux** | Click **Download it**, then [install the new `PKGBUILD`](/docs/install-arch/#get-a-new-version) |
 | **Omarchy** | Thula shows [the two commands](/docs/install-linux/#get-a-new-version) to run |
@@ -44,4 +44,6 @@ In **Settings**, **App**, click **Look for new versions**. Thula then never look
 
 Each version is signed with a key that is not on GitHub. Thula checks this signature, then the fingerprint of the file that it has downloaded. It refuses whatever does not match: a file cut on the way, or one that somebody else would have put there.
 
-This is not the certificate that [Windows](/docs/install-windows/#windows-protected-your-pc) and [macOS](/docs/install-mac/#the-first-time-macos-refuses-to-open-it) ask for: they do not know this key.
+On a Mac, Thula also checks that the new version is signed with [our certificate from Apple](/docs/install-mac/#the-first-time-you-open-it), before it closes the old one. If the new version does not start, the old one comes back.
+
+This key is not the certificate that [Windows](/docs/install-windows/#windows-protected-your-pc) asks for: Windows does not know it.
