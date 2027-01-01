@@ -5,10 +5,6 @@ description: Install Thula on Ubuntu 26.04 and Debian 13 with GNOME, get a new v
 ask: install Thula on Ubuntu or Debian
 ---
 
-:::note[Thula is not released yet]
-There is nothing to download for now. This page describes the package in development.
-:::
-
 ## What you need
 
 - **Ubuntu 26.04** or **Debian 13**, or a newer one. Not Ubuntu 24.04: its desktop gives no key to applications.
@@ -17,7 +13,7 @@ There is nothing to download for now. This page describes the package in develop
 
 ## Install
 
-1. Double-click the file that you have downloaded, whose name ends with `.deb`. The software centre opens.
+1. Download [**thula_amd64.deb**](https://github.com/toorop/thula/releases/latest/download/thula_amd64.deb), and double-click it. The software centre opens.
 2. Click **Install**, and type your password. Ubuntu warns you that the package comes from a third party: this is so for all that is not in its own store.
 3. **Log out, then log in.** GNOME only finds the [extension](/docs/dictation-keys/gnome/#the-extension) of Thula when your session opens: it brings the wave, and **Right Alt** as a key.
 4. Open **Thula** from your applications.
@@ -29,10 +25,10 @@ From then on, Thula [starts with your session](/docs/app-settings/). It is insta
 
 ### In a terminal
 
-Instead of the first two steps, in the folder of the file, with its name:
+Instead of the first two steps, in the folder of the file:
 
 ```bash
-sudo apt install ./thula_0.9.0_amd64.deb
+sudo apt install ./thula_amd64.deb
 ```
 
 The `./` matters: without it, `apt` looks for Thula on the internet, and does not find it.

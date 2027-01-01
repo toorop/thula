@@ -5,10 +5,6 @@ description: Install Thula on Arch Linux with GNOME, from its PKGBUILD, get a ne
 ask: install Thula on Arch Linux
 ---
 
-:::note[Thula is not released yet]
-There is nothing to download for now. This page describes the package in development.
-:::
-
 :::caution[With Omarchy]
 Omarchy is an Arch Linux too, but this package is not for it: it has neither its wave nor its dictation keys. Follow [the page of Omarchy](/docs/install-linux/).
 :::
@@ -29,7 +25,7 @@ A distribution based on Arch, such as Manjaro, should do if it has GNOME 48 or n
 
 Thula is not in the AUR, which takes no new accounts at the moment. Its `PKGBUILD` comes with each version instead.
 
-1. Download the `PKGBUILD` file, and put it alone in a new folder.
+1. Download the [`PKGBUILD`](https://github.com/toorop/thula/releases/latest/download/PKGBUILD) file, and put it alone in a new folder.
 2. In a terminal, in this folder:
 
    ```bash

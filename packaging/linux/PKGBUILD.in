@@ -22,7 +22,8 @@ optdepends=(
 provides=('thula')
 conflicts=('thula')
 options=('!strip' '!debug')
-source=("https://github.com/toorop/thula/releases/download/v$pkgver/thula_${pkgver}_amd64.deb")
+# Kept under a name of its own: the one of the version before would be taken instead.
+source=("thula-$pkgver.deb::https://github.com/toorop/thula/releases/download/v$pkgver/thula_amd64.deb")
 sha256sums=('@SHA256@')
 
 package() {

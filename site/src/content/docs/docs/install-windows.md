@@ -5,13 +5,9 @@ description: Install Thula on Windows, get a new version, and remove it.
 ask: install Thula on Windows
 ---
 
-:::note[Thula is not released yet]
-There is nothing to download for now. This page describes the installer in development.
-:::
-
 ## Install
 
-1. Open **Thula-Setup.exe**.
+1. Download [**Thula-Setup.exe**](https://github.com/toorop/thula/releases/latest/download/Thula-Setup.exe), and open it.
 2. Leave the folder as it is, and click **Install**.
 3. Tick **Put a shortcut on the desktop** if you want one. Thula is in the Start menu in any case.
 4. Click **Finish**: the window of Thula opens.

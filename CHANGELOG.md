@@ -2,9 +2,9 @@
 
 What changes in Thula for those who use it. Each version has its date, and what was added, changed and fixed.
 
-## [Unreleased]
+## [0.9.0] - 2027-01-01
 
-The first public version, 0.9, is being prepared. Here is what it does so far.
+The first public version.
 
 ### Dictation
 - **Hold a key, talk, let go**: the text is written where your cursor is. Choose your keys in the window, or a button of your mouse, on Windows and macOS.

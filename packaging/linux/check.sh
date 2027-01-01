@@ -33,7 +33,9 @@ else
   # It refuses to work as root. It takes the .deb that is in its folder, and downloads nothing.
   useradd -m maker
   work=$(mktemp -d)
-  cp "$package" "${package%/*}"/*.deb "$work"
+  version=$(source "$package" && echo "$pkgver")
+  cp "$package" "$work"
+  cp "${package%/*}/thula_amd64.deb" "$work/thula-$version.deb"
   chown -R maker "$work"
   needs=$(source "$package" && printf '%s\n' "${depends[@]}")
   pacman -S --noconfirm --needed --asdeps $needs >/dev/null

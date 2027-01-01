@@ -2,7 +2,7 @@
 
 Voice dictation, with the model of your choice: an online service with your own key, or a model that runs on your computer. In Old Norse, a thula is a spoken poem. The next one is yours.
 
-It works on Linux, with Omarchy or GNOME, on Windows and on macOS. The first public version is being prepared: `CHANGELOG.md` tells what it does so far.
+It works on Linux, with Omarchy or GNOME, on Windows and on macOS. **[Download it](https://thula.dppst.com/#get)**. `CHANGELOG.md` tells what each version changes.
 
 The documentation is on [thula.dppst.com](https://thula.dppst.com/docs/). Something does not work, or you have an idea? See [CONTRIBUTING.md](CONTRIBUTING.md), before you write any code.
 
@@ -49,7 +49,7 @@ It builds Thula and copies it: working in this folder changes nothing to the one
 packaging/linux/build.sh
 ```
 
-Run it on Debian 13 or in a container of it. It makes `target/deb/thula_VERSION_amd64.deb`, and the `PKGBUILD` that puts the same files on Arch Linux. The beginning of the script says what it needs. The engine is then built for all the processors (`--features portable`), and not for the one of this computer. GitHub builds them for each change of the `linux` branch, then installs them on Debian 13, Ubuntu 26.04 and Arch Linux, with `check.sh`: `.github/workflows/linux.yml`.
+Run it on Debian 13 or in a container of it. It makes `target/deb/thula_amd64.deb`, and the `PKGBUILD` that puts the same files on Arch Linux. The beginning of the script says what it needs. The engine is then built for all the processors (`--features portable`), and not for the one of this computer. GitHub builds them for each change of the `linux` branch, then installs them on Debian 13, Ubuntu 26.04 and Arch Linux, with `check.sh`: `.github/workflows/linux.yml`.
 
 ## Build, on a Mac
 

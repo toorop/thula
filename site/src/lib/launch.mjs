@@ -2,6 +2,8 @@
 export const PUBLIC = true;
 export const SITE = 'https://thula.dppst.com';
 export const REPO = 'https://github.com/toorop/thula';
+/** The last version, whichever it is: packaging/release.sh never changes the names of the files. */
+export const LATEST = `${REPO}/releases/latest/download`;
 export const KOFI = 'https://ko-fi.com/dppst';
 
 /** Umami, on a server of Stéphane: visits are counted without cookies. Only the real address is counted. */

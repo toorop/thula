@@ -11,7 +11,7 @@ description: The key, the wave, long dictations, and what happens to your voice 
 | **Mac** | **Right Cmd**, on the right of the space bar | Hold it, talk, let go |
 | **Linux with Omarchy** | **Right Alt** | Hold it, talk, let go |
 | | **Alt + Space** | Once to start, once to stop |
-| **Linux with GNOME**, being prepared | **Right Alt** or **F9** | Hold it, talk, let go |
+| **Linux with GNOME** | **Right Alt** or **F9** | Hold it, talk, let go |
 
 You can use others, or a button of your mouse: see [Dictation keys](/docs/dictation-keys/).
 

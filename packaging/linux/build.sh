@@ -81,7 +81,8 @@ Description: Voice dictation, with the model of your choice
  talk: it needs you to log out, then log in, after the installation.
 CONTROL
 (cd "$root" && find usr -type f -print0 | sort -z | xargs -0 md5sum > DEBIAN/md5sums)
-package="$out/thula_${version}_$arch.deb"
+# Without its version: the address of the last one never changes.
+package="$out/thula_$arch.deb"
 dpkg-deb --root-owner-group --build "$root" "$package" >/dev/null
 rm -rf "$work"
 sha256=$(sha256sum "$package" | cut -d' ' -f1)

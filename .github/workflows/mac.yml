@@ -98,7 +98,8 @@ jobs:
           packaging/macos/sign.sh signed/*.dmg
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: Signed
+          # Never the same name for a trial: packaging/release.sh publishes "Signed".
+          name: ${{ inputs.version && 'Trial' || 'Signed' }}
           path: signed/*.dmg
           retention-days: 7
 
@@ -116,7 +117,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
-          name: Signed
+          name: ${{ inputs.version && 'Trial' || 'Signed' }}
           path: signed
       - run: packaging/macos/signed.sh signed/Thula-${{ matrix.arch }}.dmg
       - run: packaging/macos/check.sh signed/Thula-${{ matrix.arch }}.dmg

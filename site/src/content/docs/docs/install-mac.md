@@ -5,20 +5,16 @@ description: Install Thula on macOS, allow the microphone and the keys, get a ne
 ask: install Thula on my Mac
 ---
 
-:::note[Thula is not released yet]
-There is nothing to download for now. This page describes the version in development.
-:::
-
 ## Install
 
-1. Open **Thula.dmg**.
+1. Download Thula [for an Apple chip](https://github.com/toorop/thula/releases/latest/download/Thula-aarch64.dmg) (M1 and later) or [for an Intel processor](https://github.com/toorop/thula/releases/latest/download/Thula-x86_64.dmg), and open the file.
 2. Drag **Thula** onto the **Applications** folder next to it.
 3. Open Thula from the Applications folder, not from the disk image. The first time, [macOS asks whether you are sure](#the-first-time-you-open-it): click **Open**.
 4. Answer the [questions of macOS](#what-macos-asks).
 
 Then [add an engine](/docs/first-dictation/#2-add-an-engine), and hold the **Cmd** key on the **right** of the space bar to dictate. You can [choose another key](/docs/dictation-keys/).
 
-Thula needs macOS 12 or later. There is one version for the Macs with an Apple chip (M1 and later), and one for those with an Intel processor. To know which one you have: Apple menu, **About This Mac**.
+Thula needs macOS 12 or later. To know which one you have: Apple menu, **About This Mac**.
 
 Its icon is at the top of the screen, and [it starts with your session](/docs/app-settings/). It is not in the Dock, except while its window is open.
 

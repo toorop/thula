@@ -26,16 +26,12 @@ You can have several engines, and go from one to another in a click with [profil
 
 It does nothing else: no notes, no meetings, no account. [Why Thula](/docs/why-thula/) tells where it comes from.
 
-## Where it works today
-
-:::note[Thula is not released yet]
-There is nothing to download for now: the first public version is being prepared. This documentation describes what it already does.
-:::
+## Where it works
 
 | System | Where we are |
 |---|---|
 | [**Linux with Omarchy**](/docs/install-linux/) | Used every day |
-| [**Windows**](/docs/install-windows/) | Works, the last tests are in progress |
+| [**Windows**](/docs/install-windows/) | Works, tried on Windows 11 |
 | [**Mac with an Intel processor**](/docs/install-mac/) | Works, tried on one computer |
 | [**Mac with an Apple chip**](/docs/install-mac/) | Works, tried on one computer |
 | [**Ubuntu and Debian**](/docs/install-ubuntu/), with GNOME | Works, tried on Ubuntu 26.04 and Debian 13 |
