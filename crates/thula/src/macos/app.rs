@@ -25,7 +25,9 @@ define_class!(
         /// Thula is opened again, from the Finder or Spotlight: macOS tells the one that is
         /// already there instead of starting another.
         #[unsafe(method(applicationShouldHandleReopen:hasVisibleWindows:))]
-        fn reopened(&self, _: &NSApplication, _: bool) -> bool {
+        fn reopened(&self, app: &NSApplication, _: bool) -> bool {
+            // macOS has just put it in the Dock, and in Cmd + Tab, beside its window.
+            app.setActivationPolicy(NSApplicationActivationPolicy::Accessory);
             window::open(None);
             false
         }
