@@ -48,7 +48,17 @@ The answer must hold `accepted` and `source=Notarized Developer ID`.
 
 For **Accessibility**, macOS opens its settings: turn **Thula** on in the list. macOS may ask for your password. The key works a second later, there is nothing to restart.
 
-If you have missed that question, open the window of Thula. As long as the permission is missing, **Home** shows **Allow the dictation key**, with a button that opens the right list. If Thula is not in the list, click **+** and choose it in the Applications folder.
+If you have missed that question, open the window of Thula. As long as the permission is missing, **Home** shows **Allow the dictation key**, with a button that opens the right list.
+
+### Thula is not in the list
+
+1. Click **+** below the list. macOS may ask for your password.
+2. A window opens, on any folder: often not the right one. Click **Applications** on its left, or press **Cmd + Shift + A**.
+3. Choose **Thula**, then click **Open**.
+
+### Thula is on in the list, but still asks
+
+It is the permission of another copy, such as a version that you had tried before. Select **Thula** in the list, click **−** to take it off, then add it again with **+**, as above.
 
 What Thula does with the keys that it sees is in [Privacy](/docs/privacy/#the-keyboard).
 

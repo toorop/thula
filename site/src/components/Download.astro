@@ -28,6 +28,10 @@ const here = SYSTEMS.flatMap(({ choices }) => choices).flatMap(({ file, page }) 
 		told.hidden = false;
 		// The page can be reloaded, or its address given to somebody, without another download.
 		history.replaceState(null, '', location.pathname + location.hash);
-		location.href = file;
+		// In a frame that nobody sees: the page stays, even if GitHub answers with an error.
+		const frame = document.createElement('iframe');
+		frame.hidden = true;
+		frame.src = file;
+		document.body.append(frame);
 	}
 </script>
