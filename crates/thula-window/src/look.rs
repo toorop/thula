@@ -9,8 +9,6 @@ use iced::widget::{Column, TextInput, column, container, row, scrollable, text, 
 use iced::{Border, Color, Element, Fill, Font, Length, Rectangle, Size, Theme, color, widget};
 
 pub const MARGIN: f32 = 20.0;
-/// Of the window, where the system rounds it.
-const CORNER: f32 = 10.0;
 const INK: Color = color!(0x000000);
 const PAPER: Color = color!(0xF9FDFA);
 /// Behind the panels, and what is chosen.
@@ -76,20 +74,23 @@ pub fn to_the_end<Message: 'static>() -> iced::Task<Message> {
 pub fn scroll<'a, Message: 'a>(page: Column<'a, Message>) -> Element<'a, Message> {
     let page = container(page).width(Fill).padding(iced::Padding {
         top: 0.0,
-        bottom: MARGIN - CORNER,
         ..iced::Padding::from(MARGIN)
     });
     // In the margin: the panels are as wide with it as without.
     let bar = Scrollbar::new().width(12).scroller_width(4).margin(4);
-    let page = scrollable(page)
+    scrollable(page)
         .id(PAGE)
         .height(Fill)
         .direction(scroll_bar::Direction::Vertical(bar))
-        .style(bars);
-    // Windows and macOS round the corners of a window, and would cut the end of the bar.
-    container(page)
-        .padding(iced::Padding::ZERO.bottom(CORNER))
+        .style(bars)
         .into()
+}
+
+/// The last line of the window. It also keeps the rest away from the corners, which Windows and
+/// macOS round.
+pub fn footer<'a, Message: 'a>(words: impl text::IntoFragment<'a>) -> Element<'a, Message> {
+    let words = container(text(words).size(12)).align_right(Fill);
+    words.padding([5.0, MARGIN]).into()
 }
 
 fn bars(theme: &Theme, status: scroll_bar::Status) -> scroll_bar::Style {

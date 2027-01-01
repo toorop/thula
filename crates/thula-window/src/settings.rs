@@ -10,7 +10,7 @@ mod service;
 pub use dictation::touched;
 
 use crate::zoom::Zoom;
-use crate::{Program, look, mistake};
+use crate::{Program, look, mistake, update};
 use iced::futures::channel::oneshot;
 use iced::widget::{column, container, operation, row};
 use iced::{Element, Task};
@@ -166,6 +166,7 @@ pub enum Message {
     /// Looks for a new version now.
     LookForUpdate,
     LookedForUpdate(Result<(), String>),
+    Update(update::Message),
     /// The window sees to it.
     Zoom(Zoom),
     OpenLogs,
@@ -441,6 +442,11 @@ impl Page {
                 let look = || updates::look().map_err(look::reason);
                 return background(look).map(Message::LookedForUpdate);
             }
+            Message::Update(message) => {
+                let done = update::update(message, self.program.updating);
+                self.refused = done.err().map(look::reason);
+                return Task::none();
+            }
             Message::LookedForUpdate(done) => {
                 self.looking = done.err().map(Err);
                 return Task::none();
@@ -713,6 +719,9 @@ impl Page {
             Place::App => page
                 .push(settings.app())
                 .push(settings.updates(self.looking.as_ref()))
+                .push(updates::newer().map(|release| {
+                    update::view(&release, self.program.updating).map(Message::Update)
+                }))
                 .push(settings.logs()),
         });
         let actions = match &self.place {
@@ -800,7 +809,7 @@ impl Settings {
         let note = match (looking, updates::newer()) {
             (Some(Ok(())), _) => "Looking…".into(),
             (Some(Err(why)), _) => why.clone(),
-            (None, Some(release)) => format!("{} is available: see Home", release.version),
+            (None, Some(_)) => "A new version is available".into(),
             (None, None) if updates::looked().is_some() => "The last version".into(),
             (None, None) => "Not looked for yet".into(),
         };

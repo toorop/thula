@@ -17,6 +17,7 @@ use iced::widget::{column, operation, row};
 use iced::{Element, Fill, Subscription, Task, window};
 use std::time::Duration;
 use thula_core::engine::Held;
+use thula_core::updates::Version;
 use thula_core::{Config, Entry, Error, Hold, Microphones, Recording};
 pub use update::Updating;
 use zoom::Zoom;
@@ -340,7 +341,8 @@ impl Window {
             Page::Vocabulary(page) => page.view().map(Message::Vocabulary),
         };
         let bar = look::bar(pages.spacing(20), Message::Drag, Message::Close);
-        column![bar, page].height(Fill).into()
+        let footer = look::footer(format!("Thula {}", Version::mine()));
+        column![bar, page, footer].height(Fill).into()
     }
 }
 

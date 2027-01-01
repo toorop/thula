@@ -31,7 +31,7 @@ From 60 % to 150 %, by steps of 10. Click **−** or **+**: the window changes a
 ## Updates
 
 - **Look for new versions**, on from the start: once a day, on GitHub. Nothing is installed without you.
-- Below is the version that you have. **Look now** looks at once.
+- Below is the version that you have. **Look now** looks at once, and a new version can be installed from there.
 
 See [New versions](/docs/updates/).
 

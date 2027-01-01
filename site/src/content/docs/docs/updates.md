@@ -30,7 +30,9 @@ An update never cuts a dictation: if there is one, Thula refuses and says so. Cl
 
 ## Look for one now
 
-In **Settings**, **App**, **Updates**, click **Look now**. The version that you have is written there too.
+In **Settings**, **App**, **Updates**, click **Look now**. If there is one, you can install it from there too.
+
+The version that you have is at the bottom of the window.
 
 ## Turn it off
 
