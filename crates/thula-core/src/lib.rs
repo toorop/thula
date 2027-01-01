@@ -24,6 +24,7 @@ pub mod openrouter;
 pub mod profile;
 pub mod service;
 mod settings;
+pub mod support;
 pub mod text;
 pub mod typed;
 pub mod updates;

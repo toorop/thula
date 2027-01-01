@@ -13,6 +13,8 @@ There is only one window: opening it again brings it back to the front. You can 
 
 It has no title bar. **Drag the top** to move it, and click the **cross** to close it.
 
+At the bottom are the version that you have, and a **heart**: a click shows how to [support Thula](/docs/why-thula/#support-it). It never asks by itself, and nothing counts who clicks.
+
 ## Make it larger or smaller
 
 As in a browser, on any page:
@@ -72,7 +74,7 @@ The words that Thula must write correctly. See [Vocabulary](/docs/vocabulary/).
 |---|---|
 | **Tab**, **Shift + Tab** | Next field, previous field |
 | **Enter** | Does what the page is for: add, save or test |
-| **Escape** | In **Vocabulary**, clears the fields. In **Dictation**, gives up adding a key |
+| **Escape** | Closes what the heart has opened. In **Vocabulary**, clears the fields. In **Dictation**, gives up adding a key |
 
 ## Changes made elsewhere
 

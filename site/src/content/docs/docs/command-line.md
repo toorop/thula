@@ -24,6 +24,12 @@ sudo mkdir -p /usr/local/bin
 sudo ln -s /Applications/Thula.app/Contents/MacOS/Thula /usr/local/bin/thula
 ```
 
+On Windows, the command is the program itself. Write its whole path instead of `thula`, here in PowerShell:
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\Thula\Thula.exe" vocab
+```
+
 ## The window
 
 | Command | What it does |

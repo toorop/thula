@@ -86,11 +86,43 @@ pub fn scroll<'a, Message: 'a>(page: Column<'a, Message>) -> Element<'a, Message
         .into()
 }
 
-/// The last line of the window. It also keeps the rest away from the corners, which Windows and
-/// macOS round.
-pub fn footer<'a, Message: 'a>(words: impl text::IntoFragment<'a>) -> Element<'a, Message> {
+/// The last line of the window: a heart, which can be clicked, and a few words. It also keeps the
+/// rest away from the corners, which Windows and macOS round.
+pub fn footer<'a, Message: Clone + 'a>(
+    words: impl text::IntoFragment<'a>,
+    heart: Message,
+) -> Element<'a, Message> {
+    const AROUND: f32 = 5.0;
+    let heart = widget::button(Mark::Heart)
+        .padding(AROUND)
+        .on_press(heart)
+        .style(|_, status| match status {
+            widget::button::Status::Active => widget::button::Style::default(),
+            _ => framed(Some(PAPER), INK),
+        });
     let words = container(text(words).size(12)).align_right(Fill);
-    words.padding([5.0, MARGIN]).into()
+    let line = row![heart, words].align_y(iced::Center);
+    // The heart itself is in line with the panels.
+    let sides = iced::Padding::from([0.0, MARGIN]).left(MARGIN - AROUND);
+    container(line).padding(sides).into()
+}
+
+/// What the heart shows, above it.
+pub fn gift<'a, Message: Clone + 'a>(by_card: Message, ko_fi: Message) -> Element<'a, Message> {
+    let words = column![
+        text("Thula is free").size(15).font(BOLD),
+        say(
+            "One person makes it, in their free time. If it saves you some typing every day, a small donation helps."
+        )
+    ];
+    let line = row![
+        words.width(Fill),
+        small_button("By card", by_card, true),
+        small_button("Ko-fi", ko_fi, false)
+    ];
+    container(card(line.spacing(8).align_y(iced::Center)))
+        .padding(iced::Padding::from([0.0, MARGIN]).top(8).bottom(6))
+        .into()
 }
 
 fn bars(theme: &Theme, status: scroll_bar::Status) -> scroll_bar::Style {

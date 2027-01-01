@@ -256,7 +256,7 @@ pub fn open_page() -> Result<()> {
     browse("https://github.com/toorop/thula/releases/latest")
 }
 
-fn browse(url: &str) -> Result<()> {
+pub(crate) fn browse(url: &str) -> Result<()> {
     open::that_detached(url).context("cannot open the browser")
 }
 

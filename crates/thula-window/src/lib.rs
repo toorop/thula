@@ -18,7 +18,7 @@ use iced::{Element, Fill, Subscription, Task, window};
 use std::time::Duration;
 use thula_core::engine::Held;
 use thula_core::updates::Version;
-use thula_core::{Config, Entry, Error, Hold, Microphones, Recording};
+use thula_core::{Config, Entry, Error, Hold, Microphones, Recording, logs, support};
 pub use update::Updating;
 use zoom::Zoom;
 
@@ -172,6 +172,7 @@ fn boot(program: Program) -> (Window, Task<Message>) {
     let mut window = Window {
         page: Page::Home(home::Page::open(program)),
         zoom: zoom::saved(),
+        giving: false,
         program,
     };
     // Its size already follows the zoom, but not the screen.
@@ -188,6 +189,8 @@ struct Window {
     page: Page,
     /// In percent.
     zoom: u16,
+    /// The heart is open.
+    giving: bool,
     program: Program,
 }
 
@@ -208,6 +211,10 @@ enum Message {
     },
     Escape,
     Zoom(Zoom),
+    /// The heart: shows how to support Thula, or hides it.
+    Heart,
+    /// Opens one of the ways to do it.
+    Give(fn() -> Result<(), Error>),
     Drag,
     Close,
     OpenHome,
@@ -298,6 +305,14 @@ impl Window {
             }
             (Message::Tab { back: true }, _) => return operation::focus_previous(),
             (Message::Tab { back: false }, _) => return operation::focus_next(),
+            (Message::Heart, _) => self.giving = !self.giving,
+            (Message::Escape, _) if self.giving => self.giving = false,
+            (Message::Give(open), _) => {
+                self.giving = false;
+                if let Err(e) = open() {
+                    logs::error(format!("the browser: {e:#}"));
+                }
+            }
             (Message::Escape, Page::Vocabulary(page)) => {
                 return page
                     .update(vocabulary::Message::Cancel)
@@ -341,8 +356,17 @@ impl Window {
             Page::Vocabulary(page) => page.view().map(Message::Vocabulary),
         };
         let bar = look::bar(pages.spacing(20), Message::Drag, Message::Close);
-        let footer = look::footer(format!("Thula {}", Version::mine()));
-        column![bar, page, footer].height(Fill).into()
+        let (by_card, ko_fi) = (
+            Message::Give(support::by_card),
+            Message::Give(support::on_ko_fi),
+        );
+        let gift = self.giving.then(|| look::gift(by_card, ko_fi));
+        let footer = look::footer(format!("Thula {}", Version::mine()), Message::Heart);
+        column![bar, page]
+            .push(gift)
+            .push(footer)
+            .height(Fill)
+            .into()
     }
 }
 

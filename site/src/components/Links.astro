@@ -14,7 +14,7 @@ const { github = true, support = true } = Astro.props;
 			<path d="M12 20.5 3.9 12.6a5.2 5.2 0 0 1 7.35-7.35l.75.75.75-.75a5.2 5.2 0 0 1 7.35 7.35z" />
 		</svg>
 	</a>
-	<Popup title="Support Thula"><Gift /></Popup>
+	<Popup title="Support Thula"><Gift why /></Popup>
 </>)}
 {github && (
 	<a class:list={['icon-link', { named: Astro.slots.has('default') }]} href={REPO} rel="noopener" title="The code of Thula, on GitHub" aria-label="The code of Thula, on GitHub">
