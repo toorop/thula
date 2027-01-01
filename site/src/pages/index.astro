@@ -1,7 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import { link, SYSTEMS } from '../lib/downloads.mjs';
-import { KOFI } from '../lib/launch.mjs';
+import { KOFI, STRIPE } from '../lib/launch.mjs';
 import { software, website } from '../lib/schema';
 
 const title = 'Thula: open source voice dictation for Linux, Windows and Mac';
@@ -104,7 +104,10 @@ const models = [
 			<h2 id={`title-${name}`}>Thula for {name}</h2>
 			<div class="gift">
 				<p><b>Thula is free, with nothing locked.</b> One person makes it, in their free time. If it saves you some typing, a small donation helps to keep it going.</p>
-				<a href={KOFI} target="_blank" rel="noopener">Buy me a coffee</a>
+				<div>
+					<a href={STRIPE} target="_blank" rel="noopener">Donate by card</a>
+					<a href={KOFI} target="_blank" rel="noopener">Ko-fi</a>
+				</div>
 			</div>
 			<div class="choices">
 				{choices.map((choice) => (
@@ -273,7 +276,8 @@ const models = [
 	.choice small { display: block; font-size: 1rem; color: var(--soft); }
 	.choice .do { flex: none; background: var(--ink); color: var(--paper); font-weight: 650; padding: 0.6rem 1rem; }
 	.gift { display: flex; align-items: center; gap: 1rem 1.5rem; padding: 1.25rem 1.5rem; background: var(--field); border-top: 2px solid var(--ink); font-size: 1rem; line-height: 1.45; }
-	.gift a { flex: none; background: var(--paper); font-weight: 650; text-decoration: none; border: 2px solid var(--ink); padding: 0.55rem 1rem; }
+	.gift div { flex: none; display: flex; gap: 0.6rem; }
+	.gift a { background: var(--paper); font-weight: 650; text-decoration: none; border: 2px solid var(--ink); padding: 0.55rem 1rem; }
 	.gift a:hover { background: var(--ink); color: var(--paper); }
 
 	.app { background: var(--paper); border: 2px solid var(--ink); min-width: 0; padding: 1.25rem; font-size: 0.94rem; line-height: 1.35; }

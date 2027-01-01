@@ -3,6 +3,8 @@ export const PUBLIC = true;
 export const SITE = 'https://thula.dppst.com';
 export const REPO = 'https://github.com/toorop/thula';
 export const KOFI = 'https://ko-fi.com/dppst';
+/** By card, for who does not know Ko-fi. */
+export const STRIPE = 'https://donate.stripe.com/9B69ATe2p5kp2ye7CL9ws00';
 
 /** Umami, on a server of Stéphane: visits are counted without cookies. Only the real address is counted. */
 const UMAMI = '082861c4-cebd-48fc-bcad-1b3fff3977f9';
@@ -13,7 +15,7 @@ export function clickName(href, host) {
 	if (url.host === host && url.searchParams.has('get')) return 'download';
 	if (!/^https?:$/.test(url.protocol) || (url.host === host && !/\.(exe|dmg|zip|gz|AppImage)$/.test(url.pathname))) return;
 	if (url.host === host || /^\/toorop\/thula\/releases\/./.test(url.pathname)) return 'download';
-	return { 'ko-fi.com': 'ko-fi', 'github.com': 'github' }[url.host] ?? 'link';
+	return { 'ko-fi.com': 'ko-fi', 'donate.stripe.com': 'stripe', 'github.com': 'github' }[url.host] ?? 'link';
 }
 // Umami reads these attributes at the click. `from`: which page, and which part of it.
 const NAME_CLICKS = `addEventListener('DOMContentLoaded', () => {
