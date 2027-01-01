@@ -7,7 +7,7 @@ ask: install Thula on my Mac
 
 ## Install
 
-1. Download Thula [for an Apple chip](https://github.com/toorop/thula/releases/latest/download/Thula-aarch64.dmg) (M1 and later) or [for an Intel processor](https://github.com/toorop/thula/releases/latest/download/Thula-x86_64.dmg), and open the file.
+1. Download Thula [for an Apple chip](https://github.com/toorop/thula/releases/latest/download/Thula-aarch64.dmg) (M1 and later) or [for an Intel processor](https://github.com/toorop/thula/releases/latest/download/Thula-x86_64.dmg), and open the file. Safari may ask whether this site may download files: click **Allow**.
 2. Drag **Thula** onto the **Applications** folder next to it.
 3. Open Thula from the Applications folder, not from the disk image. The first time, [macOS asks whether you are sure](#the-first-time-you-open-it): click **Open**.
 4. Answer the [questions of macOS](#what-macos-asks).
@@ -66,7 +66,7 @@ If you have said no, change it in **System Settings**, **Privacy & Security**.
 
 ## Get a new version
 
-Thula [tells you](/docs/updates/) when there is one. Open it, and click **Update** on **Home**. Thula downloads the new version, checks it, closes, and comes back a few seconds later. The permissions that you gave stay.
+Thula [tells you](/docs/updates/) when there is one. Open it, and click **Update** on **Home**, or in **Settings**, **App**. Thula downloads the new version, checks it, closes, and comes back a few seconds later. The permissions that you gave stay.
 
 ### By hand
 

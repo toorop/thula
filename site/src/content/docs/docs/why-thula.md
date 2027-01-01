@@ -46,8 +46,15 @@ When something can be left out of the window, it is.
 
 ## How it lives
 
-One person makes it, [Stéphane Depierrepont](https://dppst.com), and uses it all day. If you like it, you can support it [by card](https://donate.stripe.com/9B69ATe2p5kp2ye7CL9ws00) or [on Ko-fi](https://ko-fi.com/dppst). Nothing is locked if you do not.
+One person makes it, [Stéphane Depierrepont](https://dppst.com), and uses it all day.
 
 It also stands on the work of others, first of all [Handy](/docs/credits/#handy).
 
 There are other good dictation applications, and one of them may suit you better: [here they are, side by side](/docs/compare/).
+
+## Support it
+
+Thula is free, and nothing is locked if you give nothing. If you like it, a small donation helps:
+
+- [By card](https://donate.stripe.com/9B69ATe2p5kp2ye7CL9ws00), without an account.
+- [On Ko-fi](https://ko-fi.com/dppst).
