@@ -16,6 +16,7 @@ optdepends=(
   'gnome-shell: the desktop it is for, with the extension that shows the wave'
   'vulkan-icd-loader: the graphics card, for a model on this computer'
   'vulkan-driver: the graphics card, for a model on this computer'
+  'wireplumber: to silence your speakers while you talk'
   'gnome-shell-extension-appindicator: its icon in the bar of GNOME'
 )
 provides=('thula')

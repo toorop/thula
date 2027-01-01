@@ -10,6 +10,7 @@ description: The settings, the words, the models, the logs and the keys, on Linu
 | Local models | `~/.local/share/thula/models/` |
 | Logs | `~/.local/state/thula/thula.log` |
 | Recordings that failed | `~/.local/state/thula/failed/` |
+| The output that is [silent](/docs/dictating/#your-speakers), during a dictation | `~/.local/state/thula/silent` |
 | Last good versions of the settings and of the vocabulary | `~/.local/state/thula/config.good.toml` and `vocabulary.good.toml` |
 | The last [version](/docs/updates/) that was found | `~/.local/state/thula/update/` |
 | Start with the computer | `~/.config/autostart/thula.desktop`, or `com.dppst.thula.desktop` with GNOME |
@@ -24,6 +25,7 @@ The variables `XDG_CONFIG_HOME`, `XDG_DATA_HOME` and `XDG_STATE_HOME` are respec
 | Local models | `%LOCALAPPDATA%\thula\models\` | `~/Library/Application Support/thula/models/` |
 | Logs | `%LOCALAPPDATA%\thula\` | `~/Library/Logs/thula/` |
 | Recordings that failed | `%LOCALAPPDATA%\thula\failed\` | `~/Library/Application Support/thula/failed/` |
+| The output that is [silent](/docs/dictating/#your-speakers), during a dictation | `%LOCALAPPDATA%\thula\silent` | `~/Library/Application Support/thula/silent` |
 | Last good versions of both | `%LOCALAPPDATA%\thula\` | `~/Library/Application Support/thula/` |
 | The last [version](/docs/updates/) that was found, and its installer until it is done | `%LOCALAPPDATA%\thula\update\` | `~/Library/Application Support/thula/update/` |
 | Start with the computer | The registry: `Thula`, in `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run` | `~/Library/LaunchAgents/com.dppst.thula.plist` |

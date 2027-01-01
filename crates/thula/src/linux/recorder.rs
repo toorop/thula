@@ -164,42 +164,68 @@ pub fn microphones() -> Microphones {
 }
 
 fn ask() -> Result<Microphones> {
+    Ok(read(&dump()?))
+}
+
+/// Everything that PipeWire knows.
+pub(super) fn dump() -> Result<Value> {
     let answer = Command::new("pw-dump").stdin(Stdio::null()).output();
     let answer = answer.context("cannot run pw-dump")?;
     if !answer.status.success() {
         bail!("PipeWire does not answer");
     }
-    Ok(read(&serde_json::from_slice(&answer.stdout)?))
+    Ok(serde_json::from_slice(&answer.stdout)?)
 }
 
-/// In what PipeWire says of everything that it knows.
-fn read(all: &Value) -> Microphones {
-    let all = all.as_array().map_or(&[][..], Vec::as_slice);
-    let microphone = |one: &Value| {
+/// A microphone or an output.
+pub(super) struct Node {
+    /// Until it is unplugged.
+    pub number: u64,
+    pub id: String,
+    pub name: String,
+}
+
+/// Those of some classes, by their name.
+pub(super) fn nodes(all: &Value, classes: &[&str]) -> Vec<Node> {
+    let node = |one: &Value| {
         let about = &one["info"]["props"];
-        // Not "Audio/Source/Internal", what a real one is made of. A program such as
-        // EasyEffects makes a virtual one.
-        let class = about["media.class"].as_str()?;
-        if !matches!(class, "Audio/Source" | "Audio/Source/Virtual") {
+        if !classes.contains(&about["media.class"].as_str()?) {
             return None;
         }
         let id = about["node.name"].as_str()?;
         let name = about["node.description"].as_str().unwrap_or(id);
-        Some(Microphone {
+        Some(Node {
+            number: one["id"].as_u64().unwrap_or_default(),
             id: id.into(),
             name: name.into(),
         })
     };
-    let mut found: Vec<_> = all.iter().filter_map(microphone).collect();
+    let all = all.as_array().map_or(&[][..], Vec::as_slice);
+    let mut found: Vec<_> = all.iter().filter_map(node).collect();
     found.sort_by_key(|one| one.name.to_lowercase());
+    found
+}
+
+/// The `id` of the default one, by the name of this setting of PipeWire.
+pub(super) fn used(all: &Value, setting: &str) -> Option<String> {
+    let all = all.as_array()?;
     let settings = all.iter().filter_map(|one| one["metadata"].as_array());
-    let mut settings = settings.flatten();
-    let default = settings.find(|one| one["key"] == "default.audio.source");
-    let default = default.and_then(|one| one["value"]["name"].as_str());
-    let default = found.iter().find(|one| Some(one.id.as_str()) == default);
+    let found = settings.flatten().find(|one| one["key"] == setting)?;
+    found["value"]["name"].as_str().map(Into::into)
+}
+
+fn read(all: &Value) -> Microphones {
+    // Not "Audio/Source/Internal", what a real one is made of. A program such as EasyEffects
+    // makes a virtual one.
+    let found = nodes(all, &["Audio/Source", "Audio/Source/Virtual"]);
+    let default = used(all, "default.audio.source");
+    let default = found.iter().find(|one| Some(&one.id) == default.as_ref());
     Microphones {
         default: default.map(|one| one.name.clone()),
-        all: found,
+        all: found
+            .into_iter()
+            .map(|Node { id, name, .. }| Microphone { id, name })
+            .collect(),
     }
 }
 

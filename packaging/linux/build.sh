@@ -69,7 +69,7 @@ Architecture: $arch
 Maintainer: Thula <contact@dppst.com>
 Installed-Size: $(du -k -s --apparent-size "$root/usr" | cut -f1)
 Depends: $depends, libwayland-client0, libxkbcommon0, pipewire-bin
-Recommends: $recommends, mesa-vulkan-drivers | vulkan-icd, ibus, libglib2.0-bin
+Recommends: $recommends, mesa-vulkan-drivers | vulkan-icd, ibus, libglib2.0-bin, wireplumber
 Section: utils
 Priority: optional
 Homepage: https://thula.dppst.com

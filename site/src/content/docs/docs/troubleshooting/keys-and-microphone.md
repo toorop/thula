@@ -43,3 +43,13 @@ It is one of your dictation keys: as long as Thula runs, [it is only for Thula](
 ## The wave stays on the screen
 
 Thula stopped in the middle of a dictation. The next one puts things right, and so does starting Thula again. With GNOME, the wave goes away by itself.
+
+## The sound does not come back after a dictation
+
+Thula only turns off the speakers that you have ticked in **Settings**, **Dictation**, under [Silent while you talk](/docs/dictating/#your-speakers), and turns them on again at the end. If it was stopped in the middle, start it again: it does it then. You can also turn the sound on yourself, as usual.
+
+## My speakers stay on while I talk
+
+- In **Settings**, **Dictation**, see which output says **In use now**: this is the one to tick.
+- On Linux, Thula uses the command `wpctl`, which comes with WirePlumber. Install the package `wireplumber` if it is missing.
+- With Omarchy, if you already had a script of your own for this, keep only one of the two.

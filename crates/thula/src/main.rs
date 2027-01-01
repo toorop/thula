@@ -4,6 +4,7 @@
 mod daemon;
 mod paths;
 mod shared;
+mod silence;
 #[cfg(target_os = "linux")]
 #[path = "linux/mod.rs"]
 mod system;

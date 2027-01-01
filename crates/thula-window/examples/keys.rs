@@ -8,7 +8,7 @@
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use thula_core::engine::Held;
-use thula_core::{Microphone, Microphones};
+use thula_core::{Microphone, Microphones, Output, Outputs};
 use thula_window::{Blocked, KeysOf, Program, Updating};
 
 static FREED: AtomicBool = AtomicBool::new(false);
@@ -37,6 +37,16 @@ fn main() -> iced::Result {
             Microphones {
                 default: Some("Webcam".into()),
                 all: vec![one("a", "Headset"), one("b", "Webcam")],
+            }
+        },
+        outputs: || {
+            let one = |id: &str, name: &str| Output {
+                id: id.into(),
+                name: name.into(),
+            };
+            Outputs {
+                default: Some("b".into()),
+                all: vec![one("a", "Headset"), one("b", "Speakers")],
             }
         },
         changed: || println!("changed"),

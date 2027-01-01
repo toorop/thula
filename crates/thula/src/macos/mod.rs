@@ -9,6 +9,7 @@ pub mod autostart;
 pub mod clipboard;
 pub mod desktop;
 mod key;
+pub mod mute;
 mod notice;
 pub mod permission;
 mod pill;
@@ -16,7 +17,7 @@ mod tray;
 mod update;
 
 use crate::shared::keys;
-pub use crate::shared::recorder;
+pub use crate::shared::{recorder, sound};
 use anyhow::Result;
 pub use app::hold;
 pub use key::{pause, refresh};

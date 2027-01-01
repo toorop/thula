@@ -5,6 +5,7 @@ pub mod autostart;
 pub mod clipboard;
 pub mod desktop;
 mod key;
+pub mod mute;
 mod notice;
 mod pill;
 mod registry;
@@ -12,7 +13,7 @@ mod tray;
 mod update;
 
 use crate::shared::keys;
-pub use crate::shared::recorder;
+pub use crate::shared::{recorder, sound};
 use anyhow::Result;
 pub use key::{pause, refresh};
 use std::path::{Path, PathBuf};

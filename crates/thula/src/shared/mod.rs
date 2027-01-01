@@ -6,5 +6,7 @@ pub mod keys;
 #[cfg(not(target_os = "linux"))]
 pub mod recorder;
 #[cfg(not(target_os = "linux"))]
+pub mod sound;
+#[cfg(not(target_os = "linux"))]
 pub mod tray;
 pub mod wave;

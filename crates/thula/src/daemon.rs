@@ -4,6 +4,7 @@
 //! transcription. Another transcribes and pastes, in the order things were said.
 
 use crate::paths;
+use crate::silence::{self, Silence};
 use crate::system::desktop;
 use crate::system::recorder::Recorder;
 use crate::system::{self, autostart, clipboard};
@@ -136,7 +137,8 @@ pub fn run() -> Result<()> {
         "built at {}",
         option_env!("THULA_BUILT").unwrap_or("?")
     ));
-    // After a crash, the bar still shows the wave.
+    // After a crash, the bar still shows the wave, and an output may still be silent.
+    silence::recover();
     if let Err(e) = desktop::show(Phase::Idle, None) {
         logs::error(format!("{e:#}"));
     }
@@ -174,6 +176,7 @@ pub fn run() -> Result<()> {
         held,
         jobs,
         recorder: None,
+        silence: Arc::default(),
         window: String::new(),
     };
     listener.run(|command| {
@@ -249,6 +252,8 @@ struct Keys {
     held: Arc<Mutex<Option<Held>>>,
     jobs: Sender<Job>,
     recorder: Option<Recorder>,
+    /// As long as the microphone is on.
+    silence: Arc<Mutex<Option<Silence>>>,
     /// The one being dictated into.
     window: String,
 }
@@ -318,11 +323,13 @@ impl Keys {
         // A mistake in the settings is reported by the worker.
         let config = Config::for_dictation().map_or_else(|_| Config::default(), |(good, _)| good);
         let minutes = config.max_minutes;
+        let silence = self.silence.clone();
         self.recorder = Some(Recorder::start(
             config.microphone.as_ref(),
             minutes,
             move || {
                 logs::info(format!("microphone off after {minutes} min"));
+                drop(silence.lock().unwrap().take());
                 desktop::notify(
                     "Maximum length reached",
                     &format!(
@@ -340,20 +347,30 @@ impl Keys {
         let mut status = self.status.lock().unwrap();
         status.recording = true;
         status.show(place.as_deref());
+        drop(status);
+        // Last: whoever talks at once is heard, and sees it.
+        *self.silence.lock().unwrap() = Silence::start(&config);
         Ok(())
     }
 
     /// Forgets what was recorded: the key was the beginning of a shortcut.
     fn cancel(&mut self) -> Result<()> {
-        let stopped = self.recorder.take().map(Recorder::stop).transpose();
+        let stopped = self.close();
         let mut status = self.status.lock().unwrap();
         status.recording = false;
         status.show(None);
         stopped.map(drop)
     }
 
-    fn stop(&mut self) -> Result<()> {
+    /// The sound comes back once nothing listens any more.
+    fn close(&mut self) -> Result<Option<Audio>> {
         let audio = self.recorder.take().map(Recorder::stop).transpose();
+        drop(self.silence.lock().unwrap().take());
+        audio
+    }
+
+    fn stop(&mut self) -> Result<()> {
+        let audio = self.close();
         let mut status = self.status.lock().unwrap();
         status.recording = false;
         // Under 0.3 s: a key tap, not speech.

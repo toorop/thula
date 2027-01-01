@@ -17,7 +17,7 @@ use iced::widget::{column, operation, row};
 use iced::{Element, Fill, Subscription, Task, window};
 use std::time::Duration;
 use thula_core::engine::Held;
-use thula_core::{Config, Entry, Error, Hold, Microphones, Recording};
+use thula_core::{Config, Entry, Error, Hold, Microphones, Outputs, Recording};
 pub use update::Updating;
 use zoom::Zoom;
 
@@ -107,6 +107,8 @@ pub struct Program {
     pub blocked: fn() -> Option<Blocked>,
     /// Those that are connected now. May take a moment.
     pub microphones: fn() -> Microphones,
+    /// The same for the outputs of sound.
+    pub outputs: fn() -> Outputs,
     /// Called after each change of the settings.
     pub changed: fn(),
     /// The last texts, the newest first.

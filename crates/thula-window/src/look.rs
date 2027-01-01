@@ -9,6 +9,8 @@ use iced::widget::{Column, TextInput, column, container, row, scrollable, text, 
 use iced::{Border, Color, Element, Fill, Font, Length, Rectangle, Size, Theme, color, widget};
 
 pub const MARGIN: f32 = 20.0;
+/// Of the window, where the system rounds it.
+const CORNER: f32 = 10.0;
 const INK: Color = color!(0x000000);
 const PAPER: Color = color!(0xF9FDFA);
 /// Behind the panels, and what is chosen.
@@ -74,15 +76,19 @@ pub fn to_the_end<Message: 'static>() -> iced::Task<Message> {
 pub fn scroll<'a, Message: 'a>(page: Column<'a, Message>) -> Element<'a, Message> {
     let page = container(page).width(Fill).padding(iced::Padding {
         top: 0.0,
+        bottom: MARGIN - CORNER,
         ..iced::Padding::from(MARGIN)
     });
     // In the margin: the panels are as wide with it as without.
     let bar = Scrollbar::new().width(12).scroller_width(4).margin(4);
-    scrollable(page)
+    let page = scrollable(page)
         .id(PAGE)
         .height(Fill)
         .direction(scroll_bar::Direction::Vertical(bar))
-        .style(bars)
+        .style(bars);
+    // Windows and macOS round the corners of a window, and would cut the end of the bar.
+    container(page)
+        .padding(iced::Padding::ZERO.bottom(CORNER))
         .into()
 }
 

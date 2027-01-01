@@ -71,6 +71,15 @@ model = "~/.local/share/thula/models/cohere-transcribe-2.0-Q8_0.gguf"
 | `model` | The GGUF file to use | Cohere Transcribe 2, in the models folder |
 | `url` | Where models are downloaded from: Hugging Face, or a copy of it | `"https://huggingface.co"` |
 
+## `[[silent_outputs]]`
+
+One for each output to [turn off while you talk](/docs/dictating/#your-speakers). Without any, none is.
+
+| Name | What it is |
+|---|---|
+| `id` | What the system calls it. With Linux, the `node.name` of PipeWire |
+| `name` | What the window shows |
+
 ## `[updates]`
 
 | Name | What it is | Without it |

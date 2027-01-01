@@ -10,6 +10,7 @@ mod package;
 mod portal;
 pub mod recorder;
 mod shell;
+pub mod sound;
 mod tray;
 
 use anyhow::{Context, Result};

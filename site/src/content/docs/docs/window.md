@@ -59,7 +59,7 @@ What you set once. Each line says how things are set now, and a click opens its 
 |---|---|
 | **Engines** | What you have: [add, see or remove engines](/docs/engines/) |
 | **Profiles** | What you use: [an engine, a language and a style](/docs/profiles/) under one name |
-| **Dictation** | [The keys that you hold to dictate](/docs/dictation-keys/), and [the microphone](/docs/dictating/#the-microphone) |
+| **Dictation** | [The keys that you hold to dictate](/docs/dictation-keys/), [the microphone](/docs/dictating/#the-microphone), and [the speakers to turn off while you talk](/docs/dictating/#your-speakers) |
 | **App** | [Start with the computer, last texts, size of the window, new versions, logs](/docs/app-settings/) |
 
 ## Vocabulary

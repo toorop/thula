@@ -7,6 +7,7 @@ use crate::microphone::Microphone;
 use crate::profile::Profile;
 use crate::service::Service;
 use crate::settings::Change;
+use crate::sound::Output;
 use anyhow::{Context, Result, bail};
 use serde::Deserialize;
 use std::num::NonZeroU32;
@@ -43,6 +44,8 @@ pub struct Config {
     pub dictation_keys: Vec<Hold>,
     /// None for the default one of the system, whichever it is at that moment.
     pub microphone: Option<Microphone>,
+    /// Those that are silent during a dictation.
+    pub silent_outputs: Vec<Output>,
     /// Remembers the last texts, in memory only.
     pub history: bool,
     /// Starts with the session, to be ready at the first key press.
@@ -151,6 +154,7 @@ impl Default for Config {
             max_minutes: NonZeroU32::new(10).expect("not zero"),
             dictation_keys: Hold::defaults(),
             microphone: None,
+            silent_outputs: vec![],
             history: true,
             autostart: true,
             logs: Logs::default(),
@@ -250,6 +254,7 @@ impl Config {
             final_space: true,
             dictation_keys: vec![],
             microphone: None,
+            silent_outputs: vec![],
             history: true,
             autostart: true,
             logs: Logs::default(),

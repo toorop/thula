@@ -45,6 +45,7 @@ objc2 = "0.6"
 objc2-app-kit = "0.3"
 objc2-application-services = "0.3"
 objc2-av-foundation = "0.3"
+objc2-core-audio = "0.3"
 objc2-core-foundation = "0.3"
 objc2-core-graphics = "0.3"
 objc2-foundation = "0.3"
@@ -53,6 +54,11 @@ objc2-user-notifications = "0.3"
 
 [target.'cfg(windows)'.dependencies]
 tauri-winrt-notification = "0.9"
+# The volume is a COM object, which windows-sys does not have. As cpal asks for it.
+windows = { version = "0.62", features = [
+    "Win32_Media_Audio_Endpoints",
+    "Win32_System_Com",
+] }
 windows-sys = { version = "0.61", features = [
     "Win32_Foundation",
     "Win32_Graphics_Dwm",

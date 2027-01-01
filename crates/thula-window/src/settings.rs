@@ -21,8 +21,8 @@ use thula_core::by_hand::Mistake;
 use thula_core::engine::Held;
 use thula_core::openrouter::Model;
 use thula_core::{
-    Choice, Config, Hold, Keys, Logs, Microphone, Microphones, Profile, catalog, download, logs,
-    machine, microphone, typed, updates,
+    Choice, Config, Hold, Keys, Logs, Microphone, Microphones, Output, Outputs, Profile, catalog,
+    download, logs, machine, microphone, sound, typed, updates,
 };
 
 pub struct Page {
@@ -53,6 +53,7 @@ pub struct Page {
     choosing: Option<dictation::Choice>,
     /// Those that are connected, once they are known.
     microphones: Option<Microphones>,
+    outputs: Option<Outputs>,
     /// A new version is being looked for, or why that failed.
     looking: Option<Result<(), String>>,
     /// Where the model in use is, for the page of the engines.
@@ -153,6 +154,9 @@ pub enum Message {
     /// Where the desktop has the keys.
     ChangeKey,
     Microphones(Microphones),
+    Outputs(Outputs),
+    /// Whether it is silent during a dictation.
+    Silent(Output, bool),
     /// None for the default one.
     Microphone(Option<Microphone>),
     /// The file has a mistake.
@@ -216,6 +220,7 @@ impl Message {
                 | Message::Looked
                 | Message::LookedForUpdate(_)
                 | Message::Microphones(_)
+                | Message::Outputs(_)
         )
     }
 }
@@ -246,6 +251,7 @@ impl Page {
             open: None,
             choosing: None,
             microphones: None,
+            outputs: None,
             looking: None,
             held: None,
             starting: false,
@@ -293,7 +299,7 @@ impl Page {
             {
                 self.profile_with(engine)
             }
-            _ => self.look_for_microphones(),
+            _ => self.look_for_devices(),
         }
     }
 
@@ -358,7 +364,7 @@ impl Page {
         });
         let looked = match self.place {
             Place::Add | Place::Models => background(machine::look).map(|()| Message::Looked),
-            Place::Dictation => self.look_for_microphones(),
+            Place::Dictation => self.look_for_devices(),
             _ => Task::none(),
         };
         let tasks = [look::to_the_start(), self.ask_models(), looked];
@@ -415,8 +421,16 @@ impl Page {
                 self.microphones = Some(found);
                 return Task::none();
             }
-            Message::Microphone(chosen) => {
-                let saved = microphone::save(chosen.as_ref());
+            Message::Outputs(found) => {
+                self.outputs = Some(found);
+                return Task::none();
+            }
+            Message::Microphone(_) | Message::Silent(..) => {
+                let saved = match &message {
+                    Message::Silent(output, silent) => sound::save(output, *silent),
+                    Message::Microphone(chosen) => microphone::save(chosen.as_ref()),
+                    _ => unreachable!(),
+                };
                 self.refused = saved.err().map(look::reason);
                 self.read();
                 // Each dictation reads it: the program in memory has nothing to do.
