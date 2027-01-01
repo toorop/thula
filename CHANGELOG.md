@@ -2,10 +2,6 @@
 
 What changes in Thula for those who use it. Each version has its date, and what was added, changed and fixed.
 
-## Not released yet
-
-- **A heart at the bottom of the window** shows how to support Thula. It never asks by itself.
-
 ## [0.9.0] - 2027-01-01
 
 The first public version.

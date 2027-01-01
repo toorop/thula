@@ -13,7 +13,7 @@ There is only one window: opening it again brings it back to the front. You can 
 
 It has no title bar. **Drag the top** to move it, and click the **cross** to close it.
 
-At the bottom are the version that you have, and a **heart**: a click shows how to [support Thula](/docs/why-thula/#support-it). It never asks by itself, and nothing counts who clicks.
+At the bottom is the version that you have. From the next version on, there is also a **heart**: a click shows how to [support Thula](/docs/why-thula/#support-it). It never asks by itself, and nothing counts who clicks.
 
 ## Make it larger or smaller
 
