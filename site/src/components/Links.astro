@@ -2,17 +2,20 @@
 // A heart, for the ways to support Thula, and the logo of GitHub, with a name if there is one in the
 // slot: plain links, nothing is loaded from elsewhere.
 import { REPO } from '../lib/launch.mjs';
+import Gift from './Gift.astro';
+import Popup from './Popup.astro';
 interface Props { github?: boolean; support?: boolean }
 const { github = true, support = true } = Astro.props;
 ---
 
-{support && (
-	<a class="icon-link" href="/docs/why-thula/#support-it" title="You like Thula? Support it" aria-label="Support Thula">
+{support && (<>
+	<a class="icon-link support" href="/docs/why-thula/#support-it" title="You like Thula? Support it" aria-label="Support Thula">
 		<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 			<path d="M12 20.5 3.9 12.6a5.2 5.2 0 0 1 7.35-7.35l.75.75.75-.75a5.2 5.2 0 0 1 7.35 7.35z" />
 		</svg>
 	</a>
-)}
+	<Popup title="Support Thula"><Gift /></Popup>
+</>)}
 {github && (
 	<a class:list={['icon-link', { named: Astro.slots.has('default') }]} href={REPO} rel="noopener" title="The code of Thula, on GitHub" aria-label="The code of Thula, on GitHub">
 		<svg width="22" height="22" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
@@ -21,6 +24,20 @@ const { github = true, support = true } = Astro.props;
 		<slot />
 	</a>
 )}
+
+<script>
+	// Without this, and with a click for another tab, the heart leads to a page that says the same.
+	for (const heart of document.querySelectorAll<HTMLElement>('.support')) {
+		const popup = heart.nextElementSibling as HTMLDialogElement;
+		// Away from the styles of the header, and from a menu that would hide it.
+		document.body.append(popup);
+		heart.addEventListener('click', (e) => {
+			if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+			e.preventDefault();
+			popup.showModal();
+		});
+	}
+</script>
 
 <style>
 	.icon-link { display: inline-grid; place-items: center; width: 2.4rem; height: 2.4rem; color: #1e1e1e; }

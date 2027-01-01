@@ -1,7 +1,8 @@
 ---
 import Base from '../layouts/Base.astro';
 import { link, SYSTEMS } from '../lib/downloads.mjs';
-import { KOFI, STRIPE } from '../lib/launch.mjs';
+import Gift from '../components/Gift.astro';
+import Popup from '../components/Popup.astro';
 import { software, website } from '../lib/schema';
 
 const title = 'Thula: open source voice dictation for Linux, Windows and Mac';
@@ -99,16 +100,8 @@ const models = [
 	</section>
 
 	{SYSTEMS.map(({ name, choices }) => (
-		<dialog id={`get-${name}`} aria-labelledby={`title-${name}`}>
-			<form method="dialog"><button aria-label="Close">×</button></form>
-			<h2 id={`title-${name}`}>Thula for {name}</h2>
-			<div class="gift">
-				<p><b>Thula is free</b><small>A small donation helps</small></p>
-				<div>
-					<a href={STRIPE} target="_blank" rel="noopener">Donate by card</a>
-					<a href={KOFI} target="_blank" rel="noopener">Ko-fi</a>
-				</div>
-			</div>
+		<Popup id={`get-${name}`} title={`Thula for ${name}`}>
+			<Gift />
 			<div class="choices">
 				{choices.map((choice) => (
 					<a class="choice" href={link(choice)}>
@@ -117,7 +110,7 @@ const models = [
 					</a>
 				))}
 			</div>
-		</dialog>
+		</Popup>
 	))}
 </Base>
 
@@ -140,8 +133,6 @@ const models = [
 			e.preventDefault();
 			dialog.showModal();
 		});
-		// Around it, which counts as the dialog itself.
-		dialog.addEventListener('click', (e) => e.target === dialog && dialog.close());
 	}
 
 	// Every picture on the page goes through the same sieve: a darkness from 0 to 1 becomes square dots.
@@ -264,22 +255,12 @@ const models = [
 	.key small { display: block; min-height: 2.6em; margin-top: 1rem; font: 400 1.05rem/1.3 var(--font), sans-serif; letter-spacing: 0; }
 	.key:hover { background: none; color: var(--ink); }
 
-	dialog { margin: auto; width: min(40rem, calc(100vw - 2.5rem)); padding: 0; background: var(--paper); color: var(--ink); border: 2px solid var(--ink); }
-	dialog::backdrop { background: color-mix(in oklab, var(--ink) 55%, transparent); }
-	dialog h2 { font-size: clamp(1.7rem, 4vw, 2.4rem); padding: 1.5rem 4rem 1.25rem 1.5rem; }
-	dialog form button { position: absolute; right: 0.75rem; top: 0.9rem; width: 2.75rem; height: 2.75rem; font: 400 2rem/1 var(--font), sans-serif; color: inherit; background: none; border: 0; cursor: pointer; }
-	dialog form button:hover { background: var(--mid); }
 	.choices { border-top: 2px solid var(--ink); }
 	.choice { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.9rem 1.5rem; text-decoration: none; }
 	.choice + .choice { border-top: 1px solid var(--ink); }
 	.choice:hover { background: var(--mid); }
 	.choice small { display: block; font-size: 1rem; color: var(--soft); }
 	.choice .do { flex: none; background: var(--ink); color: var(--paper); font-weight: 650; padding: 0.6rem 1rem; }
-	.gift { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem 1rem; padding: 0.9rem 1.5rem; background: var(--field); border-top: 2px solid var(--ink); }
-	.gift small { display: block; font-size: 1rem; }
-	.gift div { flex: none; display: flex; gap: 0.6rem; }
-	.gift a { background: var(--paper); font-size: 1rem; font-weight: 650; text-decoration: none; border: 2px solid var(--ink); padding: 0.55rem 1rem; }
-	.gift a:hover { background: var(--ink); color: var(--paper); }
 
 	.app { background: var(--paper); border: 2px solid var(--ink); min-width: 0; padding: 1.25rem; font-size: 0.94rem; line-height: 1.35; }
 	.app button { font: inherit; color: inherit; background: none; border: 0; text-align: left; cursor: pointer; }
@@ -312,7 +293,6 @@ const models = [
 	}
 	@media (max-width: 600px) {
 		.hero { padding-bottom: 3rem; }
-		.gift { flex-direction: column; align-items: flex-start; }
 		h1 { font-size: 17.5vw; }
 		h2 { font-size: 11.5vw; }
 		.whole { font-size: 13vw; }
