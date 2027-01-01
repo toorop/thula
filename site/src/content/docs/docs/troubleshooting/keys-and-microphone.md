@@ -46,10 +46,13 @@ Thula stopped in the middle of a dictation. The next one puts things right, and 
 
 ## The sound does not come back after a dictation
 
-Thula only turns off the speakers that you have ticked in **Settings**, **Dictation**, under [Silent while you talk](/docs/dictating/#your-speakers), and turns them on again at the end. If it was stopped in the middle, start it again: it does it then. You can also turn the sound on yourself, as usual.
+Thula turns [the sound off while you talk](/docs/dictating/#your-speakers), and on again at the end. If it was stopped in the middle, start it again: it does it then. You can also turn the sound on yourself, as usual.
+
+To keep the sound in all your dictations, open **Settings**, then **Dictation**, and turn off **Silent while you talk**.
 
 ## My speakers stay on while I talk
 
-- In **Settings**, **Dictation**, see which output says **In use now**: this is the one to tick.
+- In **Settings**, **Dictation**, see that **Silent while you talk** is on.
+- On a Mac, macOS cannot turn off some outputs, such as most screens.
 - On Linux, Thula uses the command `wpctl`, which comes with WirePlumber. Install the package `wireplumber` if it is missing.
 - With Omarchy, if you already had a script of your own for this, keep only one of the two.

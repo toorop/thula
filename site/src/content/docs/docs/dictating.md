@@ -43,21 +43,15 @@ The microphone is only open while you dictate.
 A program that improves the sound, such as EasyEffects, can stand between your microphone and Thula. Thula records what comes out of it, and the wave still follows your voice.
 
 ## Your speakers
-Your microphone also hears your music, or the person on the other side of a call. Thula can turn your speakers off while you talk.
+Your microphone also hears your music, or the person on the other side of a call. So Thula turns the sound of your computer off while you talk.
 
-Open **Settings**, then **Dictation**. Under **Silent while you talk**, tick your speakers. At the next dictation:
+- The sound stops as soon as Thula listens, and comes back as soon as it does not.
+- It also comes back if you reach the [longest dictation](#talk-normally), and if Thula was stopped in the middle of one, the next time that it starts.
+- If you had turned the sound off yourself, it stays off.
 
-- their sound stops as soon as Thula listens, and comes back as soon as it does not;
-- it also comes back if you reach the [longest dictation](#talk-normally), and if Thula was stopped in the middle of one, the next time that it starts;
-- if you had turned the sound off yourself, it stays off.
+**With headphones**, your microphone hears nothing of them. To keep your music while you talk, open **Settings**, then **Dictation**, and turn off **Silent while you talk**.
 
-**Headphones**: do not tick them, and their sound goes on. Thula looks at the output in use at each dictation: when you go from your speakers to your headphones, there is nothing to change.
-
-At first, nothing is ticked, and Thula never touches your sound.
-
-If your headphones are plugged **into the speakers themselves**, or into the same output as them, your system sees only one output, and Thula cannot tell them apart.
-
-On a Mac, an output that macOS itself cannot turn off is not in the list. This is so for most screens: the sound keys of the keyboard do nothing for them either.
+On a Mac, macOS itself cannot turn off some outputs, such as most screens: the sound keys of the keyboard do nothing for them either. Their sound goes on.
 
 Music goes on without its sound: Thula does not pause it.
 

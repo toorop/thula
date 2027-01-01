@@ -21,8 +21,8 @@ use thula_core::by_hand::Mistake;
 use thula_core::engine::Held;
 use thula_core::openrouter::Model;
 use thula_core::{
-    Choice, Config, Hold, Keys, Logs, Microphone, Microphones, Output, Outputs, Profile, catalog,
-    download, logs, machine, microphone, sound, typed, updates,
+    Choice, Config, Hold, Keys, Logs, Microphone, Microphones, Profile, catalog, download, logs,
+    machine, microphone, typed, updates,
 };
 
 pub struct Page {
@@ -53,7 +53,6 @@ pub struct Page {
     choosing: Option<dictation::Choice>,
     /// Those that are connected, once they are known.
     microphones: Option<Microphones>,
-    outputs: Option<Outputs>,
     /// A new version is being looked for, or why that failed.
     looking: Option<Result<(), String>>,
     /// Where the model in use is, for the page of the engines.
@@ -154,9 +153,7 @@ pub enum Message {
     /// Where the desktop has the keys.
     ChangeKey,
     Microphones(Microphones),
-    Outputs(Outputs),
-    /// Whether it is silent during a dictation.
-    Silent(Output, bool),
+    Silence(bool),
     /// None for the default one.
     Microphone(Option<Microphone>),
     /// The file has a mistake.
@@ -220,7 +217,6 @@ impl Message {
                 | Message::Looked
                 | Message::LookedForUpdate(_)
                 | Message::Microphones(_)
-                | Message::Outputs(_)
         )
     }
 }
@@ -251,7 +247,6 @@ impl Page {
             open: None,
             choosing: None,
             microphones: None,
-            outputs: None,
             looking: None,
             held: None,
             starting: false,
@@ -421,13 +416,9 @@ impl Page {
                 self.microphones = Some(found);
                 return Task::none();
             }
-            Message::Outputs(found) => {
-                self.outputs = Some(found);
-                return Task::none();
-            }
-            Message::Microphone(_) | Message::Silent(..) => {
+            Message::Microphone(_) | Message::Silence(_) => {
                 let saved = match &message {
-                    Message::Silent(output, silent) => sound::save(output, *silent),
+                    Message::Silence(on) => Config::save_silence(*on),
                     Message::Microphone(chosen) => microphone::save(chosen.as_ref()),
                     _ => unreachable!(),
                 };

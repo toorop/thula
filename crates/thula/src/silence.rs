@@ -1,4 +1,4 @@
-//! Silences the output in use while the user talks, if they have asked for it, then gives its
+//! Silences the output in use while the user talks: the microphone would hear it. Then gives its
 //! sound back.
 
 use crate::system::sound;
@@ -13,21 +13,21 @@ impl Silence {
     /// None if there is nothing to silence: the sound must never come back where the user had
     /// turned it off.
     pub fn start(config: &Config) -> Option<Silence> {
-        if config.silent_outputs.is_empty() {
+        if !config.silence {
             return None;
         }
-        begin(config).unwrap_or_else(|e| {
+        begin().unwrap_or_else(|e| {
             logs::error(format!("sound: {e:#}"));
             None
         })
     }
 }
 
-fn begin(config: &Config) -> Result<Option<Silence>> {
+fn begin() -> Result<Option<Silence>> {
     let Some(used) = sound::used()? else {
         return Ok(None);
     };
-    if !config.silent_outputs.iter().any(|one| one.id == used) || sound::is_silent(&used)? {
+    if sound::is_silent(&used)? {
         return Ok(None);
     }
     // Written first: the systems remember a silence, even after they start again.
