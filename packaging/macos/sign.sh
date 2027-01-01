@@ -42,6 +42,9 @@ identity="$(security find-identity -v -p codesigning "$keychain" | awk '/"Develo
 printf '%s\n' "$NOTARY_KEY" > "$work/notary.p8"
 notary=(--key "$work/notary.p8" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER")
 
+# All of them are sent before the first answer, which may take hours for a certificate that Apple
+# has seen little of: on 2026-12-31, the very first one took more than one.
+ids=()
 for image in "$@"; do
   echo "== $image"
   mkdir -p "$work/in"
@@ -54,9 +57,18 @@ for image in "$@"; do
   codesign --verify --strict --verbose=2 "$work/Thula.app"
   "$here/disk.sh" "$work/Thula.app" "$image"
   codesign --timestamp --identifier com.dppst.thula.disk --sign "$identity" "$image"
+  xcrun notarytool submit "$image" "${notary[@]}" --output-format json > "$work/answer.json"
+  ids+=("$(plutil -extract id raw "$work/answer.json")")
+done
 
-  xcrun notarytool submit "$image" "${notary[@]}" --wait --timeout 1h --output-format json > "$work/answer.json"
-  id="$(plutil -extract id raw "$work/answer.json")" status="$(plutil -extract status raw "$work/answer.json")"
+for image in "$@"; do
+  id="${ids[0]}"
+  ids=("${ids[@]:1}")
+  echo "== $image, $id"
+  # It also fails when it has waited too long, without a word of it: the status tells.
+  xcrun notarytool wait "$id" "${notary[@]}" --timeout 4h >/dev/null || true
+  xcrun notarytool info "$id" "${notary[@]}" --output-format json > "$work/answer.json"
+  status="$(plutil -extract status raw "$work/answer.json")"
   echo "Apple says: $status"
   # Even when it is accepted, there may be warnings.
   xcrun notarytool log "$id" "${notary[@]}" || true

@@ -9,6 +9,9 @@ on:
         description: Sign it with the certificate of the maintainer, and have it checked by Apple
         type: boolean
         default: false
+      version:
+        description: For a trial, another version than the one of Cargo.toml, such as 0.1.1
+        default: ''
   push:
     branches: [mac]
     paths: ['crates/**', 'packaging/macos/**', 'Cargo.*', '.github/workflows/mac.yml']
@@ -17,7 +20,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: mac-${{ github.ref }}
+  group: mac-${{ github.ref }}-${{ inputs.version }}
   cancel-in-progress: true
 
 jobs:
@@ -37,6 +40,13 @@ jobs:
         with:
           key: ${{ matrix.arch }}
           cache-on-failure: true
+      - name: Another version, for a trial
+        if: inputs.version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          [[ $VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          sed -i '' "s/^version = .*/version = \"$VERSION\"/" Cargo.toml
       - name: Build Thula.app
         run: packaging/macos/build.sh ${{ matrix.arch }}
       - name: Tests
@@ -64,7 +74,8 @@ jobs:
     needs: mac
     runs-on: macos-15
     environment: release
-    timeout-minutes: 90
+    # Apple may take hours to answer, see sign.sh.
+    timeout-minutes: 300
     steps:
       # By their exact version: another one could not slip in.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
