@@ -16,7 +16,7 @@ Click the notification, or open Thula. **Home** says which version is available,
 | **macOS** | Click **Update**. Thula downloads the new version, closes, and comes back with it. If you may not write in the Applications folder, [do it by hand](/docs/install-mac/#by-hand) |
 | **Ubuntu and Debian** | Click **Download it**, then [install the file](/docs/install-ubuntu/#get-a-new-version) |
 | **Arch Linux** | Click **Download it**, then [install the new `PKGBUILD`](/docs/install-arch/#get-a-new-version) |
-| **Omarchy** | Thula shows [the two commands](/docs/install-linux/#get-a-new-version) to run |
+| **Omarchy** | Click **Download it**, then [install the new `PKGBUILD`](/docs/install-linux/#get-a-new-version). If you have built Thula yourself, it shows [the two commands](/docs/install-linux/#build-it-from-its-code) to run |
 
 When you click **Update**, Thula looks on GitHub again: if an even newer version has come out since, you get that one.
 

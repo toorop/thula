@@ -3,7 +3,7 @@
 import { FILES, SYSTEMS } from '../lib/downloads.mjs';
 
 const { pathname } = Astro.url;
-const here = SYSTEMS.flatMap(({ choices }) => choices).flatMap(({ file, page }) => (file && page === pathname ? [[file, FILES[file]]] : []));
+const here = SYSTEMS.flatMap(({ choices }) => choices).flatMap(({ file, page }) => (page === pathname ? [[file, FILES[file]]] : []));
 ---
 
 {here.length > 0 && (

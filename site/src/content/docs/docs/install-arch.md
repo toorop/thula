@@ -5,10 +5,9 @@ description: Install Thula on Arch Linux with GNOME, from its PKGBUILD, get a ne
 ask: install Thula on Arch Linux
 ---
 
-:::caution[With Omarchy]
-Omarchy is an Arch Linux too, but this package is not for it: it has neither its wave nor its dictation keys. Follow [the page of Omarchy](/docs/install-linux/).
+:::note[With Omarchy]
+The package is the same, and the rest is simpler: follow [the page of Omarchy](/docs/install-linux/).
 :::
-
 ## What you need
 
 - **Arch Linux**, up to date, with **GNOME**. On another desktop, Thula cannot dictate yet.

@@ -8,7 +8,7 @@ export const SYSTEMS = [
 	{ name: 'Linux', about: 'Ubuntu, Debian, Arch Linux, Omarchy', choices: [
 		{ name: 'Ubuntu and Debian', about: 'Ubuntu 26.04 or Debian 13, with GNOME', file: 'thula_amd64.deb', page: '/docs/install-ubuntu/' },
 		{ name: 'Arch Linux', about: 'With GNOME', file: 'PKGBUILD', page: '/docs/install-arch/' },
-		{ name: 'Omarchy', about: 'Built on your computer: the guide says how', page: '/docs/install-linux/' },
+		{ name: 'Omarchy', about: 'With its bar and its dictation keys', file: 'PKGBUILD', page: '/docs/install-linux/' },
 	] },
 	{ name: 'Windows', about: 'Any 64-bit Windows', choices: [
 		{ name: 'Windows', about: 'Any 64-bit Windows', file: 'Thula-Setup.exe', page: '/docs/install-windows/' },
@@ -20,8 +20,8 @@ export const SYSTEMS = [
 ];
 
 /** The address of each file, by its name. */
-export const FILES = Object.fromEntries(SYSTEMS.flatMap(({ choices }) => choices).filter(({ file }) => file).map(({ file }) => [file, `${LATEST}/${file}`]));
+export const FILES = Object.fromEntries(SYSTEMS.flatMap(({ choices }) => choices).map(({ file }) => [file, `${LATEST}/${file}`]));
 
 /** The page that tells how to install a file also downloads it: a page that is left too early
     would cancel its own download. */
-export const link = ({ file, page }) => (file ? `${page}?get=${file}` : page);
+export const link = ({ file, page }) => `${page}?get=${file}`;

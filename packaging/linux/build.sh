@@ -41,6 +41,9 @@ strip --strip-unneeded "$root/usr/bin/thula" $(find "$lib" -type f)
 put 644 packaging/linux/thula.desktop usr/share/applications/com.dppst.thula.desktop
 put 644 packaging/linux/com.dppst.thula.metainfo.xml usr/share/metainfo/com.dppst.thula.metainfo.xml
 put 644 crates/thula-window/icons/app.svg usr/share/icons/hicolor/scalable/apps/thula.svg
+# Thula puts the wave in the bar of Omarchy by itself: crates/thula/src/linux/omarchy.rs.
+put 755 packaging/linux/omarchy-dictation-thula usr/bin/omarchy-dictation-thula
+for file in plugin/*; do put 644 "$file" "usr/share/thula/omarchy/${file##*/}"; done
 for file in extension/*; do put 644 "$file" "usr/share/gnome-shell/extensions/thula@dppst.com/${file##*/}"; done
 packaging/licences.sh "$target" > "$doc/copyright"
 date=$(date -R -d "@${SOURCE_DATE_EPOCH:-$(date +%s)}")

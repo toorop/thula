@@ -102,17 +102,17 @@ const models = [
 		<dialog id={`get-${name}`} aria-labelledby={`title-${name}`}>
 			<form method="dialog"><button aria-label="Close">×</button></form>
 			<h2 id={`title-${name}`}>Thula for {name}</h2>
+			<div class="gift">
+				<p><b>Thula is free, with nothing locked.</b> One person makes it, in their free time. If it saves you some typing, a small donation helps to keep it going.</p>
+				<a href={KOFI} target="_blank" rel="noopener">Buy me a coffee</a>
+			</div>
 			<div class="choices">
 				{choices.map((choice) => (
 					<a class="choice" href={link(choice)}>
 						<span><b>{choice.name}</b><small>{choice.about}</small></span>
-						<span class="do">{choice.file ? 'Download' : 'Read the guide'}</span>
+						<span class="do">Download</span>
 					</a>
 				))}
-			</div>
-			<div class="gift">
-				<p><b>Thula is free, with nothing locked.</b> One person makes it, in their free time. If it saves you some typing, a small donation helps to keep it going.</p>
-				<a href={KOFI} target="_blank" rel="noopener">Buy me a coffee</a>
 			</div>
 		</dialog>
 	))}

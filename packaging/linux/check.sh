@@ -48,6 +48,14 @@ for file in /usr/bin/thula /usr/lib/thula/*.so*; do
   case $file in *vulkan*) continue ;; esac
   if ldd "$file" | grep 'not found'; then echo "FAILED: $file" >&2; exit 1; fi
 done
+if [[ $package != *.deb ]]; then
+  # What Thula asks of Omarchy, which is not here.
+  mkdir -p /usr/share/omarchy
+  for name in omarchy-shell omarchy-plugin-enable; do
+    printf '#!/bin/bash\necho "${0##*/} $*" >> /tmp/omarchy\n' > "/usr/local/bin/$name"
+    chmod +x "/usr/local/bin/$name"
+  done
+fi
 if ldd /usr/bin/thula | grep vulkan; then echo "FAILED: Vulkan has become necessary" >&2; exit 1; fi
 
 thula vocab add Thula tula
@@ -56,14 +64,29 @@ thula daemon & old=$!
 wait_for "the program in memory answers" in_memory
 grep -q '^TryExec=/usr/bin/thula$' ~/.config/autostart/thula.desktop
 echo "ok: it will start with the session"
+if [[ $package != *.deb ]]; then
+  wait_for "the keys of Omarchy start Thula" grep -qx thula ~/.config/omarchy/defaults/dictation
+  diff -r /usr/share/thula/omarchy ~/.config/omarchy/plugins/toorop.thula
+  [[ $(cat /tmp/omarchy) == $'omarchy-shell shell rescanPlugins\nomarchy-plugin-enable toorop.thula' ]]
+  [[ -x /usr/bin/omarchy-dictation-thula ]]
+  echo "ok: the wave is in the bar of Omarchy"
+  # An older wave is replaced, and the choices of the user stay.
+  echo old > ~/.config/omarchy/plugins/toorop.thula/Service.qml
+  echo another > ~/.config/omarchy/defaults/dictation
+fi
 
 # The same version once more is a new file too: the program in memory leaves its place to it.
 put
 wait_for "the new version takes over" other $old
 wait_for "it answers" in_memory
+if [[ $package != *.deb ]]; then
+  wait_for "the new wave takes over" diff -r /usr/share/thula/omarchy ~/.config/omarchy/plugins/toorop.thula
+  [[ $(cat ~/.config/omarchy/defaults/dictation) == another && $(grep -c enable /tmp/omarchy) == 1 ]]
+  echo "ok: the choices of the user stay"
+fi
 if running | grep "/proc/$old/"; then echo "FAILED: the old one is still there" >&2; exit 1; fi
 
 take_away
 wait_for "it stops once it is removed" gone
-[[ ! -e /usr/lib/thula && ! -e /usr/share/gnome-shell/extensions/thula@dppst.com ]]
+[[ ! -e /usr/lib/thula && ! -e /usr/share/thula && ! -e /usr/share/gnome-shell/extensions/thula@dppst.com ]]
 echo "ok: nothing is left"

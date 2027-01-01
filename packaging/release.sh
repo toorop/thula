@@ -97,8 +97,7 @@ notes() {
 | **Mac with an Apple chip** (M1 and later) | \`Thula-aarch64.dmg\` |
 | **Mac with an Intel processor** | \`Thula-x86_64.dmg\` |
 | **Ubuntu 26.04, Debian 13**, with GNOME | \`thula_amd64.deb\` |
-| **Arch Linux**, with GNOME | \`PKGBUILD\` |
-| **Omarchy** | [Built from the code](https://thula.dppst.com/docs/install-linux/) |
+| **Omarchy**, and **Arch Linux** with GNOME | \`PKGBUILD\` |
 
 [How to install it](https://thula.dppst.com/docs/#where-it-works)
 

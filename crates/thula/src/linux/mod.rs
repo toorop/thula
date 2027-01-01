@@ -6,6 +6,7 @@ pub mod clipboard;
 pub mod desktop;
 mod ibus;
 mod notice;
+mod omarchy;
 mod package;
 mod portal;
 pub mod recorder;
@@ -141,6 +142,7 @@ pub fn hold(work: fn() -> Result<()>) -> Result<()> {
 /// Hyprland run the commands.
 pub fn start() {
     package::watch();
+    omarchy::watch();
     tray::open();
     if desktop::gnome() {
         shell::watch();

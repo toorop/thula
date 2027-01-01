@@ -1,6 +1,5 @@
 # Maintainer: Thula <contact@dppst.com>
-# For Arch Linux with GNOME. In an empty folder with this file alone: makepkg -si
-# With Omarchy, take https://thula.dppst.com/docs/install-linux/ instead.
+# For Omarchy, and Arch Linux with GNOME. In an empty folder with this file alone: makepkg -si
 #
 # Nothing is compiled here: it is the program of the package for Debian and Ubuntu.
 # build.sh writes the version and the fingerprint of that package.
@@ -13,7 +12,8 @@ url="https://thula.dppst.com"
 license=('GPL-3.0-only')
 depends=('glibc' 'libgcc' 'libstdc++' 'wayland' 'libxkbcommon' 'pipewire' 'pipewire-audio' 'hicolor-icon-theme')
 optdepends=(
-  'gnome-shell: the desktop it is for, with the extension that shows the wave'
+  'omarchy: the wave in its bar, and its dictation keys'
+  'gnome-shell: the wave, and Right Alt to dictate'
   'vulkan-icd-loader: the graphics card, for a model on this computer'
   'vulkan-driver: the graphics card, for a model on this computer'
   'wireplumber: to silence your speakers while you talk'

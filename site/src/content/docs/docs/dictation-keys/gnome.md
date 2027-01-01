@@ -4,8 +4,8 @@ searchTitle: Dictation key on GNOME, Ubuntu, Debian and Arch
 description: The dictation keys on GNOME, Right Alt and F9, how to accept the second one the first time, and how to choose another one.
 ---
 
-:::note[Being prepared]
-Thula already runs on GNOME. The packages for [Ubuntu and Debian](/docs/install-ubuntu/), and for [Arch Linux](/docs/install-arch/), come with the first version.
+:::note[Install it first]
+There is a package for [Ubuntu and Debian](/docs/install-ubuntu/), and one for [Arch Linux](/docs/install-arch/).
 :::
 
 On GNOME, two keys start a dictation. Hold one of them while you talk, then let go:

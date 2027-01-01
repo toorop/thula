@@ -24,7 +24,7 @@ All of these turn your voice into text where you type. What changes is who choos
 
 | | More than dictation | Computers | Phones |
 |---|---|---|---|
-| **Thula** | No | Linux with Omarchy. Ubuntu, Debian, Arch Linux, Windows and Mac are being prepared | No |
+| **Thula** | No | Windows, Mac, and Linux with Omarchy or GNOME | No |
 | **Handy** | No | Linux, Windows, Mac | No |
 | **VoxType** | Meetings | Linux, Mac | No |
 | **hyprwhspr** | Long recordings, files | Linux | No |
