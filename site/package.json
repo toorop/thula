@@ -5,9 +5,10 @@
   "description": "The site of Thula: its home page and its documentation.",
   "scripts": {
     "changelog": "node scripts/changelog.mjs",
-    "predev": "npm run changelog",
+    "languages": "node scripts/languages.mjs",
+    "predev": "npm run changelog && npm run languages",
     "dev": "astro dev",
-    "prebuild": "npm run changelog",
+    "prebuild": "npm run changelog && npm run languages",
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",

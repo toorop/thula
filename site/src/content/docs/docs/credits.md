@@ -13,7 +13,7 @@ Three things in Thula come from that team:
 
 | What | Where you see it | Licence |
 |---|---|---|
-| **The catalog of the local models**: their languages and sizes, with the mistakes and the speed that Handy's team measured | [**All the models**](/docs/engines/local/#all-the-models) | MIT, © 2025 CJ Pais |
+| **The catalog of the local models**: their languages and sizes, with the mistakes and the speed that Handy's team measured | [**All the models**](/docs/engines/local/#all-the-models), and [**the best one for your language**](/docs/engines/by-language/) | MIT, © 2025 CJ Pais |
 | **[transcribe.cpp](https://github.com/handy-computer/transcribe.cpp)**, the engine that runs these models on your computer | Every dictation with a local model | MIT |
 | **The files of the models**, prepared for that engine and [published on Hugging Face](https://huggingface.co/handy-computer) | Every download | The one of each model |
 

@@ -27,7 +27,7 @@ It is the most accurate of the three that gives its text quickly here:
 - **without one**, or with a graphics chip that shares the memory of the computer, Cohere Transcribe 2 Nano;
 - **if all of them would be slow**, none: [OpenRouter](/docs/engines/openrouter/) is recommended instead, further down the page. Your voice then goes online, so it is up to you.
 
-It is only advice: every model can be downloaded, and you can have several. Thula does not look at your language for this. If yours is not among the 14 of Cohere, take Parakeet Ultra, or look for it in [all the models](/docs/engines/local/#all-the-models).
+It is only advice: every model can be downloaded, and you can have several. Thula does not look at your language for this. If yours is not among the 14 of Cohere, see [the best model for your language](/docs/engines/by-language/).
 
 What Thula has found is also in **All models**, under **Only what runs well on this computer**: the name of the card and its memory, or *No graphics card*.
 

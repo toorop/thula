@@ -30,7 +30,7 @@ Mistakes in 100 words, for three sizes of the same model:
 
 It is getting better: Cohere Transcribe 2 Nano, one of the three that Thula suggests, makes about 5 in French with 528 MB. But it knows 14 languages. Of the 85 that were measured, 36 have no local model in the list that makes fewer than 20.
 
-So Thula shows [how each model does in your language](/docs/engines/local/#all-the-models), when it was measured. And if none is good enough, or if the good one is too big for your computer, you can try an online one.
+So Thula shows how each model does in your language, when it was measured: [here are the best ones](/docs/engines/by-language/). And if none is good enough, or if the good one is too big for your computer, you can try an online one.
 
 ## It does one thing
 

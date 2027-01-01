@@ -24,6 +24,8 @@ Both Cohere models speak English, French, German, Italian, Spanish, Portuguese, 
 
 ## All the models
 
+[Which one for your language?](/docs/engines/by-language/) has the best ones for 85 languages.
+
 **All 78 models, by language** opens the complete list. You can:
 
 - **find a model** by its name;

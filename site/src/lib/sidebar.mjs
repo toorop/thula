@@ -17,7 +17,7 @@ export const sidebar = [
 		label: 'Engines',
 		items: [
 			first('docs/engines', 'Choose an engine'),
-			group('On your computer', 'docs/engines/local', 'docs/engines/your-computer'),
+			group('On your computer', 'docs/engines/local', first('docs/engines/by-language', 'Models by language'), 'docs/engines/your-computer'),
 			'docs/engines/openrouter',
 			'docs/engines/gemini',
 			group(

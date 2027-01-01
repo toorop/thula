@@ -115,7 +115,7 @@ It makes `target/macos/Thula.app` and a disk image, and needs Rust, CMake and th
 cd site && npm install && npm run dev
 ```
 
-A change comes with its page and its line in `CHANGELOG.md`, in the same commit. The changelog of the site is made from that file.
+A change comes with its page and its line in `CHANGELOG.md`, in the same commit. The changelog of the site is made from that file, and the tables of the models by language from `crates/thula-core/catalog/handy.json`.
 
 `npm run pictures` makes the picture for sharing and the icons again. `wrangler dev`, after a build, runs the site as on Cloudflare, with `worker.js`, which gives Markdown to the assistants that ask for it. `wrangler deploy` puts it online.
 
