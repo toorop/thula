@@ -1,7 +1,7 @@
 ---
 title: Install on Omarchy
 searchTitle: Install voice dictation on Linux with Omarchy
-description: Install Thula on Linux with Omarchy, get a new version, and remove it.
+description: Hold a key, talk, and the text is written where your cursor is. Free and open source dictation for Omarchy, with its bar and its dictation keys.
 ask: install Thula on Linux with Omarchy
 ---
 

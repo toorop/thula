@@ -1,12 +1,12 @@
 ---
 title: Thula and the others
-searchTitle: Thula vs Handy, VoxType, OpenWhispr, Superwhisper
-description: Thula, Handy, VoxType, hyprwhspr, OpenWhispr, Spokenly and Superwhisper side by side. What each does, what is open source, what is free, and which one to take.
+searchTitle: Thula vs Handy, Wispr Flow, Superwhisper and others
+description: Thula, Handy, Wispr Flow, Superwhisper, VoxType, OpenWhispr and others side by side. What is open source, what is free, and which one to take.
 ---
 
 All of these turn your voice into text where you type. What changes is who chooses the model, what else they do, and whether you can read their code.
 
-*What is said of the others comes from their own sites, on 30 December 2026. They change fast: check there before you decide.*
+*What is said of the others comes from their own sites, on 30 December 2026, and on 1 January 2027 for Myna, Whispering and Wispr Flow. They change fast: check there before you decide.*
 
 ## Models and price
 
@@ -16,9 +16,12 @@ All of these turn your voice into text where you type. What changes is who choos
 | [**Handy**](#handy) | Yes | All of it | Yes | No, by choice |
 | [**VoxType**](#voxtype) | Yes | All but its own cloud, beyond a limit | Yes | Yes, five services, or a Whisper server |
 | [**hyprwhspr**](#hyprwhspr) | Yes | All of it | Yes | Yes, many services, or your server |
+| [**Myna**](#myna) | Yes | All of it | Yes | No |
+| [**Whispering**](#whispering) | Yes | All of it | Yes | Yes, five services |
 | [**OpenWhispr**](#openwhispr) | Yes | With local models or your own keys | Yes | Yes, many services, or your server |
 | [**Spokenly**](#spokenly) | No | With local models or your own keys | Yes | Yes, many services, or your server |
 | [**Superwhisper**](#superwhisper) | No | With local Whisper models | Yes, some in the paid plan | In the paid plan |
+| [**Wispr Flow**](#wispr-flow) | No | Up to a number of words each week | No | No, its own models |
 
 ## What else they do, and where
 
@@ -28,9 +31,12 @@ All of these turn your voice into text where you type. What changes is who choos
 | **Handy** | No | Linux, Windows, Mac | No |
 | **VoxType** | Meetings | Linux, Mac | No |
 | **hyprwhspr** | Long recordings, files | Linux | No |
+| **Myna** | Live captions, translation | Linux with GNOME | No |
+| **Whispering** | No | Linux, Windows, Mac with an Apple chip | No |
 | **OpenWhispr** | Meetings, notes, assistant | Linux, Windows, Mac | Yes |
 | **Spokenly** | Meetings on Mac, files, assistant | Linux, Windows, Mac | Yes |
 | **Superwhisper** | Meetings on Mac, files, AI modes | Linux, Windows, Mac | Yes |
+| **Wispr Flow** | Meetings, notes | Linux, Windows, Mac | Yes |
 
 ## Handy
 
@@ -56,6 +62,20 @@ The closest to Thula in spirit: free, open source, one job. It works entirely on
 
 **Take Thula** if you prefer a window with fewer choices, or the same application on Windows and Mac.
 
+## Myna
+
+[Myna](https://ubuntu.com/blog/myna-speech-to-text-technology-preview-available) is made by Canonical, for Ubuntu with GNOME. Free and open source, and your voice stays on your computer. It is a preview for now, installed from a terminal. It also works on Ubuntu 24.04, where Thula does not.
+
+**Take Myna** if you are on Ubuntu, if local models are all you need, and if a few rough edges do not bother you.
+
+**Take Thula** if you also want online models, or the same application on Windows and Mac.
+
+## Whispering
+
+[Whispering](https://epicenter.so/whispering/) is close to Thula: free, open source, with models on your computer or online ones with your own key: OpenAI, Groq, Deepgram, ElevenLabs or Mistral.
+
+**Take Whispering** if you use Deepgram or ElevenLabs. **Take Thula** if you want Gemini or OpenRouter, a longer list of local models, or if your Mac has an Intel processor.
+
 ## OpenWhispr
 
 Open source too, with local and online models. It goes much further than dictation: meetings with the names of who speaks, notes, an assistant, spaces for teams.
@@ -74,11 +94,19 @@ Polished, with modes that rewrite what you say. The free plan has the Whisper mo
 
 **Take Superwhisper** if you want an AI to rewrite your mails while you dictate them. **Take Thula** if you want to choose any model without a paid plan.
 
+## Wispr Flow
+
+[Wispr Flow](https://wisprflow.ai) is the one that many others are compared with. It puts what you say in good shape while it writes, takes notes in meetings, and works on computers and phones. Your voice [always goes to its servers](https://wisprflow.ai/data-controls), and you do not choose the model. The free plan has a limit of words each week. Without it, [the price](https://wisprflow.ai/pricing) is $15 a month, or $12 if you pay for a year. The code is closed.
+
+**Take Wispr Flow** if you want the same dictation on your phone, or a text that is rewritten for you, and if it does not bother you that your voice goes online.
+
+**Take Thula** if you want to choose the model, keep your voice on your computer, or dictate without a subscription.
+
 ## Where Thula is behind
 
 - It is young: the first version came out in January 2027.
 - It is not signed for Windows yet: [Windows](/docs/install-windows/#windows-protected-your-pc) will warn you the first time.
-- On Linux, it only works with [Omarchy](/docs/install-linux/), or under GNOME, on [Ubuntu, Debian](/docs/install-ubuntu/) and [Arch Linux](/docs/install-arch/). Handy, VoxType and hyprwhspr work on many more desktops.
+- On Linux, it only works with [Omarchy](/docs/install-linux/), or under GNOME, on [Ubuntu, Debian](/docs/install-ubuntu/) and [Arch Linux](/docs/install-arch/). Handy, VoxType, hyprwhspr and Wispr Flow work on many more desktops.
 - There is no application for the phone, and none is planned for now.
 - The text comes when you let go of the key, not while you talk.
 

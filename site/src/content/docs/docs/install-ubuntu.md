@@ -1,9 +1,11 @@
 ---
 title: Install on Ubuntu and Debian
-searchTitle: Install open source dictation on Ubuntu and Debian
-description: Install Thula on Ubuntu 26.04 and Debian 13 with GNOME, get a new version, and remove it.
+searchTitle: Speech to text on Ubuntu and Debian with GNOME
+description: Hold a key, talk, and the text is written where your cursor is. Free and open source dictation for Ubuntu 26.04 and Debian 13 with GNOME. How to install it.
 ask: install Thula on Ubuntu or Debian
 ---
+
+Thula is voice dictation for your desktop: you hold a key, you talk, you let go, and the text is written where your cursor is. With a model on your computer, or an online one.
 
 ## What you need
 

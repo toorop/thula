@@ -1,7 +1,7 @@
 ---
 title: Install on Arch Linux
 searchTitle: Install open source dictation on Arch Linux with GNOME
-description: Install Thula on Arch Linux with GNOME, from its PKGBUILD, get a new version, and remove it.
+description: Hold a key, talk, and the text is written where your cursor is. Free and open source dictation for Arch Linux with GNOME, installed from its PKGBUILD.
 ask: install Thula on Arch Linux
 ---
 

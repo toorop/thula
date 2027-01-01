@@ -1,7 +1,7 @@
 ---
 title: Install on a Mac
 searchTitle: Install open source dictation on macOS
-description: Install Thula on macOS, allow the microphone and the keys, get a new version, and remove it.
+description: Hold a key, talk, and the text is written where your cursor is. Free and open source dictation for Mac, with an Apple chip or an Intel processor. How to install it.
 ask: install Thula on my Mac
 ---
 

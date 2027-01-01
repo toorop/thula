@@ -1,7 +1,7 @@
 ---
 title: Install on Windows
 searchTitle: Install open source dictation on Windows
-description: Install Thula on Windows, get a new version, and remove it.
+description: Hold a key, talk, and the text is written where your cursor is. Free and open source dictation for any 64-bit Windows. How to install, update and remove it.
 ask: install Thula on Windows
 ---
 

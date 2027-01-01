@@ -1,11 +1,12 @@
 ---
 // The ways to support Thula, in a popup. `why`: with a few more words, for who has asked.
+// It comes first in the page: `data-nosnippet` keeps Google from showing it under a result.
 import { KOFI, STRIPE } from '../lib/launch.mjs';
 interface Props { why?: boolean }
 const { why = false } = Astro.props;
 ---
 
-<div class:list={['gift', { why }]}>
+<div class:list={['gift', { why }]} data-nosnippet>
 	{why ? (<>
 		<p>One person makes Thula, in their free time, and keeps it working on Linux, Windows and Mac. It is free, with nothing locked, whether you give or not.</p>
 		<p>If it saves you some typing every day, a small donation helps. <b>Thank you!</b></p>
