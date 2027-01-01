@@ -1,6 +1,29 @@
-# Thula
+<p align="center">
+  <a href="https://thula.dppst.com"><img src="crates/thula-window/icons/app.svg" alt="The icon of Thula: the rune ansuz" width="96" height="96"></a>
+</p>
 
-Voice dictation, with the model of your choice: an online service with your own key, or a model that runs on your computer. In Old Norse, a thula is a spoken poem. The next one is yours.
+<h1 align="center">Thula</h1>
+
+<p align="center">
+  <strong>Voice dictation for Linux, Windows and Mac, with the model of your choice:<br>on your computer, or online with your own key.</strong>
+</p>
+
+<p align="center">
+  <a href="https://thula.dppst.com"><strong>Website</strong></a> ·
+  <a href="https://thula.dppst.com/#get">Download</a> ·
+  <a href="https://thula.dppst.com/docs/">Documentation</a> ·
+  <a href="CHANGELOG.md">Changelog</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/toorop/thula/releases/latest"><img src="https://img.shields.io/github/v/release/toorop/thula?label=release&labelColor=1e1e1e&color=a9e6bd" alt="The last version"></a>
+  <a href="https://github.com/toorop/thula/releases"><img src="https://img.shields.io/github/downloads/toorop/thula/total?label=downloads&labelColor=1e1e1e&color=a9e6bd" alt="How many downloads"></a>
+  <a href="https://github.com/toorop/thula/actions/workflows/linux.yml"><img src="https://img.shields.io/github/actions/workflow/status/toorop/thula/linux.yml?branch=linux&label=linux&labelColor=1e1e1e" alt="The last build for Linux"></a>
+  <a href="https://github.com/toorop/thula/actions/workflows/mac.yml"><img src="https://img.shields.io/github/actions/workflow/status/toorop/thula/mac.yml?branch=mac&label=mac&labelColor=1e1e1e" alt="The last build for Mac"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL%20v3-a9e6bd?labelColor=1e1e1e" alt="License: GPL v3"></a>
+</p>
+
+> In Old Norse, a *thula* is a spoken poem. The next one is yours.
 
 **You hold a key, you talk, you let go: the text is written where your cursor is.** In a mail, a chat, a terminal, a code editor.
 
