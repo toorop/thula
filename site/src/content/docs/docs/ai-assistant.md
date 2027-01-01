@@ -36,7 +36,7 @@ Read https://thula.dppst.com/docs/vocabulary.md, then add these words to my voca
 
 ## Let it teach Thula your words
 
-If you dictate to an assistant that works on your computer, it sees the words that come out wrong, and often understands what you meant. It can then add the correction to your [vocabulary](/docs/vocabulary/) by itself, and the next dictation has it right.
+If you [dictate to an assistant](/docs/claude-code/) that works on your computer, it sees the words that come out wrong, and often understands what you meant. It can then add the correction to your [vocabulary](/docs/vocabulary/) by itself, and the next dictation has it right.
 
 Put this in the instructions that it reads in every project. For Claude Code, it is the file `~/.claude/CLAUDE.md`; for Codex, `~/.codex/AGENTS.md`:
 

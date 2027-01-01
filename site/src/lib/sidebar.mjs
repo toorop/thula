@@ -35,6 +35,7 @@ export const sidebar = [
 		label: 'Every day',
 		items: [
 			'docs/dictating',
+			first('docs/claude-code', 'Claude Code and Codex'),
 			group('Dictation keys', first('docs/dictation-keys', 'Choose your keys'), 'docs/dictation-keys/windows', 'docs/dictation-keys/mac', 'docs/dictation-keys/omarchy', 'docs/dictation-keys/gnome'),
 			'docs/profiles',
 			'docs/language-and-style',

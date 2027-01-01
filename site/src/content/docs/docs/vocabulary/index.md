@@ -64,7 +64,7 @@ An import only adds. Your own words always win, and the files of the other appli
 
 ## Let your AI assistant do it
 
-If you dictate to Claude Code, Codex or another assistant that works on your computer, it can [add the corrections by itself](/docs/ai-assistant/#let-it-teach-thula-your-words) when it sees a word that was misheard.
+If you [dictate to Claude Code, Codex](/docs/claude-code/) or another assistant that works on your computer, it can [add the corrections by itself](/docs/ai-assistant/#let-it-teach-thula-your-words) when it sees a word that was misheard.
 
 ## From a terminal, or in a file
 
