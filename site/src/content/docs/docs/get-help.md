@@ -23,6 +23,7 @@ You would like to add something to Thula? [Ask before you write any code](https:
 ## What to write
 
 - **Your system**: Windows 11, macOS 26, Omarchy, and so on.
+- **The version of Thula**, at the bottom of its window.
 - **What you did**, what you expected, and what happened.
 - **The message** of Thula, word for word, if there was one.
 - **The engine** that you use.

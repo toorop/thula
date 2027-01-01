@@ -13,13 +13,14 @@ body:
     id: system
     attributes:
       label: Your system
-      options: [Linux with Omarchy, Ubuntu or Debian, Another Linux, Windows, Mac with an Apple chip, Mac with an Intel processor]
+      options: [Linux with Omarchy, Ubuntu or Debian, Arch Linux with GNOME, Another Linux, Windows, Mac with an Apple chip, Mac with an Intel processor]
     validations:
       required: true
   - type: input
     id: version
     attributes:
       label: The version of Thula
+      description: At the bottom of its window.
     validations:
       required: true
   - type: input

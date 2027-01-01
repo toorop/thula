@@ -1,10 +1,13 @@
-name: An idea
+name: An idea, or a new feature
 description: Ask here before you write any code.
 labels: [idea]
 body:
   - type: markdown
     attributes:
-      value: Thula wants to stay simple: do the essential, and do it well. The answer will often be no, even to a good idea. Please wait for a yes before you start to write code.
+      value: |
+        Thula wants to stay simple: do the essential, and do it well. The answer will often be no, even to a good idea.
+
+        **Please wait for a yes before you write any code**: a pull request for a feature that nobody has agreed on is closed. [What will not be added](https://github.com/toorop/thula/blob/main/CONTRIBUTING.md#you-have-an-idea).
   - type: textarea
     id: need
     attributes:
