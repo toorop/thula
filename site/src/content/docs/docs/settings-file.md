@@ -59,6 +59,7 @@ model = "~/.local/share/thula/models/cohere-transcribe-2.0-Q8_0.gguf"
 | `final_space` | Adds a space after the end of a sentence | `true` |
 | `max_minutes` | How long a dictation can last | `10` |
 | `dictation_keys` | The [keys to hold](/docs/dictation-keys/), as `["Ctrl + Windows", "F8"]`. Not used with Omarchy nor GNOME, which have the keys | `["Ctrl + Windows"]`, or `["Right Cmd"]` on a Mac |
+| `silence` | [Turns the sound off](/docs/dictating/#your-speakers) while you talk | `true` |
 | `history` | Remembers the last texts, in memory | `true` |
 | `autostart` | Starts with the computer | `true` |
 | `zoom` | The size of the window, in percent, from 60 to 150. Changed in the file, it is seen the next time that the window opens | `100` |
@@ -70,15 +71,6 @@ model = "~/.local/share/thula/models/cohere-transcribe-2.0-Q8_0.gguf"
 |---|---|---|
 | `model` | The GGUF file to use | Cohere Transcribe 2, in the models folder |
 | `url` | Where models are downloaded from: Hugging Face, or a copy of it | `"https://huggingface.co"` |
-
-## `[[silent_outputs]]`
-
-One for each output to [turn off while you talk](/docs/dictating/#your-speakers). Without any, none is.
-
-| Name | What it is |
-|---|---|
-| `id` | What the system calls it. With Linux, the `node.name` of PipeWire |
-| `name` | What the window shows |
 
 ## `[updates]`
 

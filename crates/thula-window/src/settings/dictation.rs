@@ -1,5 +1,5 @@
 //! The keys that are held to dictate, one being chosen by pressing it, the microphone,
-//! and the outputs that go silent meanwhile.
+//! and the sound of the computer meanwhile.
 
 use super::{Message, Page, Place, Settings, background};
 use crate::{KeysOf, look};
@@ -9,7 +9,7 @@ use iced::widget::{column, container, row};
 use iced::{Element, Task};
 use iced::{mouse, window};
 use thula_core::hold::{Choosing, Pressed};
-use thula_core::{Hold, Microphone, Output};
+use thula_core::{Hold, Microphone};
 
 const MAC: bool = cfg!(target_os = "macos");
 
@@ -139,10 +139,7 @@ impl Page {
     /// Again every second: one may be plugged in.
     pub(super) fn look_for_devices(&self) -> Task<Message> {
         match self.place {
-            Place::Dictation => Task::batch([
-                background(self.program.microphones).map(Message::Microphones),
-                background(self.program.outputs).map(Message::Outputs),
-            ]),
+            Place::Dictation => background(self.program.microphones).map(Message::Microphones),
             _ => Task::none(),
         }
     }
@@ -152,7 +149,7 @@ impl Page {
         // Out of the way of what is being done.
         if self.choosing.is_none() {
             page.push(self.microphone(settings));
-            page.push(self.outputs(settings));
+            page.push(self.sound(settings));
         }
         page
     }
@@ -182,29 +179,15 @@ impl Page {
         look::panel("Microphone", rows)
     }
 
-    fn outputs<'a>(&'a self, settings: &'a Settings) -> Element<'a, Message> {
-        let silent = &settings.config.silent_outputs;
-        let known = self.outputs.as_ref();
-        let all = known.map_or(&[][..], |found| &found.all);
-        let used = known.and_then(|found| found.default.as_ref());
-        let is = |one: &Output| silent.iter().any(|silent| silent.id == one.id);
-        let line = |one: &Output, note: Option<&str>| {
-            let click = Message::Silent(one.clone(), !is(one));
-            look::choice(is(one), one.name.clone(), note.map(Into::into), click)
-        };
-        let about = "Tick your speakers, so that your microphone does not hear them. What you \
-                     leave out, such as headphones, keeps its sound.";
-        let about = container(look::say(about)).padding(iced::Padding::ZERO.bottom(6));
-        let mut rows = vec![about.into()];
-        rows.extend(all.iter().map(|one| {
-            let now = Some(&one.id) == used;
-            line(one, now.then_some("In use now"))
-        }));
-        let gone = silent
-            .iter()
-            .filter(|one| known.is_some() && !all.iter().any(|there| there.id == one.id));
-        rows.extend(gone.map(|one| line(one, Some("Not connected"))));
-        look::panel("Silent while you talk", rows)
+    fn sound<'a>(&self, settings: &Settings) -> Element<'a, Message> {
+        let on = settings.config.silence;
+        let line = look::choice(
+            on,
+            "Silent while you talk".into(),
+            Some("Your microphone does not hear your speakers. Not needed with headphones".into()),
+            Message::Silence(!on),
+        );
+        look::panel("Sound", [line])
     }
 
     fn keys<'a>(&'a self, settings: &'a Settings) -> Vec<Element<'a, Message>> {

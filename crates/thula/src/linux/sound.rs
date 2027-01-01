@@ -1,31 +1,15 @@
 //! The outputs of PipeWire, and their silence.
 
-use super::recorder::{Node, dump, nodes, used as named};
+use super::recorder::{dump, nodes, used as named};
 use anyhow::{Context, Result, bail};
 use std::process::{Command, Stdio};
-use thula_core::logs;
-use thula_core::sound::{Output, Outputs};
 
 /// A program such as EasyEffects makes a virtual one.
 const OUTPUTS: [&str; 2] = ["Audio/Sink", "Audio/Sink/Virtual"];
-const DEFAULT: &str = "default.audio.sink";
-
-/// Those that are connected.
-pub fn outputs() -> Outputs {
-    let all = dump().unwrap_or_else(|e| {
-        logs::error(format!("outputs: {e:#}"));
-        Default::default()
-    });
-    let output = |Node { id, name, .. }| Output { id, name };
-    Outputs {
-        default: named(&all, DEFAULT),
-        all: nodes(&all, &OUTPUTS).into_iter().map(output).collect(),
-    }
-}
 
 /// The one that the system uses now.
 pub fn used() -> Result<Option<String>> {
-    Ok(named(&dump()?, DEFAULT))
+    Ok(named(&dump()?, "default.audio.sink"))
 }
 
 pub fn is_silent(id: &str) -> Result<bool> {

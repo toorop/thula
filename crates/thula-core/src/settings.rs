@@ -25,6 +25,7 @@ pub(crate) struct Change {
     pub language: Option<String>,
     pub dictation_keys: Option<Vec<Hold>>,
     pub autostart: Option<bool>,
+    pub silence: Option<bool>,
     pub history: Option<bool>,
     pub logs: Option<&'static str>,
     pub zoom: Option<u16>,
@@ -77,6 +78,9 @@ impl Change {
         }
         if let Some(on) = self.autostart {
             set(settings.as_table_mut(), "autostart", on);
+        }
+        if let Some(on) = self.silence {
+            set(settings.as_table_mut(), "silence", on);
         }
         if let Some(on) = self.history {
             set(settings.as_table_mut(), "history", on);

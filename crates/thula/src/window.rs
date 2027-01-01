@@ -1,6 +1,6 @@
 //! Opens the window, in a program of its own: closed, it uses nothing.
 
-use crate::system::{self, autostart, desktop, recorder, sound};
+use crate::system::{self, autostart, desktop, recorder};
 use crate::{daemon, paths};
 use anyhow::{Context, Result};
 use std::fs::File;
@@ -31,7 +31,6 @@ pub fn run(at: Option<At>) -> Result<()> {
         keys: system::keys(),
         blocked: system::blocked,
         microphones: recorder::microphones,
-        outputs: sound::outputs,
         changed,
         texts,
         copy: system::copy(),

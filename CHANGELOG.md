@@ -13,7 +13,7 @@ The first public version, 0.9, is being prepared. Here is what it does so far.
 - **Your clipboard comes back** as it was, pictures and files included.
 - **Nothing is lost**: a dictation that failed is kept, and can be tried again.
 - **Your microphone**: the default one of the system, or one that you choose.
-- **Your speakers go silent while you talk**, if you want, so that your microphone does not hear them. Your headphones keep their sound.
+- **Your computer goes silent while you talk**, so that your microphone does not hear it. With headphones, one click keeps the sound.
 
 ### Engines
 - **Models on your computer**: 78 to choose from, with their languages, their size, and what runs well on your machine. Thula recommends one.
