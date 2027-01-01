@@ -3,6 +3,7 @@
 // the reader wants help with.
 import { SITE } from '../../lib/launch.mjs';
 import { markdownUrl } from '../../lib/markdown';
+import Download from '../Download.astro';
 
 const { entry, id } = Astro.locals.starlightRoute;
 const prompt = entry.data.ask
@@ -17,6 +18,7 @@ const prompt = entry.data.ask
 		<button type="button" data-page={markdownUrl(id)} title="The whole page, as Markdown">Copy this page</button>
 	</p>
 )}
+<Download />
 
 <style>
 	h1 { margin-top: 1rem; font-size: var(--sl-text-h1); line-height: var(--sl-line-height-headings); font-weight: 600; color: var(--sl-color-white); }

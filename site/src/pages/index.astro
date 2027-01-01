@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
-import { KOFI, LATEST } from '../lib/launch.mjs';
+import { link, SYSTEMS } from '../lib/downloads.mjs';
+import { KOFI } from '../lib/launch.mjs';
 import { software, website } from '../lib/schema';
 
 const title = 'Thula: open source voice dictation for Linux, Windows and Mac';
@@ -94,23 +95,27 @@ const models = [
 	<section class="wrap three rune" id="get">
 		<div class="title"><h2>Say something.</h2><p>In Old Norse, a thula is a spoken poem. The next one is yours.</p></div>
 		<canvas id="rune" role="img" aria-label="The rune ansuz, drawn in square dots"></canvas>
-		<div class="system">
-			<a class="key" href={`${LATEST}/thula_amd64.deb`} data-next="/docs/install-ubuntu/">Linux<small>Ubuntu 26.04 and Debian 13, with GNOME</small></a>
-			<p>Others: <a href="/docs/install-arch/">Arch Linux</a>, <a href="/docs/install-linux/">Omarchy</a></p>
-		</div>
-		<div class="system">
-			<a class="key" href={`${LATEST}/Thula-Setup.exe`} data-next="/docs/install-windows/">Windows<small>Any 64-bit Windows</small></a>
-			<p>A warning? <a href="/docs/install-windows/#windows-protected-your-pc">Why, and what to do</a></p>
-		</div>
-		<div class="system">
-			<a class="key" href={`${LATEST}/Thula-aarch64.dmg`} data-next="/docs/install-mac/">Mac<small>With an Apple chip, M1 and later</small></a>
-			<p>Older Mac: <a href={`${LATEST}/Thula-x86_64.dmg`} data-next="/docs/install-mac/">with an Intel processor</a></p>
-		</div>
-		<p class="next" role="status" hidden>
-			<span><b>Your download has started.</b> Next: <a>how to install it</a>.</span>
-			<span>Thula is free. If you enjoy it, you can <a href={KOFI}>buy me a coffee</a>.</span>
-		</p>
+		{SYSTEMS.map(({ name, about, choices }) => <a class="key" href={choices[0].page} data-system={name}>{name}<small>{about}</small></a>)}
 	</section>
+
+	{SYSTEMS.map(({ name, choices }) => (
+		<dialog id={`get-${name}`} aria-labelledby={`title-${name}`}>
+			<form method="dialog"><button aria-label="Close">×</button></form>
+			<h2 id={`title-${name}`}>Thula for {name}</h2>
+			<div class="choices">
+				{choices.map((choice) => (
+					<a class="choice" href={link(choice)}>
+						<span><b>{choice.name}</b><small>{choice.about}</small></span>
+						<span class="do">{choice.file ? 'Download' : 'Read the guide'}</span>
+					</a>
+				))}
+			</div>
+			<div class="gift">
+				<p><b>Thula is free, with nothing locked.</b> One person makes it, in their free time. If it saves you some typing, a small donation helps to keep it going.</p>
+				<a href={KOFI} target="_blank" rel="noopener">Buy me a coffee</a>
+			</div>
+		</dialog>
+	))}
 </Base>
 
 <script>
@@ -124,12 +129,17 @@ const models = [
 		});
 	}
 
-	const next = document.querySelector<HTMLElement>('.next')!;
-	for (const file of document.querySelectorAll<HTMLElement>('[data-next]'))
-		file.addEventListener('click', () => {
-			next.querySelector('a')!.setAttribute('href', file.dataset.next!);
-			next.hidden = false;
+	// Without this, and with a click for another tab, the link leads to the page that tells how to install it.
+	for (const system of document.querySelectorAll<HTMLElement>('[data-system]')) {
+		const dialog = document.querySelector<HTMLDialogElement>(`#get-${system.dataset.system}`)!;
+		system.addEventListener('click', (e) => {
+			if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+			e.preventDefault();
+			dialog.showModal();
 		});
+		// Around it, which counts as the dialog itself.
+		dialog.addEventListener('click', (e) => e.target === dialog && dialog.close());
+	}
 
 	// Every picture on the page goes through the same sieve: a darkness from 0 to 1 becomes square dots.
 	type Darkness = (x: number, y: number) => number;
@@ -249,10 +259,22 @@ const models = [
 	.rune canvas { height: clamp(240px, 26vw, 460px); }
 	.key { background: var(--ink); color: var(--paper); text-decoration: none; font: var(--title) clamp(1.5rem, 2.6vw, 2.75rem) / 1 var(--font), sans-serif; font-stretch: 118%; letter-spacing: -0.03em; padding: 1.6rem 1.5rem; border: 2px solid var(--ink); }
 	.key small { display: block; min-height: 2.6em; margin-top: 1rem; font: 400 1.05rem/1.3 var(--font), sans-serif; letter-spacing: 0; }
-	.system { display: grid; grid-template-rows: 1fr auto; gap: 0.9rem; }
-	.next { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 2rem; padding: 1.25rem 1.5rem; background: var(--paper); border: 2px solid var(--ink); font-size: 1.1rem; }
-	.next[hidden] { display: none; }
 	.key:hover { background: none; color: var(--ink); }
+
+	dialog { margin: auto; width: min(40rem, calc(100vw - 2.5rem)); padding: 0; background: var(--paper); color: var(--ink); border: 2px solid var(--ink); }
+	dialog::backdrop { background: color-mix(in oklab, var(--ink) 55%, transparent); }
+	dialog h2 { font-size: clamp(1.7rem, 4vw, 2.4rem); padding: 1.5rem 4rem 1.25rem 1.5rem; }
+	dialog form button { position: absolute; right: 0.75rem; top: 0.9rem; width: 2.75rem; height: 2.75rem; font: 400 2rem/1 var(--font), sans-serif; color: inherit; background: none; border: 0; cursor: pointer; }
+	dialog form button:hover { background: var(--mid); }
+	.choices { border-top: 2px solid var(--ink); }
+	.choice { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.9rem 1.5rem; text-decoration: none; }
+	.choice + .choice { border-top: 1px solid var(--ink); }
+	.choice:hover { background: var(--mid); }
+	.choice small { display: block; font-size: 1rem; color: var(--soft); }
+	.choice .do { flex: none; background: var(--ink); color: var(--paper); font-weight: 650; padding: 0.6rem 1rem; }
+	.gift { display: flex; align-items: center; gap: 1rem 1.5rem; padding: 1.25rem 1.5rem; background: var(--field); border-top: 2px solid var(--ink); font-size: 1rem; line-height: 1.45; }
+	.gift a { flex: none; background: var(--paper); font-weight: 650; text-decoration: none; border: 2px solid var(--ink); padding: 0.55rem 1rem; }
+	.gift a:hover { background: var(--ink); color: var(--paper); }
 
 	.app { background: var(--paper); border: 2px solid var(--ink); min-width: 0; padding: 1.25rem; font-size: 0.94rem; line-height: 1.35; }
 	.app button { font: inherit; color: inherit; background: none; border: 0; text-align: left; cursor: pointer; }
@@ -285,6 +307,7 @@ const models = [
 	}
 	@media (max-width: 600px) {
 		.hero { padding-bottom: 3rem; }
+		.gift { flex-direction: column; align-items: flex-start; }
 		h1 { font-size: 17.5vw; }
 		h2 { font-size: 11.5vw; }
 		.whole { font-size: 13vw; }

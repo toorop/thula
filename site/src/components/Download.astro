@@ -1,0 +1,33 @@
+---
+// At the top of a page that tells how to install a file: downloads it, when the home page asks.
+import { FILES, SYSTEMS } from '../lib/downloads.mjs';
+
+const { pathname } = Astro.url;
+const here = SYSTEMS.flatMap(({ choices }) => choices).flatMap(({ file, page }) => (file && page === pathname ? [[file, FILES[file]]] : []));
+---
+
+{here.length > 0 && (
+	<p class="download" role="status" hidden data-files={JSON.stringify(Object.fromEntries(here))}>
+		<b>Your download is starting.</b> Here is how to install it. Nothing comes? <a>Download it again</a>.
+	</p>
+)}
+
+<style>
+	.download { margin-top: 1rem; padding: 0.8rem 1rem; background: var(--t-field); border: 2px solid var(--t-ink); color: var(--t-ink); }
+	.download[hidden] { display: none; }
+	a { color: inherit; font-weight: 600; text-underline-offset: 3px; }
+</style>
+
+<script>
+	const told = document.querySelector<HTMLElement>('.download');
+	const asked = new URLSearchParams(location.search).get('get');
+	// Only the files that this page knows, whatever the address asks for.
+	const file = new Map(Object.entries<string>(JSON.parse(told?.dataset.files ?? '{}'))).get(asked ?? '');
+	if (told && file) {
+		told.querySelector('a')!.href = file;
+		told.hidden = false;
+		// The page can be reloaded, or its address given to somebody, without another download.
+		history.replaceState(null, '', location.pathname + location.hash);
+		location.href = file;
+	}
+</script>

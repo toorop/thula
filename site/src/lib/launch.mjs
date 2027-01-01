@@ -2,8 +2,6 @@
 export const PUBLIC = true;
 export const SITE = 'https://thula.dppst.com';
 export const REPO = 'https://github.com/toorop/thula';
-/** The last version, whichever it is: packaging/release.sh never changes the names of the files. */
-export const LATEST = `${REPO}/releases/latest/download`;
 export const KOFI = 'https://ko-fi.com/dppst';
 
 /** Umami, on a server of Stéphane: visits are counted without cookies. Only the real address is counted. */
@@ -12,6 +10,7 @@ const UMAMI = '082861c4-cebd-48fc-bcad-1b3fff3977f9';
 /** The name of a click on a link that leaves the site, in Umami. Runs in the browser. */
 export function clickName(href, host) {
 	const url = new URL(href);
+	if (url.host === host && url.searchParams.has('get')) return 'download';
 	if (!/^https?:$/.test(url.protocol) || (url.host === host && !/\.(exe|dmg|zip|gz|AppImage)$/.test(url.pathname))) return;
 	if (url.host === host || /^\/toorop\/thula\/releases\/./.test(url.pathname)) return 'download';
 	return { 'ko-fi.com': 'ko-fi', 'github.com': 'github' }[url.host] ?? 'link';
