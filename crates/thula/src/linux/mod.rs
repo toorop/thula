@@ -7,7 +7,7 @@ pub mod desktop;
 mod ibus;
 mod notice;
 mod omarchy;
-mod package;
+pub mod package;
 mod portal;
 pub mod recorder;
 mod shell;

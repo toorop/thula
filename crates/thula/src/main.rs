@@ -88,7 +88,9 @@ fn run() -> i32 {
         [command @ ("start" | "stop" | "toggle" | "quit")] => daemon::send(command).map(drop),
         // From the list of applications: nothing else may have started Thula yet.
         #[cfg(target_os = "linux")]
-        ["window"] if system::desktop::gnome() => daemon::wake().and_then(|()| window::run(None)),
+        ["window"] if system::desktop::gnome() || system::package::is_mine() => {
+            daemon::wake().and_then(|()| window::run(None))
+        }
         ["window"] => window::run(None),
         ["window", page] if let Some(at) = At::named(page) => window::run(Some(at)),
         ["history"] => history(),

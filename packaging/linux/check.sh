@@ -51,10 +51,11 @@ done
 if [[ $package != *.deb ]]; then
   # What Thula asks of Omarchy, which is not here.
   mkdir -p /usr/share/omarchy
-  for name in omarchy-shell omarchy-plugin-enable; do
+  for name in omarchy-shell omarchy-plugin-enable omarchy-dictation-use omarchy-restart-hyprctl; do
     printf '#!/bin/bash\necho "${0##*/} $*" >> /tmp/omarchy\n' > "/usr/local/bin/$name"
     chmod +x "/usr/local/bin/$name"
   done
+  echo 'mkdir -p ~/.config/omarchy/defaults && echo "$1" > ~/.config/omarchy/defaults/dictation' >> /usr/local/bin/omarchy-dictation-use
 fi
 if ldd /usr/bin/thula | grep vulkan; then echo "FAILED: Vulkan has become necessary" >&2; exit 1; fi
 
@@ -67,7 +68,7 @@ echo "ok: it will start with the session"
 if [[ $package != *.deb ]]; then
   wait_for "the keys of Omarchy start Thula" grep -qx thula ~/.config/omarchy/defaults/dictation
   diff -r /usr/share/thula/omarchy ~/.config/omarchy/plugins/toorop.thula
-  [[ $(cat /tmp/omarchy) == $'omarchy-shell shell rescanPlugins\nomarchy-plugin-enable toorop.thula' ]]
+  [[ $(cat /tmp/omarchy) == $'omarchy-shell shell rescanPlugins\nomarchy-plugin-enable toorop.thula\nomarchy-dictation-use thula\nomarchy-restart-hyprctl ' ]]
   [[ -x /usr/bin/omarchy-dictation-thula ]]
   echo "ok: the wave is in the bar of Omarchy"
   # An older wave is replaced, and the choices of the user stay.

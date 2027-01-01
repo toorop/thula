@@ -6,6 +6,7 @@ use super::{desktop, package};
 use anyhow::{Context, Result, bail};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::time::Duration;
 use thula_core::{folders, logs};
 
 /// Of the plugin, and the name of its folder.
@@ -45,20 +46,22 @@ fn settle() -> Result<()> {
         std::fs::remove_dir_all(&plugin)?;
     }
     std::fs::rename(&ready, &plugin).context("cannot put the wave in the bar")?;
-    run("omarchy-shell", &["shell", "rescanPlugins"])?;
+    let seen = run("omarchy-shell", &["shell", "rescanPlugins"]);
     // Later, the user may have turned the wave off, or chosen another dictation.
-    if first {
-        if let Err(e) = run("omarchy-plugin-enable", &[ID]) {
-            // The next start tries again.
-            let _ = std::fs::remove_dir_all(&plugin);
-            return Err(e);
-        }
-        let chosen = omarchy.join("defaults");
-        std::fs::create_dir_all(&chosen)?;
-        std::fs::write(chosen.join("dictation"), "thula\n")?;
-        logs::info("Omarchy: its keys now start Thula, and its bar has the wave");
+    if !first {
+        return seen;
     }
-    Ok(())
+    let taken = seen
+        .and_then(|()| run("omarchy-plugin-enable", &[ID]))
+        .and_then(|()| run("omarchy-dictation-use", &["thula"]))
+        // Without a dictation installed until now, Omarchy has given it no keys.
+        .and_then(|()| run("omarchy-restart-hyprctl", &[]));
+    match &taken {
+        Ok(()) => logs::info("Omarchy: its keys now start Thula, and its bar has the wave"),
+        // The next start tries again.
+        Err(_) => drop(std::fs::remove_dir_all(&plugin)),
+    }
+    taken
 }
 
 /// Their names and what is in them, in order.
@@ -72,7 +75,20 @@ fn files(folder: &Path) -> Result<Vec<(PathBuf, Vec<u8>)>> {
     Ok(all)
 }
 
+/// Patient: when the session opens, Thula may be there before the bar, which also takes a moment
+/// to know a new plugin.
 fn run(program: &str, words: &[&str]) -> Result<()> {
+    let mut left = 30;
+    loop {
+        match try_once(program, words) {
+            Err(_) if left > 0 => left -= 1,
+            done => return done,
+        }
+        std::thread::sleep(Duration::from_secs(1));
+    }
+}
+
+fn try_once(program: &str, words: &[&str]) -> Result<()> {
     let done = Command::new(program)
         .args(words)
         .stdin(Stdio::null())
